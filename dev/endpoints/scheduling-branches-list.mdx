@@ -92,7 +92,8 @@ print(resp.json()["items"])
       },
       "contact": { "phone": "+56229999999", "email": "norte@clinica.cl" },
       "timezone": "America/Santiago",
-      "status": "active"
+      "status": "active",
+      "show_on_public_site": true
     }
   ]
 }
@@ -103,6 +104,7 @@ print(resp.json()["items"])
 | `total` | `number` | Total branches matching the filters (before pagination). |
 | `items[].id` | `string` | Branch `ObjectId`. Used as `branch_id` for availability and appointments. |
 | `items[].timezone` | `string` | Branch timezone. All availability and appointments are computed against this tz. |
+| `items[].show_on_public_site` | `boolean` | Default `true`; records saved before the field existed also return `true`. `false` hides the branch from the public booking site; the portal, internal calendar and AI agent are unchanged. |
 
 ### 401 Unauthorized
 

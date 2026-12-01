@@ -46,9 +46,12 @@ curl https://api.keebai.com/v1/scheduling/professionals/66c1d2e3f4a5b6c7d8e9f0a1
   "avatar": "https://cdn.keebai.com/avatars/...",
   "branches": ["65a1f2b3c4d5e6f7a8b9c0d1"],
   "services": ["65b1c2d3e4f5a6b7c8d9e0f1"],
-  "status": "active"
+  "status": "active",
+  "show_on_public_site": true
 }
 ```
+
+`show_on_public_site` is a `boolean`, default `true`; records saved before the field existed also return `true`. `false` hides the professional from the public booking site; the portal, internal calendar and AI agent are unchanged.
 
 ### 404 Not Found
 

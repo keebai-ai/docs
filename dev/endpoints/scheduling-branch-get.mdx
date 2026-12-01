@@ -61,9 +61,12 @@ const branch = await response.json();
   },
   "contact": { "phone": "+56229999999", "email": "norte@clinica.cl" },
   "timezone": "America/Santiago",
-  "status": "active"
+  "status": "active",
+  "show_on_public_site": true
 }
 ```
+
+`show_on_public_site` is a `boolean`, default `true`; records saved before the field existed also return `true`. `false` hides the branch from the public booking site; the portal, internal calendar and AI agent are unchanged.
 
 ### 404 Not Found
 
