@@ -1,7 +1,7 @@
 ---
 title: "Event catalog"
 sidebarTitle: "Events"
-description: "The 36 events you can subscribe to, across messaging, Flows, conversations, CRM, scheduling, and ecommerce. Each event has its own `data` shape."
+description: "The 39 events you can subscribe to, across messaging, Flows, conversations, CRM, scheduling, and ecommerce. Each event has its own `data` shape."
 ---
 
 Every event is identified by a `type` in the form `<domain>.<entity>.<action>`. The envelope's `data` field changes based on the `type`.
@@ -17,7 +17,7 @@ Every event is identified by a `type` in the form `<domain>.<entity>.<action>`. 
 | [Instagram](#instagram) | 1 | Inbound Instagram direct messages. |
 | [Conversations](#conversations) | 2 | A conversation opening, and escalation to a human. |
 | [CRM](#crm) | 15 | Customers, tickets, tasks, and notes. |
-| [Scheduling](#scheduling) | 6 | The appointment lifecycle. |
+| [Scheduling](#scheduling) | 9 | The appointment lifecycle and resource bookings (stays and blocks). |
 | [Ecommerce](#ecommerce) | 3 | A sale being created, paid, or cancelled. |
 
 <Note>
@@ -502,7 +502,7 @@ Like tickets, `crm.task.completed` accompanies `crm.task.updated` and fires only
 
 ## Scheduling
 
-Six events covering the appointment lifecycle. The payload carries the branch, service, professional, and customer inline, so a subscriber rarely needs a follow-up API call.
+Six events cover the appointment lifecycle and three cover resource bookings. The payload carries the branch, service, professional, and customer inline, so a subscriber rarely needs a follow-up API call.
 
 ### `scheduling.appointment.created`
 
@@ -611,6 +611,82 @@ The appointment was cancelled. `data.cancellation_reason` is present when the ca
 ### `scheduling.appointment.no_show`
 
 The appointment was marked as a no-show. Fires alongside `scheduling.appointment.updated`, with `data.previous_status`.
+
+### `scheduling.resource_booking.created`
+
+A resource was booked: a stay on a night resource (a kennel, a room) or a block on a block resource (a court, a table). A booking that waits for its prepayment is announced only once the prepayment is paid; `data.previous_status` is then `awaiting_payment`. `check_in`, `check_out` and `nights` come only with `booking_unit: "night"`.
+
+```json
+{
+  "type": "scheduling.resource_booking.created",
+  "occurred_at": "2026-11-26T16:45:00Z",
+  "company_id": "comp_xxx",
+  "data": {
+    "resource_booking": {
+      "id": "6b0a1f2e9c1d4a0012ab34cd",
+      "number": 1042,
+      "booking_unit": "night",
+      "status": "booked",
+      "start": "2026-12-03T13:00:00.000Z",
+      "end": "2026-12-05T17:30:00.000Z",
+      "time_zone": "America/Santiago",
+      "check_in": "2026-12-03",
+      "check_out": "2026-12-05",
+      "nights": 2,
+      "branch": { "id": "6b04e8cfe6e8ece6a0e2d5da", "display_name": "Sucursal Chicureo" },
+      "resource": { "id": "6b04e93e3e8dc3f5966fe948", "display_name": "Hotel canino · Mediano" },
+      "customer": {
+        "id": "6b0a1e009c1d4a0012ab3300",
+        "name": "Camila",
+        "last_name": "Ríos",
+        "email": "camila@example.com",
+        "phone": "56987654321"
+      },
+      "party_size": 1,
+      "price": 33320,
+      "currency": "CLP",
+      "payment_status": "partial",
+      "notes": "Toby · 15 kg",
+      "source": "ia",
+      "created_at": "2026-11-26T16:40:00.000Z",
+      "updated_at": "2026-11-26T16:45:00.000Z"
+    },
+    "previous_status": "awaiting_payment"
+  }
+}
+```
+
+### `scheduling.resource_booking.updated`
+
+Any change to a resource booking: new dates, an early check-out, a status, a payment. `data.change` names it (`rescheduled`, `details`, `checked_out`, `status`, `payment`), and `data.previous_start` / `data.previous_end` come when the dates moved. Same `resource_booking` shape.
+
+```json
+{
+  "type": "scheduling.resource_booking.updated",
+  "data": {
+    "resource_booking": { "id": "6b0a1f2e9c1d4a0012ab34cd", "nights": 3, "price": 49980 },
+    "change": "rescheduled",
+    "previous_start": "2026-12-03T13:00:00.000Z",
+    "previous_end": "2026-12-05T17:30:00.000Z",
+    "previous_status": "booked"
+  }
+}
+```
+
+### `scheduling.resource_booking.cancelled`
+
+The resource booking was cancelled. A prepayment hold that expires before it was ever announced sends nothing.
+
+```json
+{
+  "type": "scheduling.resource_booking.cancelled",
+  "data": {
+    "resource_booking": { "id": "6b0a1f2e9c1d4a0012ab34cd", "status": "cancelled" },
+    "previous_status": "booked",
+    "cancellation_reason": "Cambio de planes"
+  }
+}
+```
 
 ## Ecommerce
 

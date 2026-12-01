@@ -478,6 +478,25 @@
               "dev/endpoints/scheduling-appointment-confirm",
               "dev/endpoints/scheduling-appointment-cancel"
             ]
+          },
+          {
+            "group": "Rentable resources",
+            "pages": [
+              "dev/endpoints/scheduling-resources-list",
+              "dev/endpoints/scheduling-resource-availability",
+              "dev/endpoints/scheduling-resource-stays-availability",
+              "dev/endpoints/scheduling-resource-occupancy"
+            ]
+          },
+          {
+            "group": "Resource bookings",
+            "pages": [
+              "dev/endpoints/scheduling-resource-booking-create",
+              "dev/endpoints/scheduling-resource-booking-search",
+              "dev/endpoints/scheduling-resource-booking-get",
+              "dev/endpoints/scheduling-resource-booking-update",
+              "dev/endpoints/scheduling-resource-booking-cancel"
+            ]
           }
         ]
       },

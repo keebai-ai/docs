@@ -1,0 +1,140 @@
+---
+title: "GET /v1/scheduling/resources"
+sidebarTitle: "GET resources"
+description: "List the rentable resources of the tenant: courts, rooms, kennels or hotel rooms, booked by time blocks or by nights."
+openapi: "GET /v1/scheduling/resources"
+---
+
+A **resource** is something a customer rents rather than a service a professional delivers: a court, a meeting room, a kennel, a hotel room. Every resource is booked in one of two units, given by `booking_unit`:
+
+- `block`: by time blocks on a day (a court from 19:00 to 20:30). Query its free blocks with [GET resources/availability](/dev/endpoints/scheduling-resource-availability).
+- `night`: by stays from a check-in day to a check-out day (a kennel from Thursday to Saturday is two nights). Quote it with [GET resources/stays/availability](/dev/endpoints/scheduling-resource-stays-availability) and see its free nights with [GET resources/:id/occupancy](/dev/endpoints/scheduling-resource-occupancy).
+
+Both units book through [POST booking/resource-bookings](/dev/endpoints/scheduling-resource-booking-create).
+
+Only **active** resources are listed. There is no status filter.
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/scheduling/resources
+```
+
+## Required scope
+
+`scheduling:services:read`
+
+## Query params
+
+Every param is optional.
+
+```json
+{
+  "branch_id": "665f00000000000000000b01",
+  "booking_unit": "night",
+  "booking_mode": "shared",
+  "category": "Hotel canino",
+  "search": "suite",
+  "skip": 0,
+  "limit": 50
+}
+```
+
+- `branch_id`: only the resources of that branch.
+- `booking_unit`: `block` or `night`.
+- `booking_mode`: `exclusive` (one booking at a time) or `shared` (several bookings share the capacity).
+- `category`: exact category name.
+- `search`: free text over the name.
+- `skip` and `limit`: pagination. `limit` defaults to 50 and is capped at 200.
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl -G https://api.keebai.com/v1/scheduling/resources \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  --data-urlencode "branch_id=665f00000000000000000b01" \
+  --data-urlencode "booking_unit=night"
+```
+
+```js JavaScript
+const url = new URL("https://api.keebai.com/v1/scheduling/resources");
+url.searchParams.set("branch_id", branchId);
+url.searchParams.set("booking_unit", "night");
+
+const { items } = await (
+  await fetch(url, {
+    headers: { Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}` },
+  })
+).json();
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "items": [
+    {
+      "id": "665f00000000000000000a01",
+      "branch_id": "665f00000000000000000b01",
+      "branch_name": "Sucursal Centro",
+      "name": "Suite canina · Mediana",
+      "description": "Para perros de hasta 20 kg.",
+      "category": "Hotel canino",
+      "image_url": "https://cdn.example.com/suite-mediana.jpg",
+      "booking_unit": "night",
+      "booking_mode": "shared",
+      "capacity": 10,
+      "min_party": 1,
+      "max_party_per_booking": 2,
+      "durations_minutes": [1440],
+      "pricing": {
+        "mode": "per_block",
+        "currency": "CLP",
+        "by_duration": [{ "minutes": 1440, "amount": 20000 }]
+      },
+      "stay": { "min_nights": 1, "max_nights": 30 },
+      "status": "active"
+    },
+    {
+      "id": "665f00000000000000000a03",
+      "branch_id": "665f00000000000000000b02",
+      "branch_name": "Sucursal Norte",
+      "name": "Cancha 2",
+      "booking_unit": "block",
+      "booking_mode": "exclusive",
+      "capacity": 1,
+      "min_party": 1,
+      "max_party_per_booking": 1,
+      "durations_minutes": [60, 90],
+      "pricing": {
+        "mode": "per_block",
+        "currency": "CLP",
+        "by_duration": [
+          { "minutes": 60, "amount": 18000 },
+          { "minutes": 90, "amount": 24000 }
+        ]
+      },
+      "stay": null,
+      "status": "active"
+    }
+  ],
+  "total": 2,
+  "skip": 0,
+  "limit": 50
+}
+```
+
+- `pricing.by_duration`: in a `block` resource, one price per offered duration. In a `night` resource there is exactly one tier and its `amount` is the price of **one night**. Its `minutes` carries no meaning.
+- `pricing.mode`: `per_block` charges the amount once. `per_person` multiplies it by the party size.
+- `stay`: minimum and maximum nights of a `night` resource. `null` for `block`.
+- `capacity`: in a `shared` resource, how many people (summing the party size of every booking) fit at once, or each night. An `exclusive` resource takes one booking at a time.
+
+### 401 Unauthorized · 403 Forbidden
+
+Same semantics as the rest of the public API.

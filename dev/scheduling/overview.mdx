@@ -30,13 +30,14 @@ Every endpoint on this page is also an [MCP tool](/dev/mcp/tools#scheduling), so
 | Scope | Grants |
 |---|---|
 | `scheduling:branches:read` | [List](/dev/endpoints/scheduling-branches-list) and [read](/dev/endpoints/scheduling-branch-get) branches. |
-| `scheduling:services:read` | [List](/dev/endpoints/scheduling-services-list) and [read](/dev/endpoints/scheduling-service-get) services. |
+| `scheduling:services:read` | [List](/dev/endpoints/scheduling-services-list) and [read](/dev/endpoints/scheduling-service-get) services, and [list the rentable resources](/dev/endpoints/scheduling-resources-list). |
 | `scheduling:professionals:read` | [List](/dev/endpoints/scheduling-professionals-list) and [read](/dev/endpoints/scheduling-professional-get) professionals. |
-| `scheduling:availability:read` | Query availability [by date](/dev/endpoints/scheduling-availability), [by range](/dev/endpoints/scheduling-availability-range), or [next slots](/dev/endpoints/scheduling-availability-next). |
-| `scheduling:appointments:read` | [Read an appointment](/dev/endpoints/scheduling-appointment-get) by id. |
-| `scheduling:appointments:create` | [Create appointments](/dev/endpoints/scheduling-appointment-create). |
+| `scheduling:availability:read` | Query availability [by date](/dev/endpoints/scheduling-availability), [by range](/dev/endpoints/scheduling-availability-range), or [next slots](/dev/endpoints/scheduling-availability-next). For resources: [free blocks](/dev/endpoints/scheduling-resource-availability), [stay quotes](/dev/endpoints/scheduling-resource-stays-availability) and [occupancy by night](/dev/endpoints/scheduling-resource-occupancy). |
+| `scheduling:appointments:read` | [Read an appointment](/dev/endpoints/scheduling-appointment-get) by id, and [search](/dev/endpoints/scheduling-resource-booking-search) or [read](/dev/endpoints/scheduling-resource-booking-get) resource bookings. |
+| `scheduling:appointments:create` | [Create appointments](/dev/endpoints/scheduling-appointment-create), and [book resources](/dev/endpoints/scheduling-resource-booking-create) by blocks or nights. |
+| `scheduling:appointments:update` | Change the service, professional, branch or date of an appointment, or [the dates of a resource booking](/dev/endpoints/scheduling-resource-booking-update). |
 | `scheduling:appointments:confirm` | [Confirm](/dev/endpoints/scheduling-appointment-confirm) a pending appointment. |
-| `scheduling:appointments:cancel` | [Cancel](/dev/endpoints/scheduling-appointment-cancel) an appointment. |
+| `scheduling:appointments:cancel` | [Cancel](/dev/endpoints/scheduling-appointment-cancel) an appointment, or [a resource booking](/dev/endpoints/scheduling-resource-booking-cancel). |
 
 A public site that only displays branches, services and open times needs the four `:read` scopes and nothing more. Add the appointment scopes only to the token that actually books.
 
