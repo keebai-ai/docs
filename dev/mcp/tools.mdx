@@ -17,9 +17,9 @@ Read and write the people on the other side of your channels. See the [Contacts 
 | Tool | Scope | What it does |
 |---|---|---|
 | `keebai_contacts_list` | `contacts:read` | List contacts, most recently active first. The way to find a contact id before opening a CRM ticket. Never returns merged contacts or the `playground` channel. |
-| `keebai_contact_get` | `contacts:read` | Get one contact by id, with custom fields and last-activity timestamps. |
-| `keebai_contact_create` | `contacts:write` | Create a contact. `user_id` is the identifier inside the channel — on WhatsApp, the phone without the leading `+`. |
-| `keebai_contact_update` | `contacts:write` | Partial update. An empty string does not clear a field, and `custom_fields` is merged rather than replaced. |
+| `keebai_contact_get` | `contacts:read` | Get one contact by id, with last-activity timestamps and the custom fields of its CRM customer record. |
+| `keebai_contact_create` | `contacts:write` | Create a contact. `user_id` is the identifier inside the channel — on WhatsApp, the phone without the leading `+`. `custom_fields` go to the contact's CRM customer record (found or created, needs `first_name` or `username`), never to the contact. |
+| `keebai_contact_update` | `contacts:write` | Partial update. An empty string does not clear a field. `custom_fields` are merged into the contact's CRM customer record, never the contact; several matching records fail with `CONTACT_HAS_SEVERAL_CUSTOMERS`. |
 | 🔴 `keebai_contact_delete` | `contacts:delete` | Delete a contact and its change history. Conversations survive. |
 
 ## CRM

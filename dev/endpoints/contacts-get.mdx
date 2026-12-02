@@ -1,7 +1,7 @@
 ---
 title: "GET /v1/contacts/:id"
 sidebarTitle: "GET contacts/{id}"
-description: "Read a single messaging contact, with its custom fields and activity timestamps."
+description: "Read a single messaging contact, with its customer record's custom fields and its activity timestamps."
 openapi: "GET /v1/contacts/{id}"
 ---
 
@@ -108,10 +108,11 @@ No contact with that id, the contact belongs to a different company, or it was a
 
 ### 502 Bad Gateway
 
-The messaging service could not answer.
+The messaging or CRM service could not answer.
 
 ## Operational notes
 
+- **`custom_fields` are the customer record's, not the contact's.** They are read from the [CRM customer](/dev/endpoints/crm-customer-get) linked to this contact — the one that has the contact among its chats, or else the only customer sharing its phone. A contact with no customer record, or one whose phone matches several and is linked to none, returns `{}`.
 - **The activity timestamps tell you who spoke last.** `last_user_message_at` is the contact, `last_bot_response_at` is the agent, and `last_agent_response_at` is a human agent. Comparing them is the cheapest way to tell whether a conversation is waiting on you.
 - **`is_attended`** flips to `true` when a human takes over the conversation in the portal.
 - **`tags` are ids, not labels.** There is no public endpoint yet to resolve a tag id to its name.

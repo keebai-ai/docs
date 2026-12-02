@@ -124,7 +124,7 @@ The token does not have the `contacts:read` scope.
 
 ### 502 Bad Gateway
 
-The messaging service could not answer.
+The messaging or CRM service could not answer.
 
 ## Operational notes
 
@@ -132,4 +132,5 @@ The messaging service could not answer.
 - **Merged contacts are hidden.** When two contacts are merged in the portal, the absorbed one stops appearing here. If you cached its `_id`, that id will 404 on [`GET /v1/contacts/:id`](/dev/endpoints/contacts-get).
 - **`search` uses a full-text index**, so it matches whole words rather than partial strings. `perez` matches `Pérez`; `pere` does not.
 - **`phone` is exact**, including the `+` and country code — unlike `user_id`, which on WhatsApp is the same number without the `+`.
+- **`custom_fields` are the customer record's, not the contact's.** Each contact carries the `custom_fields` of its linked [CRM customer](/dev/endpoints/crm-customer-get), or `{}` when it has no single customer record.
 - To page through the full set, increment `offset` by `limit` until `offset >= total`.

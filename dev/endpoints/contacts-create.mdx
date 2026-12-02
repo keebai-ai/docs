@@ -43,7 +43,7 @@ POST https://api.keebai.com/v1/contacts
 | `phone` | `string` | No | Phone number in E.164, with the `+`. |
 | `email` | `string` | No | Valid email address. |
 | `profile_pic` | `string` | No | HTTPS URL of the avatar. |
-| `custom_fields` | `object` | No | Free-form object matching the custom fields configured for your company. |
+| `custom_fields` | `object` | No | Custom fields of the contact's **CRM customer record**, keyed as configured for your company under **CRM → Fields**. Stored on the customer, never on the contact. Requires `first_name` or `username`. |
 
 ## Example request
 
@@ -139,13 +139,18 @@ Missing, invalid, revoked, or expired token.
 
 The token does not have the `contacts:write` scope.
 
+### 422 Unprocessable Entity
+
+`CONTACT_CUSTOMER_NAME_REQUIRED`: the body carries `custom_fields` but neither `first_name` nor `username`, so there is no name to create the customer record with. Nothing is written.
+
 ### 502 Bad Gateway
 
-The messaging service could not complete the write.
+The messaging or CRM service could not complete the write. When the CRM step fails, the contact just created is removed again, so a retry does not hit the duplicate `400`.
 
 ## Operational notes
 
 - **A duplicate returns `400`, not `409`.** Uniqueness is on `user_id` + channel within your company. Check with [`GET /v1/contacts`](/dev/endpoints/contacts-list) first, filtering by `phone` or `search`, if a collision is plausible.
 - **`user_id` is not the same as `phone`.** On WhatsApp `user_id` is `56912345678` while `phone` is `+56912345678`. Getting this wrong creates a contact the inbound webhook will never match, so the same person shows up twice.
 - **`playground` is not accepted** as a `channel_type` — it is the internal test channel and is filtered out of every read.
+- **`custom_fields` live on the customer record.** They are written to the contact's [CRM customer](/dev/endpoints/crm-customer-get): Keebai looks the person up with your company's identity rules (phone, email, document) and, if no customer exists, creates one named after `first_name` (or `username`). Either way the customer is linked to the new contact. Without `custom_fields` no customer is created.
 - **`first_seen_at` and `last_seen_at` are stamped at creation**, not left empty, so a seeded contact sorts as if it had just been active.

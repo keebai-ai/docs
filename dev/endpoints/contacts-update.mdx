@@ -1,7 +1,7 @@
 ---
 title: "PATCH /v1/contacts/:id"
 sidebarTitle: "PATCH contacts/{id}"
-description: "Partially update a contact's profile data and custom fields."
+description: "Partially update a contact's profile data and its customer record's custom fields."
 openapi: "PATCH /v1/contacts/{id}"
 ---
 
@@ -42,7 +42,7 @@ PATCH https://api.keebai.com/v1/contacts/{id}
 | `phone` | `string` | No | Phone number in E.164, with the `+`. |
 | `email` | `string` | No | Valid email address. |
 | `profile_pic` | `string` | No | HTTPS URL of the avatar. |
-| `custom_fields` | `object` | No | Merged into the stored object key by key — it does not replace it. |
+| `custom_fields` | `object` | No | Custom fields of the contact's **CRM customer record**, merged into it key by key — it does not replace it. Never stored on the contact. |
 
 ## Example request
 
@@ -135,13 +135,22 @@ The token does not have the `contacts:write` scope.
 
 No contact with that id, or the contact belongs to a different company.
 
+### 409 Conflict
+
+`CONTACT_HAS_SEVERAL_CUSTOMERS`: the contact is linked to no customer record and its phone matches several, so it is ambiguous which one owns the `custom_fields`. The response lists the `customer_ids`; update the right one with [`PATCH /v1/crm/customers/:id`](/dev/endpoints/crm-customer-update). Nothing is written.
+
+### 422 Unprocessable Entity
+
+`CONTACT_CUSTOMER_NAME_REQUIRED`: the contact has no customer record yet and neither the body nor the contact has a `first_name` or `username` to create it with. Nothing is written.
+
 ### 502 Bad Gateway
 
-The messaging service could not complete the write.
+The messaging or CRM service could not complete the write.
 
 ## Operational notes
 
 - **You cannot clear a field.** Sending `""` or `null` leaves the previous value in place — the update only overwrites a field when the new value is non-empty. To empty a field, set it to a placeholder your integration recognises.
+- **`custom_fields` are the customer record's.** They are written to the contact's [CRM customer](/dev/endpoints/crm-customer-get) — the one linked to the contact, or else the only customer sharing its phone — and the response returns that record's `custom_fields`. A contact with no customer gets one: Keebai looks the person up with your company's identity rules and creates the record only if none matches, then links it to the contact.
 - **`custom_fields` is merged, not replaced.** Sending `{"plan": "enterprise"}` updates `plan` and leaves every other key untouched. There is no way to remove a key through this endpoint.
-- **Every change is logged.** Updating `first_name`, `last_name`, `username`, `phone`, `email`, `profile_pic`, or any custom field writes an entry to the contact's history, attributed to the user who owns the token.
+- **Every change is logged.** Updating `first_name`, `last_name`, `username`, `phone`, `email`, or `profile_pic` writes an entry to the contact's history, attributed to the user who owns the token. Custom fields belong to the customer record, not to that history.
 - **Tags are not editable here.** Setting a contact's tags requires tag ids, and there is no public endpoint yet to discover them.

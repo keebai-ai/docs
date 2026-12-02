@@ -117,6 +117,8 @@ Use the incremental pair whenever more than one system writes tags to the same t
 
 Tickets and customers both carry a `custom_fields` object — a flat map keyed by the field's `key`, holding whatever your company configured in the portal under **CRM → Fields**.
 
+A person's `client` fields live only on their customer record. The `custom_fields` that [`/v1/contacts`](/dev/endpoints/contacts-get) reads and writes are that same record's, reached through the contact it is linked to — a contact has no custom fields of its own.
+
 There is no public endpoint for reading the field definitions, so an integration has to know the keys it writes. Read them from the portal once and treat them as part of your contract.
 
 | Definition property | Effect on the API |
