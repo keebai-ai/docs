@@ -1,0 +1,128 @@
+---
+title: "PUT /v1/ecommerce/stock-settings"
+sidebarTitle: "PUT ecommerce/stock-settings"
+description: "Make every new product be born with its branches linked, for branches that are one physical store."
+openapi: "PUT /v1/ecommerce/stock-settings"
+---
+
+Turns on **default branch links** for the company: from then on, every new product is born with the branches in `default_branch_links.branch_ids` selling from the stock of `default_branch_links.source_branch_id`. The result is the same as calling [`PUT .../stock/branch-links`](/dev/endpoints/ecommerce-stock-branch-links) on each new product.
+
+It applies to products created in any way: the Keebai portal, the API, a spreadsheet import, or a product brought in from a connected store.
+
+## Endpoint
+
+```
+PUT https://api.keebai.com/v1/ecommerce/stock-settings
+```
+
+## Required scope
+
+`ecommerce:stock:write`
+
+<Note>
+  **The scope comes from your role.** Minting a token with `ecommerce:stock:write` requires the permission to adjust and transfer stock in your Keebai role, unless you are the company owner or a superuser. See [scopes](/dev/scopes#scopes-are-independent-from-role-permissions).
+</Note>
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+| `Content-Type` | Yes | `application/json` |
+
+## Body
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `link_new_products` | `boolean` | Yes | `true` links every new product; `false` stops doing it. |
+| `default_branch_links` | `object \| null` | With `link_new_products: true` | The link new products get. |
+| `default_branch_links.source_branch_id` | `string` | Yes | Branch whose stock the others sell from. |
+| `default_branch_links.branch_ids` | `string[]` | Yes | Branches that sell from the source. At least 1, up to 50. |
+
+### What it does and does not do
+
+- **Existing products do not change.** Link them one by one with [`PUT .../stock/branch-links`](/dev/endpoints/ecommerce-stock-branch-links).
+- **A product can still be changed afterwards.** Its links are the product's own, so you can [unlink a branch](/dev/endpoints/ecommerce-stock-branch-unlink) from one product without touching the setting.
+- **Turning it off** (`link_new_products: false`) keeps the links products already have.
+- **A spreadsheet import cannot load units into a linked branch.** A new row with units for one is created with stock 0 and an error that asks to load them on the source.
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl -X PUT https://api.keebai.com/v1/ecommerce/stock-settings \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "link_new_products": true,
+    "default_branch_links": { "source_branch_id": "br_01", "branch_ids": ["br_02"] }
+  }'
+```
+
+```js JavaScript
+const response = await fetch("https://api.keebai.com/v1/ecommerce/stock-settings", {
+  method: "PUT",
+  headers: {
+    Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    link_new_products: true,
+    default_branch_links: { source_branch_id: "br_01", branch_ids: ["br_02"] },
+  }),
+});
+const settings = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.put(
+    "https://api.keebai.com/v1/ecommerce/stock-settings",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    json={
+        "link_new_products": True,
+        "default_branch_links": {"source_branch_id": "br_01", "branch_ids": ["br_02"]},
+    },
+    timeout=10,
+)
+resp.raise_for_status()
+settings = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+The saved settings, in the same shape as [`GET /v1/ecommerce/stock-settings`](/dev/endpoints/ecommerce-stock-settings).
+
+```json
+{
+  "link_new_products": true,
+  "default_branch_links": { "source_branch_id": "br_01", "branch_ids": ["br_02"] }
+}
+```
+
+### 400 Bad Request
+
+The body does not match the schema, or one of these:
+
+| `code` | Meaning |
+|---|---|
+| `STOCK_BRANCH_LINK_SELF` | `branch_ids` includes the source branch. |
+| `STOCK_DEFAULT_BRANCH_LINKS_REQUIRED` | `link_new_products` is `true` without `default_branch_links`. |
+
+### 401 Unauthorized
+
+Missing, invalid, revoked, or expired token.
+
+### 403 Forbidden
+
+The token does not have the `ecommerce:stock:write` scope.
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.

@@ -555,7 +555,9 @@
               "dev/endpoints/ecommerce-stock-adjust",
               "dev/endpoints/ecommerce-stock-transfer",
               "dev/endpoints/ecommerce-stock-branch-links",
-              "dev/endpoints/ecommerce-stock-branch-unlink"
+              "dev/endpoints/ecommerce-stock-branch-unlink",
+              "dev/endpoints/ecommerce-stock-settings",
+              "dev/endpoints/ecommerce-stock-settings-update"
             ]
           },
           {

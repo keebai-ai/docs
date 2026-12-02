@@ -1,0 +1,61 @@
+---
+title: "GET /v1/ecommerce/stock-settings"
+sidebarTitle: "GET ecommerce/stock-settings"
+description: "Read whether new products are born with branches linked, and which ones."
+openapi: "GET /v1/ecommerce/stock-settings"
+---
+
+Returns the company's stock settings. A company that never saved them reads as off.
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/ecommerce/stock-settings
+```
+
+## Required scope
+
+`ecommerce:stock:read`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Example request
+
+```bash
+curl https://api.keebai.com/v1/ecommerce/stock-settings \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+## Response
+
+### 200 OK
+
+| Field | Type | Description |
+|---|---|---|
+| `link_new_products` | `boolean` | Whether every new product is born with `default_branch_links`. |
+| `default_branch_links` | `object \| null` | `source_branch_id` and the `branch_ids` that sell from it. |
+
+```json
+{
+  "link_new_products": true,
+  "default_branch_links": { "source_branch_id": "br_01", "branch_ids": ["br_02"] }
+}
+```
+
+### 401 Unauthorized
+
+Missing, invalid, revoked, or expired token.
+
+### 403 Forbidden
+
+The token does not have the `ecommerce:stock:read` scope.
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.
+
+To change them, use [`PUT /v1/ecommerce/stock-settings`](/dev/endpoints/ecommerce-stock-settings-update).
