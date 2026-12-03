@@ -222,8 +222,8 @@ Branches, services, professionals, availability, and appointments. See the [sche
 |---|---|---|
 | `keebai_scheduling_branches_list` | `scheduling:branches:read` | List the active branches, each with its timezone. Start here for the branch id. |
 | `keebai_scheduling_branch_get` | `scheduling:branches:read` | One branch with its address, contact details, and timezone. |
-| `keebai_scheduling_services_list` | `scheduling:services:read` | List services with duration and price, filtered by branch, status, or name. Every availability query needs a service id from here. Services at the customer's address carry `location_mode`, `time_display` and `coverage`. |
-| `keebai_scheduling_service_get` | `scheduling:services:read` | One service with its duration, slot interval, price, and branches. |
+| `keebai_scheduling_services_list` | `scheduling:services:read` | List services with duration and price, filtered by branch, status, or name. Every availability query needs a service id from here. Services at the customer's address carry `location_mode`, `time_display` and `coverage`; services with instructions for the customer carry `visit_instructions`. |
+| `keebai_scheduling_service_get` | `scheduling:services:read` | One service with its duration, slot interval, price, and branches, plus `visit_instructions` when it has them. |
 | `keebai_scheduling_packages_list` | `scheduling:services:read` | List multi-service packages (combos booked in one reservation with one price), filtered by branch, status, or name. |
 | `keebai_scheduling_package_get` | `scheduling:services:read` | One package with its items, mode, price, branches, and settings. |
 | `keebai_scheduling_professionals_list` | `scheduling:professionals:read` | List professionals, filtered by branch, service, status, or name. |

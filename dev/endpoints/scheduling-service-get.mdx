@@ -62,6 +62,16 @@ A service that happens at the customer's address also carries `location_mode`, `
 
 The three fields go out only when the service sets them. See [GET services](/dev/endpoints/scheduling-services-list) for what each one means.
 
+A service with instructions for the customer also carries `visit_instructions`, only when it has them:
+
+```json
+{
+  "visit_instructions": "Llega 10 minutos antes y sin maquillaje."
+}
+```
+
+It is what the customer sees when confirming their booking (what to bring, how to get there); the public booking site shows it as «Antes de venir». Up to 1000 characters.
+
 ### 404 Not Found
 
 The service doesn't exist or belongs to another company.
