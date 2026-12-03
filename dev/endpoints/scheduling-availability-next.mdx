@@ -84,6 +84,7 @@ const { results } = await (
 |---|---|---|
 | `results[].professional` | `object` | Professional with id and name. |
 | `results[].slots[]` | `array` | Free slots ordered from soonest to latest. |
+| `results[].slots[].time_display` / `end` | `string` | Only on services with `time_display: window`: the slot is the range between `time` and `end`. |
 
 ### 401 Unauthorized · 403 Forbidden
 

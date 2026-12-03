@@ -1,0 +1,47 @@
+---
+title: "DELETE /v1/routes/links/:id"
+sidebarTitle: "DELETE routes/links/:id"
+description: "Remove a link between bookings. Neither booking changes."
+openapi: "DELETE /v1/routes/links/{id}"
+---
+
+Removes a link. Both bookings stay exactly as they are.
+
+## Endpoint
+
+```
+DELETE https://api.keebai.com/v1/routes/links/:id
+```
+
+## Required scope
+
+`scheduling:appointments:update`
+
+## Path params
+
+- `id`: link id, from [GET routes/links](/dev/endpoints/routes-links-list).
+
+## Example request
+
+```bash curl
+curl -X DELETE https://api.keebai.com/v1/routes/links/6b12b0c1e790883fac375001 \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+## Response
+
+### 204 No Content
+
+The link is gone.
+
+### 400 Bad Request
+
+`id` is not an ObjectId.
+
+### 404 Not Found
+
+`ROUTE_LINK_NOT_FOUND`: the link does not exist or belongs to another company.
+
+### 401 Unauthorized · 403 Forbidden
+
+Same semantics as the rest of the public API.

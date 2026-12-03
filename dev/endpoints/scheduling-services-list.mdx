@@ -80,6 +80,9 @@ List of services. Each item includes at least:
 | `allowedProfessionals` | `string[]` | Ids of professionals allowed to deliver the service. |
 | `price` / `currency` | — | Reference price. |
 | `status` | `string` | `active` or `inactive`. |
+| `location_mode` | `string` | Only when set. `branch` (at the branch) or `customer_address` (at the customer's address: its appointments make up the [day's route](/dev/endpoints/routes-get)). Absent means `branch`. |
+| `time_display` | `string` | Only when set. `start` ("at 11:30") or `window` ("between 11:30 and 13:30"). With `window`, every slot of the service is a range: show it as one, never as an exact time. Absent means `start`. |
+| `coverage` | `object` | Only when set. `{ localities: string[] }`: the localities the service covers. Absent means every locality. Keebai does not enforce it; filter by it when you offer the service to a customer. |
 
 ### 401 Unauthorized · 403 Forbidden
 

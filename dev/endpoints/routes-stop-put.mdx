@@ -1,0 +1,84 @@
+---
+title: "PUT /v1/routes/stops/:bookingId"
+sidebarTitle: "PUT routes/stops/:bookingId"
+description: "Set or replace the address of an appointment at the customer's address."
+openapi: "PUT /v1/routes/stops/{bookingId}"
+---
+
+The address belongs to each appointment, not to the customer, and Keebai keeps it apart from the appointment. [Booking](/dev/endpoints/scheduling-appointment-create) with `location` already saves it; use this endpoint to set or correct it afterwards. The [day's route](/dev/endpoints/routes-get) shows it on the stop.
+
+## Endpoint
+
+```
+PUT https://api.keebai.com/v1/routes/stops/:bookingId
+```
+
+## Required scope
+
+`scheduling:appointments:update`
+
+## Path params
+
+- `bookingId`: id of the appointment. It must belong to your company.
+
+## Body
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `customer_id` | `string` | Yes | The appointment's customer. Another customer, or an appointment without a customer, answers `400 ROUTE_STOP_CUSTOMER_MISMATCH`. |
+| `location.line` | `string` | Yes | Street, number and unit. Up to 300 characters. |
+| `location.locality` | `string` | No | City or district. |
+| `location.region` | `string` | No | State or region. |
+| `location.country` | `string` | No | ISO 3166-1 alpha-2, uppercase (`CL`). |
+| `location.reference` | `string` | No | Directions for whoever arrives. Up to 300 characters. |
+| `location.geo` | `object` | No | GeoJSON point `{ "type": "Point", "coordinates": [lng, lat] }`. Without it, Keebai geocodes the address when it can. |
+
+## Example request
+
+```bash curl
+curl -X PUT https://api.keebai.com/v1/routes/stops/6b11a0c1e790883fac374001 \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "customer_id": "6b0a11c2d38f1c1d637e7001",
+    "location": {
+      "line": "Av. Providencia 1234, depto 501",
+      "locality": "Providencia",
+      "country": "CL",
+      "reference": "Ring at the gate"
+    }
+  }'
+```
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "booking_id": "6b11a0c1e790883fac374001",
+  "customer_id": "6b0a11c2d38f1c1d637e7001",
+  "location": {
+    "line": "Av. Providencia 1234, depto 501",
+    "locality": "Providencia",
+    "country": "CL",
+    "reference": "Ring at the gate",
+    "geo": { "type": "Point", "coordinates": [-70.6109, -33.4263] }
+  },
+  "position": 2
+}
+```
+
+`position` and `notified_window` appear once the route is ordered or the customer was notified.
+
+### 400 Bad Request
+
+Invalid body, a `bookingId` that is not an ObjectId, or `ROUTE_STOP_CUSTOMER_MISMATCH`.
+
+### 404 Not Found
+
+The appointment does not exist or belongs to another company.
+
+### 401 Unauthorized · 403 Forbidden
+
+Same semantics as the rest of the public API.

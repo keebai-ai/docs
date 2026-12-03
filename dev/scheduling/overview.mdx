@@ -33,9 +33,9 @@ Every endpoint on this page is also an [MCP tool](/dev/mcp/tools#scheduling), so
 | `scheduling:services:read` | [List](/dev/endpoints/scheduling-services-list) and [read](/dev/endpoints/scheduling-service-get) services, and [list the rentable resources](/dev/endpoints/scheduling-resources-list). |
 | `scheduling:professionals:read` | [List](/dev/endpoints/scheduling-professionals-list) and [read](/dev/endpoints/scheduling-professional-get) professionals. |
 | `scheduling:availability:read` | Query availability [by date](/dev/endpoints/scheduling-availability), [by range](/dev/endpoints/scheduling-availability-range), or [next slots](/dev/endpoints/scheduling-availability-next). For resources: [free blocks](/dev/endpoints/scheduling-resource-availability), [stay quotes](/dev/endpoints/scheduling-resource-stays-availability) and [occupancy by night](/dev/endpoints/scheduling-resource-occupancy). |
-| `scheduling:appointments:read` | [Read an appointment](/dev/endpoints/scheduling-appointment-get) by id, and [search](/dev/endpoints/scheduling-resource-booking-search) or [read](/dev/endpoints/scheduling-resource-booking-get) resource bookings. |
+| `scheduling:appointments:read` | [Read an appointment](/dev/endpoints/scheduling-appointment-get) by id, [search](/dev/endpoints/scheduling-resource-booking-search) or [read](/dev/endpoints/scheduling-resource-booking-get) resource bookings, read [the day's route](/dev/endpoints/routes-get) and [the links of a booking](/dev/endpoints/routes-links-list). |
 | `scheduling:appointments:create` | [Create appointments](/dev/endpoints/scheduling-appointment-create), and [book resources](/dev/endpoints/scheduling-resource-booking-create) by blocks or nights. |
-| `scheduling:appointments:update` | Change the service, professional, branch or date of an appointment, or [the dates of a resource booking](/dev/endpoints/scheduling-resource-booking-update). |
+| `scheduling:appointments:update` | Change the service, professional, branch or date of an appointment, or [the dates of a resource booking](/dev/endpoints/scheduling-resource-booking-update), [set the address of an appointment](/dev/endpoints/routes-stop-put), and [create](/dev/endpoints/routes-link-create) or [delete](/dev/endpoints/routes-link-delete) links between bookings. |
 | `scheduling:appointments:confirm` | [Confirm](/dev/endpoints/scheduling-appointment-confirm) a pending appointment. |
 | `scheduling:appointments:cancel` | [Cancel](/dev/endpoints/scheduling-appointment-cancel) an appointment, or [a resource booking](/dev/endpoints/scheduling-resource-booking-cancel). |
 
@@ -46,6 +46,19 @@ A public site that only displays branches, services and open times needs the fou
 A **branch** is a location. It offers **services**, each with a duration and its own rules about which **professionals** can deliver it. Availability is computed from that combination, so a slot is always specific to a service — asking "what is free on Tuesday" without naming a service has no answer.
 
 The customer is **embedded in the appointment**, not referenced. You do not create a customer record first; you pass name, and optionally phone and email, inside the booking. That also means scheduling customers are separate from [CRM customers](/dev/crm/overview) — the two are not linked automatically.
+
+## Services at the customer's address
+
+Some services do not happen at the branch but at the customer's address: a technical visit, a home session, a repair. Such a service has `location_mode: customer_address` on [GET services](/dev/endpoints/scheduling-services-list), and two optional companions:
+
+- `time_display: window`: its slots are a range ("between 11:30 and 13:30"), usually one per day, so the customer picks the day and the business plans the visiting order. Availability slots carry `time_display` and `end`; show them as a range, never as an exact time.
+- `coverage.localities`: the only localities it serves. Keebai does not enforce it: filter by it when you offer the service.
+
+The address belongs to each appointment, not to the customer. Send it as `location` when you [book](/dev/endpoints/scheduling-appointment-create): a `customer_address` service without it answers `400 APPOINTMENT_LOCATION_REQUIRED` and books nothing. Its shape is checked before booking (`400 APPOINTMENT_LOCATION_INVALID`), and Keebai saves it right after; if it still cannot, it removes the appointment without notifying the customer and answers `502 APPOINTMENT_LOCATION_NOT_SAVED`, so you never end up with an appointment without its address. To suggest one, read [the customer's recent addresses](/dev/endpoints/routes-locations-recent) (needs `crm:customers:read`); to correct it later, [set it again](/dev/endpoints/routes-stop-put). In the rare case where the appointment cannot be removed either, the answer is `502 APPOINTMENT_BOOKED_WITHOUT_LOCATION` with its `appointment_id`: set its address or cancel it.
+
+A professional handles several such appointments at once up to the service's capacity, and [GET routes](/dev/endpoints/routes-get) answers the day's route of each one: the stops in order, with their address and the customer fields marked for the route. When an appointment goes with another booking, [link them](/dev/endpoints/routes-link-create) after creating the appointment.
+
+Services without these fields behave exactly as before.
 
 ## Appointments land in `pending`
 

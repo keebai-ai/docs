@@ -1,0 +1,120 @@
+---
+title: "GET /v1/routes"
+sidebarTitle: "GET routes"
+description: "The day's route of each professional: the appointments at the customer's address, grouped by service, in visiting order."
+openapi: "GET /v1/routes"
+---
+
+Returns, for one day, the route of each professional: the appointments of the services with `location_mode: customer_address` that are not cancelled, grouped by service, with the address of each stop and the customer fields your company marks to show on the route.
+
+Appointments of every other service never appear here. A company without `customer_address` services gets `professionals: []`.
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/routes
+```
+
+## Required scope
+
+`scheduling:appointments:read`
+
+## Query params
+
+| Param | Type | Required | Description |
+|---|---|---|---|
+| `date` | `string` | Yes | Day (`YYYY-MM-DD`) in the branch's tz. |
+| `professional_ids` | `string` | No | Comma-separated professional ids. Omit it for every professional. |
+
+The token sees the whole company. There is no per-professional scope on the PAT surface.
+
+## Example request
+
+```bash curl
+curl "https://api.keebai.com/v1/routes?date=2026-12-02" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "date": "2026-12-02",
+  "professionals": [
+    {
+      "professional": { "id": "66c1d2e3f4a5b6c7d8e9f0a1", "name": "María" },
+      "start_point": {
+        "branch_id": "65a1f2b3c4d5e6f7a8b9c0d1",
+        "name": "Casa matriz",
+        "geo": { "type": "Point", "coordinates": [-70.6483, -33.4372] }
+      },
+      "groups": [
+        {
+          "service": {
+            "id": "65b1c2d3e4f5a6b7c8d9e0f1",
+            "name": "Visita técnica",
+            "time_display": "window"
+          },
+          "window": { "from": "09:00", "to": "13:00" },
+          "capacity": 8,
+          "used": 3,
+          "stops": [
+            {
+              "booking_id": "6b11a0c1e790883fac374001",
+              "position": 1,
+              "status": "booked",
+              "start": "2026-12-02T09:00:00-03:00",
+              "end": "2026-12-02T13:00:00-03:00",
+              "customer": {
+                "id": "6b0a11c2d38f1c1d637e7001",
+                "name": "Juan Pérez",
+                "phone": "+56912345678"
+              },
+              "location": {
+                "line": "Av. Providencia 1234, depto 501",
+                "locality": "Providencia",
+                "reference": "Ring at the gate",
+                "geo": { "type": "Point", "coordinates": [-70.6109, -33.4263] }
+              },
+              "fields": [
+                { "key": "equipment_model", "label": "Equipment", "value": "X-200" }
+              ],
+              "notes": "Call before arriving",
+              "related": { "kind": "booking", "id": "6b11a0b9e790883fac373ff0" },
+              "notified_window": { "from": "10:20", "to": "10:40" }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `professionals[].professional` | `object` | `{ id, name }`. |
+| `professionals[].start_point` | `object` | The branch the route starts from: `{ branch_id, name, geo? }`. |
+| `groups[]` | `array` | One group per service of the day. |
+| `groups[].service` | `object` | `{ id, name, time_display }`. |
+| `groups[].window` | `object` | The service's time range that day: `{ from, to }` (`HH:mm`). |
+| `groups[].capacity` | `number` | Appointments the service allows at the same time for that professional (`1` when it does not set one). |
+| `groups[].used` | `number` | Appointments that take a place. |
+| `stops[]` | `array` | Ordered by `position`, then the stops without one by creation. |
+| `stops[].booking_id` | `string` | Id of the appointment. Change its status with the appointment endpoints. |
+| `stops[].position` | `number` | Order in the route, `1..n`. Absent until someone orders the route. |
+| `stops[].customer` | `object` | `{ id, name, phone }`; `id` and `phone` are absent when unknown. |
+| `stops[].location` | `object` | The address of the appointment (see [PUT routes/stops](/dev/endpoints/routes-stop-put)). Absent when it has none yet, so the team can complete it. |
+| `stops[].fields` | `array` | Customer fields your company marks to show on the route, as `{ key, label, value }`, in field order. Empty when there are none or they cannot be read. |
+| `stops[].related` | `object` | The booking this appointment goes with, `{ kind, id }` (see [links](/dev/endpoints/routes-links-list)). |
+| `stops[].notified_window` | `object` | Arrival window already sent to the customer, `{ from, to }`. |
+
+### 400 Bad Request
+
+Missing or malformed `date`, or a `professional_ids` that is not a list of ids.
+
+### 401 Unauthorized · 403 Forbidden
+
+Same semantics as the rest of the public API.

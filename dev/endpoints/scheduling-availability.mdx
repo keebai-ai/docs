@@ -97,6 +97,14 @@ results = resp.json()["results"]
 |---|---|---|
 | `results[].id` | `string` | Professional id. |
 | `results[].timeSlots[].time` | `string` | Slot start time (`HH:mm`) in the branch's tz. |
+| `results[].timeSlots[].time_display` | `string` | Only on services with `time_display: window`: always `window`. The slot is a range. |
+| `results[].timeSlots[].end` | `string` | Only with `time_display: window`: end of the range (`HH:mm`). Show the slot as "between `time` and `end`". |
+
+A service with `time_display: window` usually offers one slot per day, its whole window, so the customer only picks the day:
+
+```json
+{ "time": "11:30", "time_display": "window", "end": "13:30" }
+```
 
 ### 200 OK — package
 

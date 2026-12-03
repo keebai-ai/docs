@@ -1,0 +1,64 @@
+---
+title: "GET /v1/routes/links"
+sidebarTitle: "GET routes/links"
+description: "The links of a booking: the appointments that go with it, or the booking an appointment goes with."
+openapi: "GET /v1/routes/links"
+---
+
+A link says that an appointment goes with another booking: an appointment or a resource booking. It is only a reference. Cancelling one booking never cancels the other: list the links first and decide what to cancel.
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/routes/links
+```
+
+## Required scope
+
+`scheduling:appointments:read`
+
+## Query params
+
+Send at least one. With both, a link must match both.
+
+| Param | Type | Description |
+|---|---|---|
+| `to_id` | `string` | Links pointing to this appointment or resource booking: the appointments that go with it. |
+| `from_id` | `string` | The link of this appointment, if it has one. An appointment has at most one. |
+
+## Example request
+
+```bash curl
+curl "https://api.keebai.com/v1/routes/links?to_id=6b11a0b9e790883fac373ff0" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "items": [
+    {
+      "id": "6b12b0c1e790883fac375001",
+      "from": { "kind": "booking", "id": "6b11a0c1e790883fac374001" },
+      "to": { "kind": "resource_booking", "id": "6b11a0b9e790883fac373ff0" },
+      "created_at": "2026-12-01T15:04:11.000Z"
+    }
+  ]
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `from` | `object` | Always an appointment: `{ kind: "booking", id }`. |
+| `to` | `object` | `{ kind, id }`, with `kind` `booking` (an appointment) or `resource_booking`. |
+
+### 400 Bad Request
+
+Neither `to_id` nor `from_id`, or an id that is not an ObjectId.
+
+### 401 Unauthorized · 403 Forbidden
+
+Same semantics as the rest of the public API.

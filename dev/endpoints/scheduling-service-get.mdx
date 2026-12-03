@@ -50,6 +50,18 @@ curl https://api.keebai.com/v1/scheduling/services/65b1c2d3e4f5a6b7c8d9e0f1 \
 }
 ```
 
+A service that happens at the customer's address also carries `location_mode`, `time_display` and, when it covers only some localities, `coverage`:
+
+```json
+{
+  "location_mode": "customer_address",
+  "time_display": "window",
+  "coverage": { "localities": ["Centro", "Norte"] }
+}
+```
+
+The three fields go out only when the service sets them. See [GET services](/dev/endpoints/scheduling-services-list) for what each one means.
+
 ### 404 Not Found
 
 The service doesn't exist or belongs to another company.

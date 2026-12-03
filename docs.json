@@ -497,6 +497,17 @@
               "dev/endpoints/scheduling-resource-booking-update",
               "dev/endpoints/scheduling-resource-booking-cancel"
             ]
+          },
+          {
+            "group": "Routes",
+            "pages": [
+              "dev/endpoints/routes-get",
+              "dev/endpoints/routes-stop-put",
+              "dev/endpoints/routes-locations-recent",
+              "dev/endpoints/routes-links-list",
+              "dev/endpoints/routes-link-create",
+              "dev/endpoints/routes-link-delete"
+            ]
           }
         ]
       },

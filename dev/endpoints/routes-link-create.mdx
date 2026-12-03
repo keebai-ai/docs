@@ -1,0 +1,59 @@
+---
+title: "POST /v1/routes/links"
+sidebarTitle: "POST routes/links"
+description: "Link an appointment to the appointment or resource booking it goes with."
+openapi: "POST /v1/routes/links"
+---
+
+Links an appointment to another booking, for example a visit at the customer's address that goes with a stay. The [day's route](/dev/endpoints/routes-get) shows it in `related`.
+
+Create the appointment first, then the link. The link is informative: if creating it fails, the appointment is still valid, and you can retry the link.
+
+## Endpoint
+
+```
+POST https://api.keebai.com/v1/routes/links
+```
+
+## Required scope
+
+`scheduling:appointments:update`
+
+## Body
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `from.kind` | `string` | Yes | Always `booking`. |
+| `from.id` | `string` | Yes | The appointment that goes with the other booking. |
+| `to.kind` | `string` | Yes | `booking` (an appointment) or `resource_booking`. |
+| `to.id` | `string` | Yes | Id of that booking. |
+
+## Example request
+
+```bash curl
+curl -X POST https://api.keebai.com/v1/routes/links \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "from": { "kind": "booking", "id": "6b11a0c1e790883fac374001" },
+    "to": { "kind": "resource_booking", "id": "6b11a0b9e790883fac373ff0" }
+  }'
+```
+
+## Response
+
+### 201 Created
+
+The link, shaped like an item of [GET routes/links](/dev/endpoints/routes-links-list). Sending the same link again answers the existing one, so a retry is safe.
+
+### 400 Bad Request
+
+Invalid body: a `from.kind` other than `booking`, an unknown `to.kind`, or an id that is not an ObjectId.
+
+### 409 Conflict
+
+`ROUTE_LINK_EXISTS`: the appointment is already linked to another booking. An appointment has at most one link: [delete](/dev/endpoints/routes-link-delete) it first to change it.
+
+### 401 Unauthorized · 403 Forbidden
+
+Same semantics as the rest of the public API.

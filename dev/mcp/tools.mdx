@@ -222,7 +222,7 @@ Branches, services, professionals, availability, and appointments. See the [sche
 |---|---|---|
 | `keebai_scheduling_branches_list` | `scheduling:branches:read` | List the active branches, each with its timezone. Start here for the branch id. |
 | `keebai_scheduling_branch_get` | `scheduling:branches:read` | One branch with its address, contact details, and timezone. |
-| `keebai_scheduling_services_list` | `scheduling:services:read` | List services with duration and price, filtered by branch, status, or name. Every availability query needs a service id from here. |
+| `keebai_scheduling_services_list` | `scheduling:services:read` | List services with duration and price, filtered by branch, status, or name. Every availability query needs a service id from here. Services at the customer's address carry `location_mode`, `time_display` and `coverage`. |
 | `keebai_scheduling_service_get` | `scheduling:services:read` | One service with its duration, slot interval, price, and branches. |
 | `keebai_scheduling_packages_list` | `scheduling:services:read` | List multi-service packages (combos booked in one reservation with one price), filtered by branch, status, or name. |
 | `keebai_scheduling_package_get` | `scheduling:services:read` | One package with its items, mode, price, branches, and settings. |
@@ -232,7 +232,7 @@ Branches, services, professionals, availability, and appointments. See the [sche
 | `keebai_scheduling_availability_range` | `scheduling:availability:read` | Free slots day by day between `from` and `to`, at most 14 days, for a service or a package. |
 | `keebai_scheduling_availability_next` | `scheduling:availability:read` | The soonest free slots for a service, up to `limit` per professional. |
 | `keebai_scheduling_appointment_get` | `scheduling:appointments:read` | One appointment by id. Carries `package` when the appointment was booked through a package. |
-| ⚠️ `keebai_scheduling_appointment_create` | `scheduling:appointments:create` | Book a slot. Either one service (`service_id` + `start_time`) or a whole package (`package_id` + `services[]`, one entry per package item). A package booking creates one pending appointment per item under one `booking_group_id`. |
+| ⚠️ `keebai_scheduling_appointment_create` | `scheduling:appointments:create` | Book a slot. Either one service (`service_id` + `start_time`) or a whole package (`package_id` + `services[]`, one entry per package item). A package booking creates one pending appointment per item under one `booking_group_id`. A service at the customer's address also needs `location`; if it cannot be saved, the appointment is removed and the call fails. |
 | ⚠️ `keebai_scheduling_appointment_confirm` | `scheduling:appointments:confirm` | Move a `pending` appointment to `confirmed`. Any other state fails. |
 | ⚠️ `keebai_scheduling_appointment_cancel` | `scheduling:appointments:cancel` | Cancel and release the slot, with an optional reason. |
 

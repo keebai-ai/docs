@@ -1,0 +1,61 @@
+---
+title: "GET /v1/routes/locations/recent"
+sidebarTitle: "GET routes/locations/recent"
+description: "The latest distinct addresses a customer used in their appointments, to suggest when booking."
+openapi: "GET /v1/routes/locations/recent"
+---
+
+Keebai does not store an address on the customer. To suggest one when booking a service at the customer's address, read the addresses of their latest appointments and offer them, or ask for a new one.
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/routes/locations/recent
+```
+
+## Required scope
+
+`crm:customers:read`: the addresses are customer data.
+
+## Query params
+
+| Param | Type | Required | Description |
+|---|---|---|---|
+| `customer_id` | `string` | Yes | The customer. |
+| `limit` | `number` | No | How many addresses, `1..20`. Defaults to `5`. |
+
+## Example request
+
+```bash curl
+curl "https://api.keebai.com/v1/routes/locations/recent?customer_id=6b0a11c2d38f1c1d637e7001" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+## Response
+
+### 200 OK
+
+Distinct addresses, newest first. Empty when the customer has none.
+
+```json
+{
+  "items": [
+    {
+      "line": "Av. Providencia 1234, depto 501",
+      "locality": "Providencia",
+      "country": "CL",
+      "geo": { "type": "Point", "coordinates": [-70.6109, -33.4263] }
+    }
+  ]
+}
+```
+
+Each item has the shape of `location` in [PUT routes/stops](/dev/endpoints/routes-stop-put), ready to send as the `location` of a new booking.
+
+### 400 Bad Request
+
+Missing `customer_id`, or `limit` out of range.
+
+### 401 Unauthorized · 403 Forbidden
+
+Same semantics as the rest of the public API.

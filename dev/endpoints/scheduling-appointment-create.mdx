@@ -45,6 +45,7 @@ POST https://api.keebai.com/v1/scheduling/appointments
 | `notes` | `string` | No | Internal notes (max 1000 characters). |
 | `price` | `number` | No | Appointment-specific fee. Overrides the service price. |
 | `currency` | `string` | No | ISO 4217 currency (`CLP`, `USD`, etc.). |
+| `location` | `object` | For `customer_address` services | Where the appointment takes place: `{ line, locality?, region?, country?, reference?, geo? }`. Only `line` is required; `country` is ISO 3166-1 alpha-2 in uppercase and `geo` a GeoJSON point `{ "type": "Point", "coordinates": [lng, lat] }`. Required when the service has `location_mode: customer_address`, ignored for any other. Keebai saves it as the appointment's stop in the [day's route](/dev/endpoints/routes-get). Not accepted on package bookings. |
 
 ## Body — package booking
 
@@ -137,6 +138,14 @@ A package booking returns the whole group — `{ group_id, customer, branch, app
 ### 400 Bad Request
 
 Invalid body (bad date/time formats, missing fields, malformed email).
+
+A `customer_address` service without `location` answers `APPOINTMENT_LOCATION_REQUIRED`, and a malformed one (empty `line`, a `country` that is not ISO-2, a bad `geo`) answers `APPOINTMENT_LOCATION_INVALID`. Neither books anything.
+
+### 502 Bad Gateway
+
+`APPOINTMENT_LOCATION_NOT_SAVED`: the appointment was booked but its `location` could not be saved, even after one retry. Keebai removes that appointment without notifying the customer, so nothing is left half booked. Book again.
+
+`APPOINTMENT_BOOKED_WITHOUT_LOCATION` (rare): the address could not be saved and the appointment could not be removed either, so it stays booked without its address. `details.appointment_id` names it: [set its address](/dev/endpoints/routes-stop-put) or [cancel it](/dev/endpoints/scheduling-appointment-cancel).
 
 ### 409 Conflict
 

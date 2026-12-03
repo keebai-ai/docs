@@ -90,7 +90,7 @@ days = resp.json()["days"]
 }
 ```
 
-Each element of `days` has the same shape as the single-service body of [`GET /availability`](/dev/endpoints/scheduling-availability).
+Each element of `days` has the same shape as the single-service body of [`GET /availability`](/dev/endpoints/scheduling-availability), including `time_display` and `end` on the slots of a service with `time_display: window`. Such a service usually offers one slot per day, so a range answers which days are open.
 
 With `packageId` the response flattens to one `slots[]` entry per bookable combination across the range (the same shape as the package response in [`GET /availability`](/dev/endpoints/scheduling-availability#200-ok-package)); `days[]` is only populated for single-service queries.
 
