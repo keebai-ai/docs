@@ -1,0 +1,166 @@
+---
+title: "Several services back to back"
+sidebarTitle: "Back-to-back services"
+description: "Book several services one after another in a single request. Keebai creates one appointment per service, chained in time."
+---
+
+A customer can book several services one after another in the same visit: a haircut and then a color, a massage and then a facial. Keebai books them in a single request, but **each service is its own appointment**. An appointment never holds two services: three services back to back are three appointments, one right after the other, sharing the same `group_id`.
+
+The business decides where this is allowed. Until it turns the setting on, every service keeps being booked on its own.
+
+## Configuration
+
+There are two switches, both set by the business in the Keebai portal:
+
+- **Per branch**: **Ajustes › Agenda › Varios servicios seguidos**. It is off by default.
+- **Per service**: **Reserva y cobro › Junto a otros servicios** in the service form, one switch per branch where the branch setting is on. The service list can also set it for many services at once.
+
+A service shows where it can be combined in `same_booking_branch_ids` on [GET services](/dev/endpoints/scheduling-services-list) and [GET services/:id](/dev/endpoints/scheduling-service-get). The field is only present when the list is not empty. A service without it is always booked on its own.
+
+**Rule**: in a branch with the setting on, every service in a back-to-back booking must list that branch in `same_booking_branch_ids`. Otherwise the booking answers `400 SERVICES_NOT_COMBINABLE` and books nothing. Book those services separately, each at its own time. In a branch with the setting off, nothing is checked, as before.
+
+## The flow
+
+<Steps>
+  <Step title="Pick services that can go together">
+    Read [GET services](/dev/endpoints/scheduling-services-list) and keep the services whose `same_booking_branch_ids` include the branch.
+  </Step>
+  <Step title="Ask for chained availability">
+    Call `GET /v1/scheduling/booking/availability` with the first service in `service_id` and the rest, in order, in `chain_service_ids`. Each slot says when every service starts and who delivers it.
+  </Step>
+  <Step title="Book the whole chain">
+    Call `POST /v1/scheduling/booking/appointments` with one entry in `items` per service and `modality: "sequential"`. Keebai creates one appointment per item.
+  </Step>
+</Steps>
+
+## Chained availability
+
+```
+GET https://api.keebai.com/v1/scheduling/booking/availability
+```
+
+Scope: `scheduling:availability:read`.
+
+| Param | Type | Required | Description |
+|---|---|---|---|
+| `service_id` | `string` | Yes | The first service of the chain. |
+| `chain_service_ids` | `string` | Yes | The other services, in order, comma-separated (up to 9). |
+| `branch_id` | `string` | Yes | The branch. Without it: `400 BRANCH_ID_REQUIRED`. |
+| `date_from` / `date_to` | `string` | Yes | `YYYY-MM-DD`, both included. Without them: `400 DATE_RANGE_REQUIRED`. |
+| `chain_professional_ids` | `string` | No | One professional per position, comma-separated, counting `service_id` as the first position. An empty position means first available: `,66c2...` pins only the second service. |
+| `professional_id` | `string` | No | The professional of the first service, when `chain_professional_ids` leaves that position empty. |
+
+`chain_service_ids` cannot be combined with `package_id`. The `preferred_time`, `time_from`, `time_to`, `group_by` and `exclude_appointment_id` params only apply to single-service availability and are ignored here. Without `chain_service_ids`, the endpoint answers exactly as before.
+
+```bash
+curl -G https://api.keebai.com/v1/scheduling/booking/availability \
+  -H "Authorization: Bearer $KEEBAI_API_TOKEN" \
+  --data-urlencode "service_id=66a1..." \
+  --data-urlencode "chain_service_ids=66a2..." \
+  --data-urlencode "branch_id=65b1..." \
+  --data-urlencode "date_from=2026-12-10" \
+  --data-urlencode "date_to=2026-12-12"
+```
+
+Times are `HH:mm` in the branch's timezone. Each slot carries `links`, one per service in order, with its own `start`, `end` and professional, and a `chain` with the total duration and the offset of each service from the start of the slot:
+
+```json
+{
+  "service_id": "66a1...",
+  "branch_id": "65b1...",
+  "duration_minutes": 45,
+  "days": [
+    {
+      "date": "2026-12-10",
+      "professionals": [
+        {
+          "id": "66c1...",
+          "name": "Ana",
+          "slots": [
+            {
+              "start": "11:00",
+              "end": "11:45",
+              "links": [
+                { "service_id": "66a1...", "start": "11:00", "end": "11:45", "professional_id": "66c1..." },
+                { "service_id": "66a2...", "start": "11:45", "end": "12:45", "professional_id": "66c2..." }
+              ],
+              "chain": {
+                "total_duration_minutes": 105,
+                "links": [
+                  { "service_id": "66a1...", "offset_minutes": 0, "duration_minutes": 45, "professional_id": "66c1...", "professional_name": "Ana" },
+                  { "service_id": "66a2...", "offset_minutes": 45, "duration_minutes": 60, "professional_id": "66c2...", "professional_name": "Carla" }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+To book the slot, send each link as an item: its `service_id`, `professional_id`, the day's `date` and its `start` as `start_time`. Availability is a snapshot, not a hold: book right after choosing.
+
+## Book back to back
+
+```
+POST https://api.keebai.com/v1/scheduling/booking/appointments
+```
+
+Scope: `scheduling:appointments:create`. The `Idempotency-Key` header is required: a retry with the same key answers the first result instead of booking twice.
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `items` | `object[]` | Yes | 2 to 10 entries, one per service, in order: `{ service_id, professional_id?, date, start_time }`. Take each one from a link of the availability slot. |
+| `modality` | `string` | Yes | `sequential` for one service after another. `separate` books each item at its own time. |
+| `branch_id` | `string` | Yes | The branch. Without it: `400 BRANCH_ID_REQUIRED`. |
+| `customer` | `object` | Yes | Same shape as a single-service booking: `name`, `last_name`, `phone`, and optionally `email`, `identification`, `customer_id`. |
+| `origin` | `string` | No | `BOT` (default) or `WHATSAPP`. |
+| `notes` | `string` | No | Up to 500 characters. |
+| `additional_appointment` | `boolean` | No | `true` lets a customer with an upcoming appointment book again. |
+| `agent` | `object` | No | `{ id, name }` of the AI agent that books. |
+
+`items` cannot be combined with the single-service fields (`service_id`, `professional_id`, `date`, `start_time`, `use_session`, `location`) nor with a package (`package_id`, `services`): the answer is `400`. A body without `items` books exactly as before.
+
+```json
+{
+  "branch_id": "65b1...",
+  "modality": "sequential",
+  "items": [
+    { "service_id": "66a1...", "professional_id": "66c1...", "date": "2026-12-10", "start_time": "11:00" },
+    { "service_id": "66a2...", "professional_id": "66c2...", "date": "2026-12-10", "start_time": "11:45" }
+  ],
+  "customer": { "name": "José", "last_name": "Muñoz", "phone": "+56912345678" }
+}
+```
+
+The answer lists every appointment created, with the `group_id` they share:
+
+```json
+{
+  "group_id": "9f1c...",
+  "customer_id": "6701...",
+  "branch": { "name": "Centro" },
+  "appointments": [
+    { "id": "a1...", "service_name": "Corte", "date": "2026-12-10", "start_time": "11:00", "end_time": "11:45", "professional": { "name": "Ana" } },
+    { "id": "a2...", "service_name": "Color", "date": "2026-12-10", "start_time": "11:45", "end_time": "12:45", "professional": { "name": "Carla" } }
+  ],
+  "payment": null
+}
+```
+
+Booking is all or nothing: when one appointment of the chain cannot be booked, none of them is kept. When a service asks for a prepayment, `payment` carries the link, as in a single-service booking.
+
+## Errors
+
+| Status | Code | When |
+|---|---|---|
+| `400` | `SERVICES_NOT_COMBINABLE` | The branch has the setting on and some services do not list it in `same_booking_branch_ids`. `error.details.service_ids` lists them. Book them separately. |
+| `400` | `SAME_BOOKING_BRANCH_NOT_IN_SERVICE` | When saving a service, `same_booking_branch_ids` names a branch where the service is not offered. `error.details.branch_id` says which. |
+| `400` | `BRANCH_ID_REQUIRED` | `branch_id` is missing in chained availability or in a back-to-back booking. |
+| `400` | `DATE_RANGE_REQUIRED` | `date_from` or `date_to` is missing in chained availability. |
+| `400` | `IDEMPOTENCY_KEY_REQUIRED` | The booking has no valid `Idempotency-Key`. |
+| `409` | `APPOINTMENT_CONFLICT` / `APPOINTMENT_CHAIN_CONFLICT` | A slot of the chain was taken in the meantime. Ask for availability again. |
+
+Branch on `error.code`, never on the message text.

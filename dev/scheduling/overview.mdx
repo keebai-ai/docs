@@ -60,6 +60,10 @@ A professional handles several such appointments at once up to the service's cap
 
 Services without these fields behave exactly as before.
 
+## Several services back to back
+
+A customer can book several services one after another in one request: Keebai creates one appointment per service, chained in time. The business turns it on per branch and per service, and services show it in `same_booking_branch_ids`. See [Several services back to back](/dev/scheduling/same-booking).
+
 ## Appointments land in `pending`
 
 Creating an appointment does **not** confirm it. It lands in `pending` and stays there until you call [confirm](/dev/endpoints/scheduling-appointment-confirm) explicitly.

@@ -84,6 +84,7 @@ List of services. Each item includes at least:
 | `time_display` | `string` | Only when set. `start` ("at 11:30") or `window` ("between 11:30 and 13:30"). With `window`, every slot of the service is a range: show it as one, never as an exact time. Absent means `start`. |
 | `coverage` | `object` | Only when set. `{ localities: string[] }`: the localities the service covers. Absent means every locality. Keebai does not enforce it; filter by it when you offer the service to a customer. |
 | `visit_instructions` | `string` | Only when set. What the customer sees when confirming their booking (what to bring, how to get there); the public booking site shows it as «Antes de venir». Up to 1000 characters. Absent means the service has none. |
+| `same_booking_branch_ids` | `string[]` | Only when not empty. The branches where the service can be booked back to back with other services, one appointment per service. Absent means it is always booked on its own. See [Several services back to back](/dev/scheduling/same-booking). |
 
 ### 401 Unauthorized · 403 Forbidden
 

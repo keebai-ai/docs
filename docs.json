@@ -446,7 +446,8 @@
           {
             "group": "Get started",
             "pages": [
-              "dev/scheduling/overview"
+              "dev/scheduling/overview",
+              "dev/scheduling/same-booking"
             ]
           },
           {

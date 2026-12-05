@@ -72,6 +72,16 @@ A service with instructions for the customer also carries `visit_instructions`, 
 
 It is what the customer sees when confirming their booking (what to bring, how to get there); the public booking site shows it as «Antes de venir». Up to 1000 characters.
 
+A service that can be booked back to back with other services also carries `same_booking_branch_ids`, only when the list is not empty:
+
+```json
+{
+  "same_booking_branch_ids": ["65a1f2b3c4d5e6f7a8b9c0d1"]
+}
+```
+
+In those branches it can go in one booking with other services, one appointment per service. See [Several services back to back](/dev/scheduling/same-booking).
+
 ### 404 Not Found
 
 The service doesn't exist or belongs to another company.
