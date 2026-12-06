@@ -26,6 +26,18 @@ Products and carts stay read-only: creating or editing a product goes through th
   <Card title="Electronic invoicing" icon="file-invoice" href="/dev/endpoints/ecommerce-sale-dte-issue">
     Boletas and facturas for your sales, with their folio, status, and PDF.
   </Card>
+  <Card title="Dispatch guides" icon="truck" href="/dev/ecommerce/dispatch-guides">
+    Guías de despacho for sales you deliver later, consignments, and free deliveries, invoiced by the 10th of the next month.
+  </Card>
+  <Card title="Transfers between branches" icon="truck-ramp-box" href="/dev/ecommerce/stock-transfers">
+    Move products between branches with an internal transfer guide and receive them at the destination.
+  </Card>
+  <Card title="Receiving goods" icon="dolly" href="/dev/ecommerce/goods-receipts">
+    Turn a supplier's guía or factura into stock, line by line, matched to your products.
+  </Card>
+  <Card title="Automatic issuing" icon="wand-magic-sparkles" href="/dev/ecommerce/auto-issue">
+    Every paid sale issues its boleta or factura by itself.
+  </Card>
   <Card title="Sale events" icon="bell" href="/dev/webhooks/events#ecommerce">
     Three webhooks fire as a sale is created, paid, and cancelled.
   </Card>
@@ -41,15 +53,21 @@ A cart is **not** the draft of a sale. They are separate records with no foreign
 | `ecommerce:carts:read` | [List](/dev/endpoints/ecommerce-carts-list) and [read](/dev/endpoints/ecommerce-cart-get) carts, including abandoned ones. |
 | `ecommerce:sales:read` | [List](/dev/endpoints/ecommerce-sales-list) and [read](/dev/endpoints/ecommerce-sale-get) sales. |
 | `ecommerce:sales:write` | [Create sales](/dev/endpoints/ecommerce-sales-create) and internal consumptions. |
-| `ecommerce:stock:read` | [Read stock](/dev/endpoints/ecommerce-product-stock), [stock movements](/dev/endpoints/ecommerce-stock-movements) and [stock settings](/dev/endpoints/ecommerce-stock-settings). |
-| `ecommerce:stock:write` | [Adjust](/dev/endpoints/ecommerce-stock-adjust) and [transfer](/dev/endpoints/ecommerce-stock-transfer) stock, and [link branches](/dev/endpoints/ecommerce-stock-branch-links) that share it, per product or [by default for new products](/dev/endpoints/ecommerce-stock-settings-update). |
+| `ecommerce:stock:read` | [Read stock](/dev/endpoints/ecommerce-product-stock) and [stock to dispatch and in transit](/dev/endpoints/ecommerce-product-stock-dispatch), [stock movements](/dev/endpoints/ecommerce-stock-movements) and [stock settings](/dev/endpoints/ecommerce-stock-settings). |
+| `ecommerce:stock:write` | [Adjust](/dev/endpoints/ecommerce-stock-adjust) and [transfer](/dev/endpoints/ecommerce-stock-transfer) stock, [link branches](/dev/endpoints/ecommerce-stock-branch-links) that share it, per product or [by default for new products](/dev/endpoints/ecommerce-stock-settings-update), and [create](/dev/endpoints/ecommerce-stock-transfers-create), [receive](/dev/endpoints/ecommerce-stock-transfer-receive), [adjust](/dev/endpoints/ecommerce-stock-transfer-adjust-difference) or [cancel](/dev/endpoints/ecommerce-stock-transfer-cancel) transfers between branches. |
 | `ecommerce:invoicing:read` | [Read the issuable DTE documents](/dev/endpoints/ecommerce-invoicing-types), [a sale's documents](/dev/endpoints/ecommerce-sale-documents), and [their PDF](/dev/endpoints/ecommerce-invoicing-document-pdf). |
-| `ecommerce:invoicing:issue` | [Issue a sale's DTE](/dev/endpoints/ecommerce-sale-dte-issue). |
+| `ecommerce:invoicing:issue` | [Issue a sale's DTE](/dev/endpoints/ecommerce-sale-dte-issue), [invoice dispatch guides](/dev/endpoints/ecommerce-guides-invoice) or [link them to an existing invoice](/dev/endpoints/ecommerce-dispatch-guide-link-invoice), and retry an automatic issue, [one sale](/dev/endpoints/ecommerce-auto-issue-retry) or [all the failed ones](/dev/endpoints/ecommerce-auto-issue-retry-failed). |
+| `ecommerce:invoicing:manage` | [Configure automatic issuing and dispatch guides](/dev/endpoints/ecommerce-invoicing-settings-update). |
+| `ecommerce:dispatch:read` | [List](/dev/endpoints/ecommerce-dispatch-guides-list), [export](/dev/endpoints/ecommerce-dispatch-guides-export), [read](/dev/endpoints/ecommerce-dispatch-guide-get) and [print](/dev/endpoints/ecommerce-dispatch-guides-print) dispatch guides, the [preparation and route sheet](/dev/endpoints/ecommerce-dispatch-guides-preparation), the [guide book](/dev/endpoints/ecommerce-dispatch-guides-book), [sales to dispatch](/dev/endpoints/ecommerce-dispatch-guides-pending-sales), and [list](/dev/endpoints/ecommerce-stock-transfers-list) and [read](/dev/endpoints/ecommerce-stock-transfer-get) transfers between branches. |
+| `ecommerce:dispatch:issue` | [Issue dispatch guides](/dev/endpoints/ecommerce-dispatch-guide-create) of every transfer type, [issue drafts](/dev/endpoints/ecommerce-dispatch-guide-issue), [record returns](/dev/endpoints/ecommerce-dispatch-guide-return), [email a guide](/dev/endpoints/ecommerce-dispatch-guide-send) (with `ecommerce:dispatch:read`), and send a guide with a [transfer between branches](/dev/endpoints/ecommerce-stock-transfers-create). |
+| `ecommerce:purchases:read` | [List](/dev/endpoints/ecommerce-goods-receipts-list) and [read](/dev/endpoints/ecommerce-goods-receipt-get) goods receipts. |
+| `ecommerce:purchases:receive` | [Open the draft](/dev/endpoints/ecommerce-goods-receipt-draft) of a supplier's document and [receive goods](/dev/endpoints/ecommerce-goods-receipt-create) from it. |
+| `ecommerce:dispatch:manage` | [Void](/dev/endpoints/ecommerce-dispatch-guide-void) dispatch guides, [confirm deliveries](/dev/endpoints/ecommerce-dispatch-guide-confirm-delivery), and [close a delivery without a guide](/dev/endpoints/ecommerce-sale-delivery-close). Either dispatch write scope [marks a sale for dispatch](/dev/endpoints/ecommerce-sale-delivery). |
 
 The read scopes are separate because they leak different things. Carts and sales carry customer contact details and money; the catalog carries neither. A pricing widget on your website needs `ecommerce:products:read` and nothing else.
 
 <Warning>
-  **The scopes carry the role's permissions.** On every call the API passes the ecommerce service the permissions that match the token's scopes, and those scopes were already limited to the user's role when the token was minted. Minting a token with `ecommerce:stock:write` or `ecommerce:invoicing:issue` requires those permissions in your role — adjusting and transferring stock, or issuing DTE — unless you are the company owner or a superuser.
+  **The scopes carry the role's permissions.** On every call the API passes the ecommerce service the permissions that match the token's scopes, and those scopes were already limited to the user's role when the token was minted. Minting a token with `ecommerce:stock:write`, `ecommerce:invoicing:issue`, `ecommerce:invoicing:manage` or `ecommerce:dispatch:*` requires those permissions in your role — adjusting or transferring stock, issuing DTE, configuring invoicing, or dispatching — unless you are the company owner or a superuser. A scope is granted at mint time when your role holds **any one** of the permissions behind it, and the token then carries **all** of them. For example, a role that may only issue sale guides mints an `ecommerce:dispatch:issue` token that issues every transfer type.
 </Warning>
 
 <Warning>
@@ -75,6 +93,9 @@ A variant's stock has one **master total**. Part of it is **allocated** to branc
 | Transfer | None. Units only move between the warehouse and branches. | [`POST .../stock/transfer`](/dev/endpoints/ecommerce-stock-transfer) |
 | Link branches | None. Linked branches sell from a source branch's stock. | [`PUT .../stock/branch-links`](/dev/endpoints/ecommerce-stock-branch-links), or for every new product [`PUT /v1/ecommerce/stock-settings`](/dev/endpoints/ecommerce-stock-settings-update) |
 | Sale | Deducts from the sale's branch. | [`POST /v1/ecommerce/sales`](/dev/endpoints/ecommerce-sales-create) |
+| Transfer between branches | None once received. Leaves the origin when sent and enters the destination when received. | [`POST /v1/ecommerce/stock-transfers`](/dev/endpoints/ecommerce-stock-transfers-create) |
+| Loose dispatch guide | Deducts from the guide's branch (consignment, free delivery, other transfers). | [`POST /v1/ecommerce/dispatch-guides`](/dev/endpoints/ecommerce-dispatch-guide-create) |
+| Goods receipt | Adds what arrived from a supplier, in the receiving branch. | [`POST /v1/ecommerce/goods-receipts`](/dev/endpoints/ecommerce-goods-receipt-create) |
 
 Every change leaves an entry in [the stock movements](/dev/endpoints/ecommerce-stock-movements), and adjustments are synced to the stores you have connected. To find the `product_id` and `variant_id` from a scanned code, use [`GET /v1/ecommerce/products/search`](/dev/endpoints/ecommerce-products-find).
 
@@ -87,6 +108,8 @@ Send an `Idempotency-Key` header so a retry after a timeout does not create the 
 A DTE that fails does not undo the sale. It comes back in `dte.failed` with its reason, and you issue it later with [`POST /v1/ecommerce/sales/{id}/dte`](/dev/endpoints/ecommerce-sale-dte-issue). Check which documents the company can issue today with [`GET /v1/ecommerce/invoicing/types`](/dev/endpoints/ecommerce-invoicing-types).
 
 A receipt always needs a paid sale. An invoice can go on credit: when the company enables credit invoices in **Sales › Settings**, an invoice on a sale that is not fully paid is issued with a due date (`dte.due_date`, or today plus the company's credit days).
+
+To stop issuing by hand, turn on [automatic issuing](/dev/ecommerce/auto-issue): every paid sale then issues its own boleta or factura. Sales you deliver later can travel with a [dispatch guide](/dev/ecommerce/dispatch-guides) and be invoiced together at the end of the month.
 
 ## Abandoned carts
 
@@ -148,6 +171,8 @@ List endpoints take `limit` and `offset` and return the same envelope as the res
 
 `limit` defaults to 50 and caps at 200.
 
+[Dispatch guides](/dev/endpoints/ecommerce-dispatch-guides-list) and [transfers between branches](/dev/endpoints/ecommerce-stock-transfers-list) page by cursor instead: they return `{ "items": [], "next_cursor": null }`, and you pass `next_cursor` back as `cursor` until it is `null`.
+
 <Note>
   The catalog paginates by page internally, so an `offset` that is not a multiple of `limit` is rounded down to the page containing it. Keep `offset` a multiple of `limit` — the standard `offset += limit` loop is always correct.
 </Note>
@@ -160,7 +185,7 @@ List endpoints take `limit` and `offset` and return the same envelope as the res
 | `401` | Missing, invalid, revoked, or expired token. |
 | `403` | The token lacks the scope the endpoint requires. |
 | `404` | No record with that id, or it belongs to a different company. |
-| `422` | A business rule rejected a sale, such as a missing branch, an invalid payment, or not enough stock. |
+| `422` | A business rule rejected the request, such as a missing branch, an invalid payment, or not enough stock. Also `ECOMMERCE_UPSTREAM_UNAUTHORIZED`: the ecommerce or DTE service rejected its own credentials — never a 401, because your token is fine. |
 | `429` | You hit a [rate limit](/dev/rate-limits). |
 | `502` | `ECOMMERCE_UPSTREAM_ERROR`: the ecommerce service could not answer. |
 

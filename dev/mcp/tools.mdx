@@ -155,7 +155,7 @@ In-chat forms. See the [Flows guide](/dev/messaging/flows) for the full lifecycl
 
 ## Ecommerce
 
-The catalog, carts, and sales, plus stock, sale creation, and electronic invoicing (DTE). See the [ecommerce overview](/dev/ecommerce/overview) for how the records relate — a cart is not a draft sale.
+The catalog, carts, and sales, plus stock, sale creation, electronic invoicing (DTE), and dispatch guides. See the [ecommerce overview](/dev/ecommerce/overview) for how the records relate — a cart is not a draft sale.
 
 | Tool | Scope | What it does |
 |---|---|---|
@@ -177,11 +177,17 @@ The catalog, carts, and sales, plus stock, sale creation, and electronic invoici
 | `keebai_ecommerce_dte_types` | `ecommerce:invoicing:read` | The DTE documents the company can issue today, and whether it allows credit invoices. |
 | ⚠️ `keebai_ecommerce_dte_issue` | `ecommerce:invoicing:issue` | Issue the DTE of an existing sale (`document`, `due_date` for a credit invoice). For an invoice, a known customer RUT fills in the rest of the receiver. Failures come back in `failed` with their reason. |
 | `keebai_ecommerce_sale_documents` | `ecommerce:invoicing:read` | The DTE issued for a sale, with folio, status, and PDF link. |
+| `keebai_ecommerce_dispatch_guides_list` | `ecommerce:dispatch:read` | List [dispatch guides](/dev/ecommerce/dispatch-guides) by status, billing status, transfer type, receiver RUT, sale, or date. With `billing_status: "pending"`, `summary` has how many are left to invoice, their total, and the deadline (the 10th of the next month). |
+| ⚠️ `keebai_ecommerce_dispatch_guide_issue` | `ecommerce:dispatch:issue` | Issue a dispatch guide (DTE 52): from a sale (`transfer_code: 1`, whole or partial) or a loose guide for consignment (`3`), free delivery (`4`), or other transfers (`6`). Issued in the background — read it again for the folio. |
+| ⚠️ `keebai_ecommerce_guides_invoice` | `ecommerce:invoicing:issue` | Issue one factura for several guides of the same receiver, `detail` (up to 40) or `global`. Past the 10th of the month after the oldest guide it is still issued, with a `GUIDES_INVOICE_LATE` warning. |
+| `keebai_ecommerce_goods_receipt_draft` | `ecommerce:purchases:receive` | Open a supplier's guía or factura from the received documents inbox for [receiving goods](/dev/ecommerce/goods-receipts): its lines with the product each one matches, whether it was already received, and the supplier's open purchase orders. |
+| ⚠️ `keebai_ecommerce_goods_receipt_create` | `ecommerce:purchases:receive` | [Receive goods](/dev/endpoints/ecommerce-goods-receipt-create): the units that arrived with the supplier's document go into stock, per line and product. A document is received only once (`ALREADY_RECEIVED`). |
+| ⚠️ `keebai_ecommerce_stock_transfer_shipment_create` | `ecommerce:stock:write` (+ `ecommerce:dispatch:issue` with `guide`) | [Ship several products to another branch](/dev/ecommerce/stock-transfers): deducts at the origin and leaves the shipment in transit until received. With `guide`, an internal transfer guide (code 5) travels with it. Unlike `keebai_ecommerce_stock_transfer`, which moves one product at once with nothing in transit. |
 
 <Warning>
-  Tools marked ⚠️ have effects outside Keebai. A stock adjustment reaches the connected stores, a sale moves stock and money records, and a DTE is a document filed with the tax authority. None of them can be undone by calling the tool again.
+  Tools marked ⚠️ have effects outside Keebai. A stock adjustment reaches the connected stores, a sale moves stock and money records, and a DTE — including a dispatch guide — is a document filed with the tax authority. None of them can be undone by calling the tool again.
 
-  `ecommerce:stock:write` and `ecommerce:invoicing:issue` can only be put on a token whose owner has those permissions in their role (or is the company owner or a superuser) — see [scopes](/dev/scopes#scopes-are-independent-from-role-permissions). `keebai_ecommerce_sale_create` with a `dte` also needs `ecommerce:invoicing:issue`.
+  `ecommerce:stock:write`, `ecommerce:invoicing:issue` and the `ecommerce:dispatch:*` scopes can only be put on a token whose owner has at least one of their permissions in their role (or is the company owner or a superuser); the token then carries all of them — see [scopes](/dev/scopes#scopes-are-independent-from-role-permissions). `keebai_ecommerce_sale_create` with a `dte` also needs `ecommerce:invoicing:issue`.
 
   The DTE PDF has no tool — it is a file, not JSON. Use [`GET /v1/ecommerce/invoicing/documents/{id}/pdf`](/dev/endpoints/ecommerce-invoicing-document-pdf).
 </Warning>

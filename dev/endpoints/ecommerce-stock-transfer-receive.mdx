@@ -1,0 +1,229 @@
+---
+title: "POST /v1/ecommerce/stock-transfers/{id}/receive"
+sidebarTitle: "POST ecommerce/stock-transfers/{id}/receive"
+description: "Receive a transfer at the destination branch, adding what arrived and recording any difference."
+openapi: "POST /v1/ecommerce/stock-transfers/{id}/receive"
+---
+
+Adds at the destination branch what arrived from a [transfer](/dev/ecommerce/stock-transfers). A transfer may arrive in several receptions: `items` carries what arrived **this time** per product (never cumulative), and a product you leave out arrived complete — everything of it still on its way. If everything arrived, the transfer is `received`. If something is missing, it is `partially_received`, the differences are kept in `received.differences`, and a later reception can bring the rest. The missing units are never written off silently: [adjust the difference](/dev/endpoints/ecommerce-stock-transfer-adjust-difference) when you know they will not arrive.
+
+The answer is the whole transfer, read back, with every reception in `receipts`.
+
+## Endpoint
+
+```
+POST https://api.keebai.com/v1/ecommerce/stock-transfers/{id}/receive
+```
+
+## Required scope
+
+`ecommerce:stock:write`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+| `Content-Type` | Yes | `application/json` |
+| `Idempotency-Key` | No | Optional, up to 255 characters. Forwarded to the ecommerce service as is; this route does not deduplicate retries yet. |
+
+## Path parameters
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | `string` | `ObjectId` of the transfer. |
+
+## Body
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `items` | `object[]` | No | Up to 60 rows, one per product received. Without it, everything still on its way arrived. A product left out arrived complete. |
+| `items[].product_id` | `string` | Yes | Product. |
+| `items[].variant_id` | `string` | Conditional | Required on products with variants. |
+| `items[].received_quantity` | `integer` | Yes | Units that arrived in this reception, `0` or more, at most what is still on its way. |
+| `note` | `string` | No | Note of the reception, up to 500 characters. |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl -X POST "https://api.keebai.com/v1/ecommerce/stock-transfers/6b1a5100f1e0a90012ab2001/receive" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "items": [
+      {
+        "product_id": "6b0f3301d4a1b30012001001",
+        "received_quantity": 38
+      },
+      {
+        "product_id": "6b0f3301d4a1b30012001005",
+        "received_quantity": 30
+      }
+    ],
+    "note": "Llegaron 2 envases rotos"
+  }'
+```
+
+```js JavaScript
+const response = await fetch("https://api.keebai.com/v1/ecommerce/stock-transfers/6b1a5100f1e0a90012ab2001/receive", {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    "items": [
+      {
+        "product_id": "6b0f3301d4a1b30012001001",
+        "received_quantity": 38
+      },
+      {
+        "product_id": "6b0f3301d4a1b30012001005",
+        "received_quantity": 30
+      }
+    ],
+    "note": "Llegaron 2 envases rotos"
+  }),
+});
+const transfer = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.post(
+    "https://api.keebai.com/v1/ecommerce/stock-transfers/6b1a5100f1e0a90012ab2001/receive",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    json={
+        "items": [
+            {
+                "product_id": "6b0f3301d4a1b30012001001",
+                "received_quantity": 38
+            },
+            {
+                "product_id": "6b0f3301d4a1b30012001005",
+                "received_quantity": 30
+            }
+        ],
+        "note": "Llegaron 2 envases rotos"
+    },
+    timeout=30,
+)
+resp.raise_for_status()
+transfer = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "_id": "6b1a5100f1e0a90012ab2001",
+  "number": 318,
+  "status": "partially_received",
+  "from_branch_id": "6b0f11c2d4a1b30012000001",
+  "to_branch_id": "6b0f11c2d4a1b30012000002",
+  "items": [
+    {
+      "product_id": "6b0f3301d4a1b30012001001",
+      "sku": "SH-KER-1L",
+      "name": "Shampoo keratina profesional 1 L",
+      "quantity": 40,
+      "received_quantity": 38
+    },
+    {
+      "product_id": "6b0f3301d4a1b30012001005",
+      "sku": "OX-20V-1L",
+      "name": "Oxidante crema 20 vol 1 L",
+      "quantity": 30,
+      "received_quantity": 30
+    }
+  ],
+  "guide_id": "6b1a5102f1e0a90012ab2002",
+  "note": "Reposición semanal sala Viña",
+  "sent": {
+    "at": "2026-12-05T09:10:00-03:00",
+    "by": {
+      "user_id": "6b0f2001d4a1b30012000301",
+      "name": "Camila Rojas"
+    }
+  },
+  "received": {
+    "at": "2026-12-05T17:40:00-03:00",
+    "by": {
+      "user_id": "6b0f2001d4a1b30012000302",
+      "name": "Pedro Muñoz"
+    },
+    "differences": [
+      {
+        "product_id": "6b0f3301d4a1b30012001001",
+        "expected": 40,
+        "received": 38
+      }
+    ]
+  },
+  "receipts": [
+    {
+      "at": "2026-12-05T17:40:00-03:00",
+      "by": {
+        "user_id": "6b0f2001d4a1b30012000302",
+        "name": "Pedro Muñoz"
+      },
+      "items": [
+        {
+          "product_id": "6b0f3301d4a1b30012001001",
+          "quantity": 38
+        },
+        {
+          "product_id": "6b0f3301d4a1b30012001005",
+          "quantity": 30
+        }
+      ],
+      "note": "Llegaron 2 envases rotos"
+    }
+  ],
+  "difference_adjusted": null,
+  "cancelled": null,
+  "created_at": "2026-12-05T09:10:00-03:00",
+  "updated_at": "2026-12-05T17:40:02-03:00"
+}
+```
+
+### 401 Unauthorized
+
+Missing, invalid, revoked, or expired token.
+
+### 403 Forbidden
+
+| `code` | Meaning |
+|---|---|
+| `INSUFFICIENT_SCOPE` | The token does not have the `ecommerce:stock:write` scope. |
+| `DISPATCH_DISABLED` | Dispatch guides are turned off for the company (`guides.enabled` in the [invoicing settings](/dev/endpoints/ecommerce-invoicing-settings-update)). |
+
+### 400 Bad Request
+
+| `code` | Meaning |
+|---|---|
+| `TRANSFER_LINE_NOT_FOUND` | A product is not part of the transfer. |
+| `RECEIVED_EXCEEDS_SENT` | More units than are still on their way. The error carries `outstanding`. |
+| `INVALID_IDEMPOTENCY_KEY` | The `Idempotency-Key` header is longer than 255 characters. |
+
+### 404 Not Found
+
+`STOCK_TRANSFER_NOT_FOUND` — no transfer with that id, or it belongs to a different company.
+
+### 409 Conflict
+
+| `code` | Meaning |
+|---|---|
+| `TRANSFER_NOT_IN_TRANSIT` | The transfer was fully received, cancelled, or its difference was adjusted. |
+| `TRANSFER_CHANGED` | Another reception changed the transfer at the same time. Read it and try again. |
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.

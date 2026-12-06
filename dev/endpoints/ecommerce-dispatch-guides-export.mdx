@@ -1,0 +1,106 @@
+---
+title: "GET /v1/ecommerce/dispatch-guides/export"
+sidebarTitle: "GET ecommerce/dispatch-guides/export"
+description: "Download the dispatch guides of a filter as a CSV file that opens in Excel."
+openapi: "GET /v1/ecommerce/dispatch-guides/export"
+---
+
+Returns the [dispatch guides](/dev/ecommerce/dispatch-guides) that match the same filters as [the list](/dev/endpoints/ecommerce-dispatch-guides-list), as a CSV file, newest first. Use it for the monthly reconciliation with your accountant: for example `billing_status=pending` and a month in `from`/`to`.
+
+The file is `;`-separated, UTF-8 with BOM (Excel opens it with accents), and has at most 5,000 rows. Columns: `Folio`, `Fecha`, `Estado`, `Tipo de traslado`, `RUT receptor`, `Receptor`, `Origen`, `N° venta / traslado`, `Unidades`, `Neto`, `IVA`, `Total`, `Facturación`.
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/ecommerce/dispatch-guides/export
+```
+
+## Required scope
+
+`ecommerce:dispatch:read`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Query parameters
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `status` | `string` | No | `draft`, `issuing`, `issued`, `rejected` or `voided`. |
+| `billing_status` | `string` | No | `pending`, `invoiced` or `not_billable`. |
+| `transfer_code` | `integer` | No | Transfer type, `1`–`9`. |
+| `receiver_rut` | `string` | No | Receiver RUT, e.g. `76543210-K`. |
+| `source_kind` | `string` | No | `sale`, `transfer` or `manual`. |
+| `sale_id` | `string` | No | Only the guides of this sale. |
+| `branch_id` | `string` | No | Only the guides that left this branch. |
+| `search` | `string` | No | Folio, sale number, receiver legal name or RUT, up to 100 characters. |
+| `from` | `string` | No | Issued on or after, `YYYY-MM-DD`. |
+| `to` | `string` | No | Issued on or before, `YYYY-MM-DD`. |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl "https://api.keebai.com/v1/ecommerce/dispatch-guides/export?billing_status=pending&from=2026-11-01&to=2026-11-30" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -o guias-despacho.csv
+```
+
+```js JavaScript
+const response = await fetch("https://api.keebai.com/v1/ecommerce/dispatch-guides/export?billing_status=pending&from=2026-11-01&to=2026-11-30", {
+  headers: {
+    Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}`,
+  },
+});
+const csv = await response.text();
+```
+
+```python Python
+import os, requests
+
+resp = requests.get(
+    "https://api.keebai.com/v1/ecommerce/dispatch-guides/export",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    params={
+        "billing_status": "pending",
+        "from": "2026-11-01",
+        "to": "2026-11-30"
+    },
+    timeout=30,
+)
+resp.raise_for_status()
+csv = resp.text
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+`Content-Type: text/csv; charset=utf-8` and `Content-Disposition: attachment; filename="guias-despacho-2026-12-05.csv"`.
+
+```csv
+Folio;Fecha;Estado;Tipo de traslado;RUT receptor;Receptor;Origen;N° venta / traslado;Unidades;Neto;IVA;Total;Facturación
+1042;2026-11-05;issued;1;76543210-K;Barbería Los Andes SpA;sale;4182;36;211464;40178;251642;pending
+```
+
+### 400 Bad Request
+
+A query parameter is invalid.
+
+### 401 Unauthorized
+
+Missing, invalid, revoked, or expired token.
+
+### 403 Forbidden
+
+`INSUFFICIENT_SCOPE` — the token does not have the `ecommerce:dispatch:read` scope.
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.

@@ -1,0 +1,121 @@
+---
+title: "GET /v1/ecommerce/invoicing/settings"
+sidebarTitle: "GET ecommerce/invoicing/settings"
+description: "Read the automatic issuing of boletas and facturas and the dispatch guide settings: on/off switch, defaults, vehicles, drivers and carriers."
+openapi: "GET /v1/ecommerce/invoicing/settings"
+---
+
+Returns the company's invoicing settings: [automatic issuing](/dev/ecommerce/auto-issue) (`auto_issue`) and [dispatch guides](/dev/ecommerce/dispatch-guides) (`guides`). A company that never configured them reads as automatic issuing and dispatch guides off.
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/ecommerce/invoicing/settings
+```
+
+## Required scope
+
+`ecommerce:invoicing:read`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl -X GET "https://api.keebai.com/v1/ecommerce/invoicing/settings" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+```js JavaScript
+const response = await fetch("https://api.keebai.com/v1/ecommerce/invoicing/settings", {
+  method: "GET",
+  headers: {
+    Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}`,
+  },
+});
+const settings = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.get(
+    "https://api.keebai.com/v1/ecommerce/invoicing/settings",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    timeout=30,
+)
+resp.raise_for_status()
+settings = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+| Field | Meaning |
+|---|---|
+| `auto_issue` | See [automatic issuing](/dev/ecommerce/auto-issue#settings). |
+| `guides.enabled` | Whether dispatch guides are on for the company. Off, every dispatch write answers `403 DISPATCH_DISABLED`. |
+| `guides.valued_by_default` | Whether loose guides go out with prices when the call does not send `valued`. |
+| `guides.default_dispatch_type` | Dispatch type new guides start with. |
+| `guides.vehicles`, `guides.drivers`, `guides.carriers` | Lists a guide's transport is filled from. |
+
+```json
+{
+  "auto_issue": {
+    "enabled": true,
+    "channels": [
+      "pos",
+      "online",
+      "agent"
+    ],
+    "default_type": 39,
+    "invoice_when_receiver": true,
+    "skip_dispatch_sales": true
+  },
+  "guides": {
+    "enabled": true,
+    "default_dispatch_type": 2,
+    "valued_by_default": true,
+    "vehicles": [
+      {
+        "plate": "KXLP21",
+        "trailer_plate": null,
+        "label": "Camión 3/4 blanco"
+      }
+    ],
+    "drivers": [
+      {
+        "rut": "15678901-2",
+        "name": "Jorge Contreras"
+      }
+    ],
+    "carriers": [
+      {
+        "rut": "77111222-3",
+        "legal_name": "Transportes Ruta Norte Ltda."
+      }
+    ]
+  }
+}
+```
+
+### 401 Unauthorized
+
+Missing, invalid, revoked, or expired token.
+
+### 403 Forbidden
+
+The token does not have the `ecommerce:invoicing:read` scope.
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.

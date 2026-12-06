@@ -1,0 +1,154 @@
+---
+title: "PUT /v1/ecommerce/sales/{id}/delivery"
+sidebarTitle: "PUT ecommerce/sales/{id}/delivery"
+description: "Mark a sale for dispatch, with address and day, or set it back to immediate delivery."
+openapi: "PUT /v1/ecommerce/sales/{id}/delivery"
+---
+
+Marks a sale **for dispatch** (`mode: "dispatch"`): it shows up in [sales to dispatch](/dev/endpoints/ecommerce-dispatch-guides-pending-sales) until its units leave with [dispatch guides](/dev/endpoints/ecommerce-dispatch-guide-create) or the delivery is [closed without a guide](/dev/endpoints/ecommerce-sale-delivery-close). `mode: "immediate"` sets it back to delivery at the moment of sale.
+
+The delivery cannot change while the sale has guides that are not voided.
+
+## Endpoint
+
+```
+PUT https://api.keebai.com/v1/ecommerce/sales/{id}/delivery
+```
+
+## Required scope
+
+`ecommerce:dispatch:issue` **or** `ecommerce:dispatch:manage` — either one is enough.
+
+The check runs after the scope guard: without either scope the answer is `403 INSUFFICIENT_SCOPE` with `"match": "any"`.
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+| `Content-Type` | Yes | `application/json` |
+
+## Path parameters
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | `string` | `ObjectId` of the sale. |
+
+## Body
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `mode` | `string` | Yes | `dispatch` or `immediate`. |
+| `address.street` | `string` | With `address` | Street and number, up to 70 characters. |
+| `address.commune` | `string` | No | Up to 20 characters. |
+| `address.city` | `string` | No | Up to 20 characters. |
+| `address.reference` | `string` | No | Up to 200 characters. |
+| `scheduled_for` | `string` | No | Dispatch day, `YYYY-MM-DD`. |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl -X PUT "https://api.keebai.com/v1/ecommerce/sales/6b1a3f88f1e0a90012aa0f10/delivery" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "mode": "dispatch",
+    "address": {
+      "street": "Av. Providencia 2133, local 4",
+      "commune": "Providencia",
+      "city": "Santiago"
+    },
+    "scheduled_for": "2026-12-09"
+  }'
+```
+
+```js JavaScript
+const response = await fetch("https://api.keebai.com/v1/ecommerce/sales/6b1a3f88f1e0a90012aa0f10/delivery", {
+  method: "PUT",
+  headers: {
+    Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    "mode": "dispatch",
+    "address": {
+      "street": "Av. Providencia 2133, local 4",
+      "commune": "Providencia",
+      "city": "Santiago"
+    },
+    "scheduled_for": "2026-12-09"
+  }),
+});
+const result = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.put(
+    "https://api.keebai.com/v1/ecommerce/sales/6b1a3f88f1e0a90012aa0f10/delivery",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    json={
+        "mode": "dispatch",
+        "address": {
+            "street": "Av. Providencia 2133, local 4",
+            "commune": "Providencia",
+            "city": "Santiago"
+        },
+        "scheduled_for": "2026-12-09"
+    },
+    timeout=30,
+)
+resp.raise_for_status()
+result = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "delivery": {
+    "mode": "dispatch",
+    "address": {
+      "street": "Av. Providencia 2133, local 4",
+      "commune": "Providencia",
+      "city": "Santiago"
+    },
+    "scheduled_for": "2026-12-09"
+  }
+}
+```
+
+### 400 Bad Request
+
+The body does not match the schema.
+
+### 401 Unauthorized
+
+Missing, invalid, revoked, or expired token.
+
+### 403 Forbidden
+
+`INSUFFICIENT_SCOPE` — the token does not have `ecommerce:dispatch:issue` nor `ecommerce:dispatch:manage` (`"match": "any"`).
+
+| `code` | Meaning |
+|---|---|
+| `DISPATCH_DISABLED` | Dispatch guides are turned off for the company (`guides.enabled` in the [invoicing settings](/dev/endpoints/ecommerce-invoicing-settings-update)). |
+
+### 404 Not Found
+
+`SALE_NOT_FOUND` — no sale with that id, or it belongs to a different company.
+
+### 409 Conflict
+
+`SALE_HAS_GUIDES` — the sale has dispatch guides that are not voided. Void them before changing its delivery.
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.

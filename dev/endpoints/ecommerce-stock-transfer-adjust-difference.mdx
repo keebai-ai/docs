@@ -1,0 +1,206 @@
+---
+title: "POST /v1/ecommerce/stock-transfers/{id}/adjust-difference"
+sidebarTitle: "POST ecommerce/stock-transfers/{id}/adjust-difference"
+description: "Write off the units of a partially received transfer that never arrived."
+openapi: "POST /v1/ecommerce/stock-transfers/{id}/adjust-difference"
+---
+
+Writes off, with a stock adjustment, the units of a `partially_received` [transfer](/dev/ecommerce/stock-transfers) that never arrived (sent − received per line). The company's total goes down and the connected stores get the new total. After it, no further reception of those units is taken.
+
+It runs once per transfer. The answer is the whole transfer, read back, with `difference_adjusted`.
+
+## Endpoint
+
+```
+POST https://api.keebai.com/v1/ecommerce/stock-transfers/{id}/adjust-difference
+```
+
+## Required scope
+
+`ecommerce:stock:write`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+| `Content-Type` | Yes | `application/json` |
+| `Idempotency-Key` | No | Optional, up to 255 characters. Forwarded to the ecommerce service as is; this route does not deduplicate retries yet. |
+
+## Path parameters
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | `string` | `ObjectId` of the transfer. |
+
+## Body
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `note` | `string` | No | Why they did not arrive, up to 500 characters. |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl -X POST "https://api.keebai.com/v1/ecommerce/stock-transfers/6b1a5100f1e0a90012ab2001/adjust-difference" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "note": "Envases rotos en el camión"
+  }'
+```
+
+```js JavaScript
+const response = await fetch("https://api.keebai.com/v1/ecommerce/stock-transfers/6b1a5100f1e0a90012ab2001/adjust-difference", {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    "note": "Envases rotos en el camión"
+  }),
+});
+const transfer = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.post(
+    "https://api.keebai.com/v1/ecommerce/stock-transfers/6b1a5100f1e0a90012ab2001/adjust-difference",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    json={
+        "note": "Envases rotos en el camión"
+    },
+    timeout=30,
+)
+resp.raise_for_status()
+transfer = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "_id": "6b1a5100f1e0a90012ab2001",
+  "number": 318,
+  "status": "partially_received",
+  "from_branch_id": "6b0f11c2d4a1b30012000001",
+  "to_branch_id": "6b0f11c2d4a1b30012000002",
+  "items": [
+    {
+      "product_id": "6b0f3301d4a1b30012001001",
+      "sku": "SH-KER-1L",
+      "name": "Shampoo keratina profesional 1 L",
+      "quantity": 40,
+      "received_quantity": 38
+    },
+    {
+      "product_id": "6b0f3301d4a1b30012001005",
+      "sku": "OX-20V-1L",
+      "name": "Oxidante crema 20 vol 1 L",
+      "quantity": 30,
+      "received_quantity": 30
+    }
+  ],
+  "guide_id": "6b1a5102f1e0a90012ab2002",
+  "note": "Reposición semanal sala Viña",
+  "sent": {
+    "at": "2026-12-05T09:10:00-03:00",
+    "by": {
+      "user_id": "6b0f2001d4a1b30012000301",
+      "name": "Camila Rojas"
+    }
+  },
+  "received": {
+    "at": "2026-12-05T17:40:00-03:00",
+    "by": {
+      "user_id": "6b0f2001d4a1b30012000302",
+      "name": "Pedro Muñoz"
+    },
+    "differences": [
+      {
+        "product_id": "6b0f3301d4a1b30012001001",
+        "expected": 40,
+        "received": 38
+      }
+    ]
+  },
+  "receipts": [
+    {
+      "at": "2026-12-05T17:40:00-03:00",
+      "by": {
+        "user_id": "6b0f2001d4a1b30012000302",
+        "name": "Pedro Muñoz"
+      },
+      "items": [
+        {
+          "product_id": "6b0f3301d4a1b30012001001",
+          "quantity": 38
+        },
+        {
+          "product_id": "6b0f3301d4a1b30012001005",
+          "quantity": 30
+        }
+      ],
+      "note": "Llegaron 2 envases rotos"
+    }
+  ],
+  "difference_adjusted": {
+    "at": "2026-12-06T10:00:00-03:00",
+    "by": {
+      "user_id": "6b0f2001d4a1b30012000301",
+      "name": "Camila Rojas"
+    },
+    "items": [
+      {
+        "product_id": "6b0f3301d4a1b30012001001",
+        "quantity": 2
+      }
+    ],
+    "note": "Envases rotos en el camión"
+  },
+  "cancelled": null,
+  "created_at": "2026-12-05T09:10:00-03:00",
+  "updated_at": "2026-12-06T10:00:01-03:00"
+}
+```
+
+### 400 Bad Request
+
+The body does not match the schema, or `INVALID_IDEMPOTENCY_KEY` — the `Idempotency-Key` header is longer than 255 characters.
+
+### 401 Unauthorized
+
+Missing, invalid, revoked, or expired token.
+
+### 403 Forbidden
+
+`INSUFFICIENT_SCOPE` — the token does not have the `ecommerce:stock:write` scope.
+
+| `code` | Meaning |
+|---|---|
+| `DISPATCH_DISABLED` | Dispatch guides are turned off for the company (`guides.enabled` in the [invoicing settings](/dev/endpoints/ecommerce-invoicing-settings-update)). |
+
+### 404 Not Found
+
+`STOCK_TRANSFER_NOT_FOUND` — no transfer with that id, or it belongs to a different company.
+
+### 409 Conflict
+
+| `code` | Meaning |
+|---|---|
+| `TRANSFER_DIFFERENCE_ADJUSTED` | The difference was already adjusted. |
+| `TRANSFER_NO_DIFFERENCE` | The transfer is not `partially_received`, or nothing is missing. |
+| `TRANSFER_CHANGED` | The transfer changed at the same time. Read it and try again. |
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.

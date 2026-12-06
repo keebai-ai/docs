@@ -1,0 +1,56 @@
+---
+title: "Receiving goods"
+sidebarTitle: "Receiving goods"
+description: "Turn a supplier's guía or factura into stock (recepción de mercadería): open its lines matched to your products, record what arrived, receive it once."
+---
+
+When a supplier delivers, the goods come with a tax document: a **guía de despacho** (type 52) or a **factura** (33 or 34). Keebai already receives those documents from the SII in the received documents inbox. A **goods receipt** (*recepción de mercadería*) turns one of them into stock: line by line, what arrived and which of your products it is.
+
+The typical user is a store or distributor buying from Cosméticos del Sur S.A. (RUT `96500000-1`): the truck brings 24 shampoos and 12 conditioners with guía N° 8812, two shampoos are missing, and the warehouse records 22 and 12.
+
+## The flow
+
+1. **Open the draft.** [`GET /v1/ecommerce/goods-receipts/draft?received_document_id=…`](/dev/endpoints/ecommerce-goods-receipt-draft) answers the document's lines with the quantity and net unit cost on the document, each with the product it **matches** in your catalog:
+
+   | `match.by` | How it was found |
+   |---|---|
+   | `map` | The supplier's code, saved on an earlier receipt from that supplier. |
+   | `sku` | The line's code is one of your SKUs. |
+   | `barcode` | The line's code is one of your barcodes. |
+
+   A line with `match: null` needs you to pick the product. If Keebai has no XML of the document, `lines_available` is `false` and you add the lines by hand.
+
+2. **Receive.** [`POST /v1/ecommerce/goods-receipts`](/dev/endpoints/ecommerce-goods-receipt-create) with, per document `line`, the `received_qty` and the `product_id`. Name, code and document quantity always come from the document. Something that arrived and is not on the document goes as a line without `line`, with its `name`, `product_id` and `received_qty`. A line with `received_qty: 0` did not arrive.
+
+3. **Stock moves.** The units enter the stock of the receiving `branch_id` (required when the company keeps stock per branch) and appear in [the stock movements](/dev/endpoints/ecommerce-stock-movements).
+
+The receipt's `status` is `received` when every document line arrived complete and `partial` when some arrived short.
+
+## Rules
+
+- **Once per document.** A document is received only once — and so are the guía and the factura of the same goods: receiving the factura of a guía already received answers `409 ALREADY_RECEIVED` with the `receipt_id`. The draft says it up front in `already_received`.
+- **Only guías and facturas.** Other received documents (credit notes, boletas…) answer `422 RECEIVED_TYPE_NOT_RECEIVABLE`.
+- **Purchase orders.** The draft lists the open purchase orders of the same supplier. Send one in `purchase_order_id` and it becomes received; one of another supplier answers `PURCHASE_ORDER_SUPPLIER_MISMATCH`.
+- **Learning codes.** With `save_maps` (default `true`), each line's supplier code is remembered for that supplier, so the next draft matches it as `map`.
+- **Retries.** Send an `Idempotency-Key`: a retry with the same key answers the receipt already created instead of receiving twice.
+- **Dispatch switch.** Receiving goods follows the company's dispatch guides switch (`guides.enabled` in the [invoicing settings](/dev/endpoints/ecommerce-invoicing-settings-update)): with it off, the draft and the receipt answer `403 DISPATCH_DISABLED`. Listing and reading past receipts are not gated: the history stays visible if the switch is turned off later.
+
+## Endpoints
+
+| Route | What it does |
+|---|---|
+| [`GET /v1/ecommerce/goods-receipts/draft`](/dev/endpoints/ecommerce-goods-receipt-draft) | A supplier's document ready to receive. |
+| [`POST /v1/ecommerce/goods-receipts`](/dev/endpoints/ecommerce-goods-receipt-create) | Receive it. |
+| [`GET /v1/ecommerce/goods-receipts`](/dev/endpoints/ecommerce-goods-receipts-list) | The receipts, by supplier, branch, purchase order and dates. |
+| [`GET /v1/ecommerce/goods-receipts/{id}`](/dev/endpoints/ecommerce-goods-receipt-get) | One receipt. |
+
+The MCP tools [`keebai_ecommerce_goods_receipt_draft`](/dev/mcp/tools) and `keebai_ecommerce_goods_receipt_create` do the same from an assistant.
+
+## Scopes
+
+| Scope | Grants |
+|---|---|
+| `ecommerce:purchases:read` | [List](/dev/endpoints/ecommerce-goods-receipts-list) and [read](/dev/endpoints/ecommerce-goods-receipt-get) receipts. |
+| `ecommerce:purchases:receive` | [Open a draft](/dev/endpoints/ecommerce-goods-receipt-draft) and [receive goods](/dev/endpoints/ecommerce-goods-receipt-create). |
+
+`ecommerce:purchases:read` is minted with the stock read permission (`ecommerce.products.view`); `ecommerce:purchases:receive` with `ecommerce.stock.purchase_receive`. A read token never carries the receive permission. See [scopes](/dev/scopes#scopes-are-independent-from-role-permissions).

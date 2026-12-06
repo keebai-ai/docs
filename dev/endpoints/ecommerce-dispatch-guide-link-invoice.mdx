@@ -1,0 +1,126 @@
+---
+title: "POST /v1/ecommerce/dispatch-guides/{id}/link-invoice"
+sidebarTitle: "POST ecommerce/dispatch-guides/{id}/link-invoice"
+description: "Mark a dispatch guide as invoiced by an invoice to the same receiver that already exists, without issuing anything."
+openapi: "POST /v1/ecommerce/dispatch-guides/{id}/link-invoice"
+---
+
+Links a pending [dispatch guide](/dev/ecommerce/dispatch-guides#invoicing-guides) to a factura that already exists for the same receiver — one issued outside Keebai, or one that already references the guide. The guide becomes `invoiced`. Nothing is issued and no stock moves.
+
+To issue a new invoice for the guide, use [`POST /v1/ecommerce/dispatch-guides/invoice`](/dev/endpoints/ecommerce-guides-invoice).
+
+## Endpoint
+
+```
+POST https://api.keebai.com/v1/ecommerce/dispatch-guides/{id}/link-invoice
+```
+
+## Required scope
+
+`ecommerce:invoicing:issue`
+
+<Note>
+  **The scope comes from your role.** Minting a token with `ecommerce:invoicing:issue` requires the permission to issue DTE in your Keebai role, unless you are the company owner or a superuser. See [scopes](/dev/scopes#scopes-are-independent-from-role-permissions).
+</Note>
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+| `Content-Type` | Yes | `application/json` |
+| `Idempotency-Key` | No | Optional, up to 255 characters. Forwarded to the ecommerce service as is; this route does not deduplicate retries yet. |
+
+## Path parameters
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | `string` | `ObjectId` of the guide. |
+
+## Body
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `document_id` | `string` | Yes | Id of the invoice, as [a sale's documents](/dev/endpoints/ecommerce-sale-documents) return it, up to 100 characters. |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl -X POST "https://api.keebai.com/v1/ecommerce/dispatch-guides/6b1a40c2f1e0a90012ab0001/link-invoice" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "document_id": "dte_6b1b0f01"
+  }'
+```
+
+```js JavaScript
+const response = await fetch("https://api.keebai.com/v1/ecommerce/dispatch-guides/6b1a40c2f1e0a90012ab0001/link-invoice", {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    "document_id": "dte_6b1b0f01"
+  }),
+});
+const linked = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.post(
+    "https://api.keebai.com/v1/ecommerce/dispatch-guides/6b1a40c2f1e0a90012ab0001/link-invoice",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    json={
+        "document_id": "dte_6b1b0f01"
+    },
+    timeout=30,
+)
+resp.raise_for_status()
+linked = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "billing_status": "invoiced"
+}
+```
+
+### 401 Unauthorized
+
+Missing, invalid, revoked, or expired token.
+
+### 400 Bad Request
+
+The body does not match the schema, or `INVALID_IDEMPOTENCY_KEY`.
+
+### 403 Forbidden
+
+`INSUFFICIENT_SCOPE` — the token does not have the `ecommerce:invoicing:issue` scope.
+
+### 404 Not Found
+
+No guide with that id, or it belongs to a different company.
+
+### 422 Unprocessable Entity
+
+| `code` | Meaning |
+|---|---|
+| `GUIDE_NOT_INVOICEABLE` | The guide is not pending invoicing. |
+| `DOCUMENT_NOT_INVOICE` | `document_id` is not an invoice. |
+| `RECEIVER_MISMATCH` | The invoice belongs to a different receiver. |
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.

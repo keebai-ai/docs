@@ -1,0 +1,134 @@
+---
+title: "GET /v1/ecommerce/dispatch-guides/book"
+sidebarTitle: "GET ecommerce/dispatch-guides/book"
+description: "The guide book (libro de guías) of a month: every dispatch guide issued, its SII status, voiding, totals and invoice — as JSON or CSV."
+openapi: "GET /v1/ecommerce/dispatch-guides/book"
+---
+
+Returns the *libro de guías* of a `month`: every [dispatch guide](/dev/ecommerce/dispatch-guides) issued in it with its SII status, whether it was voided, its totals and the invoice that covers it, plus the month's totals. Voided and rejected guides are listed but do not add up in the totals.
+
+With `format=csv` the answer is the CSV file, ready for your accountant.
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/ecommerce/dispatch-guides/book
+```
+
+## Required scope
+
+`ecommerce:dispatch:read`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Query parameters
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `month` | `string` | Yes | Month `YYYY-MM`. |
+| `format` | `string` | No | `json` (default) or `csv`. |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl "https://api.keebai.com/v1/ecommerce/dispatch-guides/book?month=2026-11" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+```js JavaScript
+const response = await fetch("https://api.keebai.com/v1/ecommerce/dispatch-guides/book?month=2026-11", {
+  headers: {
+    Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}`,
+  },
+});
+const result = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.get(
+    "https://api.keebai.com/v1/ecommerce/dispatch-guides/book",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    params={
+        "month": "2026-11"
+    },
+    timeout=60,
+)
+resp.raise_for_status()
+result = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+`status` is the document status at the DTE service and `sii_status` the SII's answer. `invoice` is `{ type, folio, date, global? }` or `null`. With `format=csv`, `Content-Type: text/csv` and a `libro-guias-<month>.csv` attachment.
+
+```json
+{
+  "month": "2026-11",
+  "summary": {
+    "count": 214,
+    "voided": 9,
+    "rejected": 1,
+    "unsent": 0,
+    "invoiced": 180,
+    "net": 41230880,
+    "exempt": 0,
+    "tax": 7833867,
+    "total": 49064747
+  },
+  "guides": [
+    {
+      "document_id": "dte_6b1a40c9",
+      "folio": 1042,
+      "issue_date": "2026-11-05",
+      "status": "accepted",
+      "sii_status": "DOK",
+      "transfer_code": 1,
+      "dispatch_type": 2,
+      "receiver": {
+        "rut": "76543210-K",
+        "legal_name": "Barbería Los Andes SpA"
+      },
+      "net": 130992,
+      "exempt": 0,
+      "tax": 24888,
+      "total": 155880,
+      "voided": null,
+      "invoice": {
+        "type": 33,
+        "folio": 5531,
+        "date": "2026-11-30"
+      }
+    }
+  ]
+}
+```
+
+### 400 Bad Request
+
+`month` is missing or not `YYYY-MM`, or `format` is not `json` or `csv`.
+
+### 401 Unauthorized
+
+Missing, invalid, revoked, or expired token.
+
+### 403 Forbidden
+
+| `code` | Meaning |
+|---|---|
+| `INSUFFICIENT_SCOPE` | The token does not have the `ecommerce:dispatch:read` scope. |
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.

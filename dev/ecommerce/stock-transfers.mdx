@@ -1,0 +1,87 @@
+---
+title: "Transfers between branches"
+sidebarTitle: "Transfers between branches"
+description: "Move several products from one branch to another, optionally with an internal transfer guide, keep them in transit, and receive them at the destination."
+---
+
+A **transfer** moves products between two of your branches when they physically travel. Keebai deducts them at the origin, issues — when you ask for it with `guide` — the **internal transfer guide** (*guía de traslado interno*, DTE 52 with `transfer_code: 5`) that covers the trip, and keeps the transfer **in transit** until the destination receives it.
+
+Distribuidora Aurora restocks its Viña del Mar store every week from the Quilicura warehouse: one transfer with 40 bottles of shampoo and 30 of developer, one guide for the truck, and a reception at Viña that records the two bottles that arrived broken.
+
+<Note>
+  For an instant move with no physical trip — two branches in the same building, or fixing an allocation — use the per-product [`POST /v1/ecommerce/products/{id}/stock/transfer`](/dev/endpoints/ecommerce-stock-transfer). It moves both sides at once and issues no guide.
+</Note>
+
+## Lifecycle
+
+```
+POST /stock-transfers ──► in_transit ──► POST /stock-transfers/{id}/receive ──► received
+        │                                                                   └─► partially_received ──► receive again, or
+        └─► POST /stock-transfers/{id}/cancel ──► cancelled                     POST /stock-transfers/{id}/adjust-difference
+```
+
+| `status` | Meaning |
+|---|---|
+| `in_transit` | Deducted at the origin, not received yet. |
+| `received` | Everything arrived and was added at the destination. |
+| `partially_received` | Something was missing. The differences are recorded in `received.differences`; a later reception can bring the rest. |
+| `cancelled` | [Cancelled](/dev/endpoints/ecommerce-stock-transfer-cancel) before anything arrived; the units went back to the origin. |
+
+## Stock
+
+| Step | Origin | Destination | Movement |
+|---|---|---|---|
+| [Create](/dev/endpoints/ecommerce-stock-transfers-create) | − quantity | — | `transfer`, reference `stock_transfer` |
+| [Receive](/dev/endpoints/ecommerce-stock-transfer-receive) | — | + received quantity | `transfer`, reference `stock_transfer` |
+| [Adjust the difference](/dev/endpoints/ecommerce-stock-transfer-adjust-difference) | — | — | `adjustment`: the missing units leave the company's total |
+| [Cancel](/dev/endpoints/ecommerce-stock-transfer-cancel) | + quantity | — | `transfer`, back to the origin |
+
+While the transfer is in transit, the units are in neither branch; [`GET /v1/ecommerce/products/{id}/stock/dispatch`](/dev/endpoints/ecommerce-product-stock-dispatch) shows them as `in_transit` at the destination. A transfer may arrive in several receptions, each listed in `receipts`. A partial reception never writes the difference off silently: when the missing units will not arrive, [adjust the difference](/dev/endpoints/ecommerce-stock-transfer-adjust-difference).
+
+Up to 60 products per transfer, whole units (`1`–`1,000,000` per line). Send an `Idempotency-Key` on the create call so a retry after a timeout does not deduct the stock twice.
+
+Branches [linked to another branch's stock](/dev/endpoints/ecommerce-stock-branch-links) cannot be the origin or destination of a transfer (`STOCK_BRANCH_LINKED`).
+
+## The guide
+
+With `guide`, the transfer issues its guide after the stock is deducted, through the same queue as every other guide, so `guide_id` is set right away and the folio arrives a moment later in [`GET /v1/ecommerce/dispatch-guides/{id}`](/dev/endpoints/ecommerce-dispatch-guide-get).
+
+- **Receiver**: the company itself (its own RUT).
+- **Origin and destination addresses**: the address of each branch as configured for its receipts. If a branch has none, set it in the portal before transferring.
+- **Prices**: by default the guide is not valued ("Traslado sin valorizar").
+- **Transport**: send it in `guide.transport`, or let the company defaults apply. See [transport](/dev/ecommerce/dispatch-guides#transport).
+- **Cancelling**: a transfer with a guide that is not voided cannot be cancelled (`TRANSFER_GUIDE_ACTIVE`): [void the guide](/dev/endpoints/ecommerce-dispatch-guide-void) first.
+
+## Permissions
+
+| Action | Scopes | Role permission |
+|---|---|---|
+| List or read transfers | `ecommerce:dispatch:read` | `ecommerce.dispatch.view` |
+| Create a transfer | `ecommerce:stock:write` | `ecommerce.stock.transfer` |
+| Create a transfer with a guide | `ecommerce:stock:write` and `ecommerce:dispatch:issue` | `ecommerce.stock.transfer` and `ecommerce.dispatch.internal` |
+| Receive, adjust the difference, or cancel | `ecommerce:stock:write` | `ecommerce.stock.transfer` |
+
+A token with `ecommerce:dispatch:issue` carries every issue permission, `ecommerce.dispatch.internal` included, whatever single one the role held when it was minted. See [scopes](/dev/scopes#scopes-are-independent-from-role-permissions).
+
+## Endpoints
+
+<CardGroup cols={3}>
+  <Card title="List transfers" icon="list" href="/dev/endpoints/ecommerce-stock-transfers-list">
+    `GET /v1/ecommerce/stock-transfers`
+  </Card>
+  <Card title="Create a transfer" icon="truck" href="/dev/endpoints/ecommerce-stock-transfers-create">
+    `POST /v1/ecommerce/stock-transfers`
+  </Card>
+  <Card title="Read a transfer" icon="eye" href="/dev/endpoints/ecommerce-stock-transfer-get">
+    `GET /v1/ecommerce/stock-transfers/{id}`
+  </Card>
+  <Card title="Receive a transfer" icon="box-open" href="/dev/endpoints/ecommerce-stock-transfer-receive">
+    `POST /v1/ecommerce/stock-transfers/{id}/receive`
+  </Card>
+  <Card title="Adjust the difference" icon="scale-balanced" href="/dev/endpoints/ecommerce-stock-transfer-adjust-difference">
+    `POST /v1/ecommerce/stock-transfers/{id}/adjust-difference`
+  </Card>
+  <Card title="Cancel a transfer" icon="ban" href="/dev/endpoints/ecommerce-stock-transfer-cancel">
+    `POST /v1/ecommerce/stock-transfers/{id}/cancel`
+  </Card>
+</CardGroup>

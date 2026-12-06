@@ -1,0 +1,143 @@
+---
+title: "POST /v1/ecommerce/dispatch-guides/{id}/void"
+sidebarTitle: "POST ecommerce/dispatch-guides/{id}/void"
+description: "Void a dispatch guide that is not invoiced, return its stock, and optionally leave a draft to reissue it."
+openapi: "POST /v1/ecommerce/dispatch-guides/{id}/void"
+---
+
+Voids a [dispatch guide](/dev/ecommerce/dispatch-guides#void-and-reissue). A guide is never cancelled with a credit note: it is marked voided in the guide book. If the guide moved stock (a loose guide), the stock comes back with an inverse movement.
+
+With `reissue: true` the call also creates a `draft` copy that references the voided guide, so it can be fixed — another plate, another driver — and issued with [`POST /v1/ecommerce/dispatch-guides/{id}/issue`](/dev/endpoints/ecommerce-dispatch-guide-issue).
+
+## Endpoint
+
+```
+POST https://api.keebai.com/v1/ecommerce/dispatch-guides/{id}/void
+```
+
+## Required scope
+
+`ecommerce:dispatch:manage`
+
+<Note>
+  **Either permission mints the scope, and the scope covers both actions.** Minting `ecommerce:dispatch:manage` takes `ecommerce.dispatch.void` or `ecommerce.dispatch.close` in your Keebai role, unless you are the company owner or a superuser. The token then both voids guides and closes deliveries. See [scopes](/dev/scopes#scopes-are-independent-from-role-permissions).
+</Note>
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+| `Content-Type` | Yes | `application/json` |
+| `Idempotency-Key` | No | Optional, up to 255 characters. Forwarded to the ecommerce service as is; this route does not deduplicate retries yet. |
+
+## Path parameters
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | `string` | `ObjectId` of the guide. |
+
+## Body
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `reason` | `string` | Yes | Why it is voided, 3 to 90 characters. Kept on the guide. |
+| `reissue` | `boolean` | No | Leave a draft copy to [reissue](/dev/endpoints/ecommerce-dispatch-guide-issue). Defaults to `false`. |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl -X POST "https://api.keebai.com/v1/ecommerce/dispatch-guides/6b1a40c2f1e0a90012ab0001/void" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "reason": "Cambio de camión: se reemite con otra patente",
+    "reissue": true
+  }'
+```
+
+```js JavaScript
+const response = await fetch("https://api.keebai.com/v1/ecommerce/dispatch-guides/6b1a40c2f1e0a90012ab0001/void", {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    "reason": "Cambio de camión: se reemite con otra patente",
+    "reissue": true
+  }),
+});
+const voided = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.post(
+    "https://api.keebai.com/v1/ecommerce/dispatch-guides/6b1a40c2f1e0a90012ab0001/void",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    json={
+        "reason": "Cambio de camión: se reemite con otra patente",
+        "reissue": True
+    },
+    timeout=30,
+)
+resp.raise_for_status()
+voided = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+`draft_id` is the draft copy to [issue](/dev/endpoints/ecommerce-dispatch-guide-issue), or `null` without `reissue`.
+
+```json
+{
+  "voided_id": "6b1a40c2f1e0a90012ab0001",
+  "draft_id": "6b1a40f0f1e0a90012ab0009"
+}
+```
+
+### 401 Unauthorized
+
+Missing, invalid, revoked, or expired token.
+
+### 400 Bad Request
+
+The body does not match the schema (for example a `reason` shorter than 3 characters), or `INVALID_IDEMPOTENCY_KEY`.
+
+### 403 Forbidden
+
+| `code` | Meaning |
+|---|---|
+| `INSUFFICIENT_SCOPE` | The token does not have the `ecommerce:dispatch:manage` scope. |
+| `DISPATCH_DISABLED` | Dispatch guides are turned off for the company (`guides.enabled` in the [invoicing settings](/dev/endpoints/ecommerce-invoicing-settings-update)). |
+
+### 404 Not Found
+
+No guide with that id, or it belongs to a different company.
+
+### 409 Conflict
+
+| `code` | Meaning |
+|---|---|
+| `GUIDE_ALREADY_VOIDED` | The guide was voided before. |
+| `GUIDE_ISSUING` | The guide is still being issued. Wait for it to be `issued` or `rejected`. |
+| `GUIDES_INVOICE_IN_PROGRESS` | An invoice of the guide is being issued. |
+
+### 422 Unprocessable Entity
+
+| `code` | Meaning |
+|---|---|
+| `GUIDE_INVOICED` | An invoiced guide cannot be voided. |
+| `GUIDE_HAS_RETURNS` | A consignment guide with [returns](/dev/endpoints/ecommerce-dispatch-guide-return) cannot be voided. |
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.

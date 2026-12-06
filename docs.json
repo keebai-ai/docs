@@ -589,12 +589,67 @@
             ]
           },
           {
+            "group": "Dispatch guides",
+            "pages": [
+              "dev/ecommerce/dispatch-guides",
+              "dev/endpoints/ecommerce-dispatch-guides-list",
+              "dev/endpoints/ecommerce-dispatch-guides-export",
+              "dev/endpoints/ecommerce-dispatch-guides-pending-sales",
+              "dev/endpoints/ecommerce-dispatch-guides-consignment-stock",
+              "dev/endpoints/ecommerce-dispatch-guide-get",
+              "dev/endpoints/ecommerce-dispatch-guide-create",
+              "dev/endpoints/ecommerce-dispatch-guide-preview",
+              "dev/endpoints/ecommerce-dispatch-guide-void",
+              "dev/endpoints/ecommerce-dispatch-guide-issue",
+              "dev/endpoints/ecommerce-dispatch-guide-return",
+              "dev/endpoints/ecommerce-dispatch-guide-send",
+              "dev/endpoints/ecommerce-dispatch-guide-link-invoice",
+              "dev/endpoints/ecommerce-dispatch-guides-preparation",
+              "dev/endpoints/ecommerce-dispatch-guides-print",
+              "dev/endpoints/ecommerce-dispatch-guide-confirm-delivery",
+              "dev/endpoints/ecommerce-dispatch-guides-confirm-delivery",
+              "dev/endpoints/ecommerce-dispatch-guides-book",
+              "dev/endpoints/ecommerce-sale-delivery",
+              "dev/endpoints/ecommerce-sale-delivery-close",
+              "dev/endpoints/ecommerce-guides-invoice",
+              "dev/endpoints/ecommerce-guides-invoice-preview"
+            ]
+          },
+          {
+            "group": "Goods receipts",
+            "pages": [
+              "dev/ecommerce/goods-receipts",
+              "dev/endpoints/ecommerce-goods-receipt-draft",
+              "dev/endpoints/ecommerce-goods-receipt-create",
+              "dev/endpoints/ecommerce-goods-receipts-list",
+              "dev/endpoints/ecommerce-goods-receipt-get"
+            ]
+          },
+          {
+            "group": "Transfers between branches",
+            "pages": [
+              "dev/ecommerce/stock-transfers",
+              "dev/endpoints/ecommerce-stock-transfers-list",
+              "dev/endpoints/ecommerce-stock-transfer-get",
+              "dev/endpoints/ecommerce-stock-transfers-create",
+              "dev/endpoints/ecommerce-stock-transfer-receive",
+              "dev/endpoints/ecommerce-stock-transfer-adjust-difference",
+              "dev/endpoints/ecommerce-stock-transfer-cancel",
+              "dev/endpoints/ecommerce-product-stock-dispatch"
+            ]
+          },
+          {
             "group": "Electronic invoicing",
             "pages": [
               "dev/endpoints/ecommerce-invoicing-types",
               "dev/endpoints/ecommerce-sale-dte-issue",
               "dev/endpoints/ecommerce-sale-documents",
-              "dev/endpoints/ecommerce-invoicing-document-pdf"
+              "dev/endpoints/ecommerce-invoicing-document-pdf",
+              "dev/ecommerce/auto-issue",
+              "dev/endpoints/ecommerce-invoicing-settings",
+              "dev/endpoints/ecommerce-invoicing-settings-update",
+              "dev/endpoints/ecommerce-auto-issue-retry",
+              "dev/endpoints/ecommerce-auto-issue-retry-failed"
             ]
           }
         ]

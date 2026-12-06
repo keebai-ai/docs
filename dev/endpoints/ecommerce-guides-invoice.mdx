@@ -1,0 +1,206 @@
+---
+title: "POST /v1/ecommerce/dispatch-guides/invoice"
+sidebarTitle: "POST ecommerce/dispatch-guides/invoice"
+description: "Issue one invoice (factura) for several dispatch guides of the same receiver, with a warning when it goes out past the 10th of the following month."
+openapi: "POST /v1/ecommerce/dispatch-guides/invoice"
+---
+
+Issues one factura (type 33) covering several [dispatch guides](/dev/ecommerce/dispatch-guides#invoicing-guides). Every guide must belong to the same receiver RUT and be `issued` and `pending`.
+
+Choose the guides in one of two ways, never both: list them in `guide_ids`, or send `receiver_rut` + `month` to invoice every guide of that receiver issued in that month and still pending.
+
+- `detail` (up to 40 guides): the invoice carries the guides' lines, added up by SKU and price, and one reference per guide.
+- `global`: one line with the folio range ("Factura de guías de noviembre N° 1042 a 1129") and a global reference. Over 40 guides the invoice is always global.
+
+To invoice only part of a guide — a consignment sold in parts — send `lines` with the units of each line to invoice now; without it, every guide's whole balance is invoiced.
+
+The 10th-day deadline (Art. 55 DL 825) warns but never blocks: past it, the invoice is still issued and the answer carries a `GUIDES_INVOICE_LATE` warning.
+
+The invoice is issued in the background. Each guide becomes `invoiced`, and each sale covered gets the invoice in its documents with its share of the amount.
+
+## Endpoint
+
+```
+POST https://api.keebai.com/v1/ecommerce/dispatch-guides/invoice
+```
+
+## Required scope
+
+`ecommerce:invoicing:issue`
+
+<Note>
+  **The scope comes from your role.** Minting a token with `ecommerce:invoicing:issue` requires the permission to issue DTE in your Keebai role, unless you are the company owner or a superuser. See [scopes](/dev/scopes#scopes-are-independent-from-role-permissions).
+</Note>
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+| `Content-Type` | Yes | `application/json` |
+| `Idempotency-Key` | No | Optional, up to 255 characters. A retry with the same key answers what the first call produced; the same key with a different body is `409 IDEMPOTENCY_KEY_REUSED`. |
+
+## Body
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `guide_ids` | `string[]` | One of the two | Guides to invoice, 1 to 500. Same receiver, issued and pending. |
+| `receiver_rut` | `string` | One of the two | With `month`: every pending guide of this receiver, e.g. `76543210-K`. |
+| `month` | `string` | With `receiver_rut` | Month the guides were issued in, `YYYY-MM`. |
+| `mode` | `string` | No | `detail` or `global`. Defaults to `detail` up to 40 guides and `global` above. |
+| `receiver` | `object \| null` | No | Override of the receiver's data. `rut`, `legal_name` (up to 100), `activity` (up to 40), `address` (up to 70) and `commune` (up to 20) are all required; `email` (a valid address, up to 80) is optional. The RUT must be the guides' RUT. Defaults to the guides' receiver. |
+| `lines` | `object[]` | No | Only these units are invoiced, 1 to 500 rows. Without it, every guide's whole balance. |
+| `lines[].guide_id` | `string` | Yes | A guide in `guide_ids`. |
+| `lines[].line_key` | `string` | Yes | Line of that guide. |
+| `lines[].quantity` | `integer` | Yes | Units, `1` up to the line's `balance[].pending`. |
+| `issue_today` | `boolean` | No | Dates the invoice today instead of in the guides' period. The way out when only folios loaded after that period are left (`CAF_AFTER_PERIOD`). |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl -X POST "https://api.keebai.com/v1/ecommerce/dispatch-guides/invoice" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "guide_ids": [
+      "6b1a40c2f1e0a90012ab0001",
+      "6b1a41d0f1e0a90012ab0011",
+      "6b1a43aaf1e0a90012ab0021"
+    ],
+    "mode": "detail"
+  }'
+```
+
+```js JavaScript
+const response = await fetch("https://api.keebai.com/v1/ecommerce/dispatch-guides/invoice", {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    "guide_ids": [
+      "6b1a40c2f1e0a90012ab0001",
+      "6b1a41d0f1e0a90012ab0011",
+      "6b1a43aaf1e0a90012ab0021"
+    ],
+    "mode": "detail"
+  }),
+});
+const invoice = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.post(
+    "https://api.keebai.com/v1/ecommerce/dispatch-guides/invoice",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    json={
+        "guide_ids": [
+            "6b1a40c2f1e0a90012ab0001",
+            "6b1a41d0f1e0a90012ab0011",
+            "6b1a43aaf1e0a90012ab0021"
+        ],
+        "mode": "detail"
+    },
+    timeout=30,
+)
+resp.raise_for_status()
+invoice = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+The invoice is queued. Follow it in the documents of the sales involved, or in the guides, which change to `invoiced`. `warnings` never block the invoice: `GUIDES_INVOICE_LATE` says it went out past the 10th-day deadline (with the `deadline`), `GUIDES_INVOICE_GLOBAL` that it switched to `global` because it covers more than 40 guides, and `GUIDES_SALE_DOCUMENTED` / `GUIDES_SALE_CANCELLED` that some guides were left out because their sale already has its boleta or factura, or was cancelled — those guides are in `guide_ids`.
+
+Guides from different months go out in different invoices, one per month: `invoices[]` lists each one (`batch_id`, `month`, `issue_date`, `due_date` when on credit, `guides`, `total`, its own `warnings`), and the top-level fields repeat the first.
+
+```json
+{
+  "status": "issuing",
+  "batch_id": "6b1b0e00f1e0a90012ab6001",
+  "type": 33,
+  "mode": "detail",
+  "guides": 3,
+  "total": 803114,
+  "month": "2026-11",
+  "issue_date": "2026-11-30",
+  "warnings": [
+    {
+      "code": "GUIDES_SALE_DOCUMENTED",
+      "message": "Algunas guías quedaron fuera: su venta ya tiene boleta o factura",
+      "guide_ids": ["6b1a43aaf1e0a90012ab0021"]
+    }
+  ],
+  "invoices": [
+    {
+      "batch_id": "6b1b0e00f1e0a90012ab6001",
+      "type": 33,
+      "mode": "detail",
+      "guides": 3,
+      "total": 803114,
+      "month": "2026-11",
+      "issue_date": "2026-11-30",
+      "warnings": []
+    }
+  ]
+}
+```
+
+### 400 Bad Request
+
+| `code` | Meaning |
+|---|---|
+| `GUIDES_SELECTION_INVALID` | Send either `guide_ids` or `receiver_rut` + `month`: not both, not neither. |
+| `INVALID_IDEMPOTENCY_KEY` | The `Idempotency-Key` header is longer than 255 characters. |
+
+Or the body does not match the schema.
+
+### 401 Unauthorized
+
+Missing, invalid, revoked, or expired token.
+
+### 403 Forbidden
+
+| `code` | Meaning |
+|---|---|
+| `INSUFFICIENT_SCOPE` | The token does not have the `ecommerce:invoicing:issue` scope. |
+| `DISPATCH_DISABLED` | Dispatch guides are turned off for the company (`guides.enabled` in the [invoicing settings](/dev/endpoints/ecommerce-invoicing-settings-update)). |
+
+### 404 Not Found
+
+`GUIDE_NOT_FOUND` — a guide does not exist, or belongs to a different company.
+
+### 409 Conflict
+
+| `code` | Meaning |
+|---|---|
+| `GUIDES_INVOICE_IN_PROGRESS` | One of the guides is already being invoiced. |
+| `IDEMPOTENCY_KEY_REUSED` | The `Idempotency-Key` was used with a different request. |
+
+### 422 Unprocessable Entity
+
+| `code` | Meaning |
+|---|---|
+| `GUIDE_NOT_INVOICEABLE` | A guide is not issued and pending invoicing (already invoiced, voided, or of a type that is not invoiced). |
+| `GUIDES_RECEIVER_MISMATCH` | The guides belong to different receivers, or `receiver.rut` is not theirs. |
+| `RECEIVER_INCOMPLETE` | The receiver lacks legal name, activity, address, or commune. |
+| `GUIDE_NOT_VALUED` | A guide was issued without prices and cannot be invoiced. |
+| `GUIDE_LINE_NOT_IN_INVOICE` | A row of `lines` belongs to a guide that is not in `guide_ids`. |
+| `QUANTITY_EXCEEDS_BALANCE` | A row of `lines` invoices more than the line's balance. |
+| `NOTHING_TO_INVOICE` | The guides have nothing left to invoice. |
+| `GUIDES_ALREADY_DOCUMENTED` | Every guide's sale already has its boleta or factura, or was cancelled: there is nothing to invoice. |
+| `NO_PENDING_GUIDES` | With `receiver_rut` + `month`: that receiver has no guides pending invoicing in that month. |
+| `GUIDES_INVOICE_TOO_MANY` | With `receiver_rut` + `month`: the month has more than 500 pending guides (`count` says how many). Invoice them with `guide_ids`, up to 500 at a time. |
+| `ECOMMERCE_UPSTREAM_UNAUTHORIZED` | The ecommerce service or the DTE service rejected its own credentials. It is never a problem with your token. |
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.

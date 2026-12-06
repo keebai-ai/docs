@@ -1,0 +1,235 @@
+---
+title: "POST /v1/ecommerce/goods-receipts"
+sidebarTitle: "POST ecommerce/goods-receipts"
+description: "Receive goods from a supplier's guía or factura: the units that arrived go into stock, line by line."
+openapi: "POST /v1/ecommerce/goods-receipts"
+---
+
+Adds to stock what arrived with a supplier's guía (52) or factura (33/34) from the received documents inbox — see [receiving goods](/dev/ecommerce/goods-receipts). Read [the draft](/dev/endpoints/ecommerce-goods-receipt-draft) first: each document line goes by its `line`, with the units that arrived and the product they go to. Name, code and document quantity always come from the document, never from the body. Anything that came and is not on the document goes as a line added by hand (no `line`, with `name`, `product_id` and `received_qty`).
+
+A document is received **once**: the same document, or the guía and the factura of the same goods, answers `409 ALREADY_RECEIVED`. With `purchase_order_id`, that open order of the same supplier becomes received. With `save_maps` (default `true`), each line's supplier code is remembered for the next draft.
+
+## Endpoint
+
+```
+POST https://api.keebai.com/v1/ecommerce/goods-receipts
+```
+
+## Required scope
+
+`ecommerce:purchases:receive`
+
+Minting `ecommerce:purchases:receive` takes `ecommerce.stock.purchase_receive` in your Keebai role, unless you are the company owner or a superuser.
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+| `Content-Type` | Yes | `application/json` |
+| `Idempotency-Key` | No | Optional, up to 255 characters. A retry with the same key answers the receipt the first call created; the same key with a different body is `409 IDEMPOTENCY_KEY_REUSED`. |
+
+## Body
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `received_document_id` | `string` | Yes | `ObjectId` of the guía or factura in the received documents inbox. |
+| `branch_id` | `string` | No | Receiving branch. Required when the company keeps stock per branch (`BRANCH_REQUIRED`). |
+| `lines` | `object[]` | Yes | 1 to 200 lines. |
+| `lines[].line` | `integer` | No | The document line (`lines[].line` of the draft). Omit for a line added by hand. |
+| `lines[].name` | `string` | No | Only for a line added by hand, up to 200. |
+| `lines[].supplier_code` | `string` | No | Only for a line added by hand: the supplier's code, up to 60. |
+| `lines[].received_qty` | `integer` | Yes | Units that arrived, `0`–`1,000,000`. `0` means the line did not arrive. |
+| `lines[].product_id` | `string` | When `received_qty` > 0 | Product the units go to. |
+| `lines[].variant_id` | `string` | No | Its variant. |
+| `lines[].unit_cost` | `number` | No | Net unit cost, up to 4 decimals. A document line defaults to the document's. |
+| `purchase_order_id` | `string` | No | Open purchase order of the same supplier; it becomes received. |
+| `save_maps` | `boolean` | No | Remember each line's code → product for this supplier. Defaults to `true`. |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl -X POST "https://api.keebai.com/v1/ecommerce/goods-receipts" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Idempotency-Key: gr-8812" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "received_document_id": "6b1c0001f1e0a90012ac0001",
+    "branch_id": "6b0f11c2d4a1b30012000001",
+    "lines": [
+      {
+        "line": 1,
+        "received_qty": 22,
+        "product_id": "6b0f3301d4a1b30012001001"
+      },
+      {
+        "line": 2,
+        "received_qty": 12,
+        "product_id": "6b0f3301d4a1b30012001002"
+      }
+    ]
+  }'
+```
+
+```js JavaScript
+const response = await fetch("https://api.keebai.com/v1/ecommerce/goods-receipts", {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}`,
+    "Content-Type": "application/json",
+    "Idempotency-Key": "gr-8812",
+  },
+  body: JSON.stringify({
+    "received_document_id": "6b1c0001f1e0a90012ac0001",
+    "branch_id": "6b0f11c2d4a1b30012000001",
+    "lines": [
+      {
+        "line": 1,
+        "received_qty": 22,
+        "product_id": "6b0f3301d4a1b30012001001"
+      },
+      {
+        "line": 2,
+        "received_qty": 12,
+        "product_id": "6b0f3301d4a1b30012001002"
+      }
+    ]
+  }),
+});
+const result = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.post(
+    "https://api.keebai.com/v1/ecommerce/goods-receipts",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}", "Idempotency-Key": "gr-8812"},
+    json={
+        "received_document_id": "6b1c0001f1e0a90012ac0001",
+        "branch_id": "6b0f11c2d4a1b30012000001",
+        "lines": [
+            {
+                "line": 1,
+                "received_qty": 22,
+                "product_id": "6b0f3301d4a1b30012001001"
+            },
+            {
+                "line": 2,
+                "received_qty": 12,
+                "product_id": "6b0f3301d4a1b30012001002"
+            }
+        ]
+    },
+    timeout=60,
+)
+resp.raise_for_status()
+result = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 201 Created
+
+The receipt, as [`GET /v1/ecommerce/goods-receipts/{id}`](/dev/endpoints/ecommerce-goods-receipt-get) answers it. `status` is `partial` because line 1 arrived short.
+
+```json
+{
+  "_id": "6b1c0002f1e0a90012ac0002",
+  "received_document": {
+    "id": "6b1c0001f1e0a90012ac0001",
+    "type": 52,
+    "folio": 8812,
+    "supplier_rut": "96500000-1",
+    "supplier_name": "Cosméticos del Sur S.A.",
+    "date": "2026-12-04"
+  },
+  "branch_id": "6b0f11c2d4a1b30012000001",
+  "lines": [
+    {
+      "supplier_code": "CS-100",
+      "name": "Shampoo keratina 1 L",
+      "doc_qty": 24,
+      "received_qty": 22,
+      "product_id": "6b0f3301d4a1b30012001001",
+      "variant_id": null,
+      "unit_cost": 4200
+    },
+    {
+      "supplier_code": "CS-210",
+      "name": "Acondicionador 1 L",
+      "doc_qty": 12,
+      "received_qty": 12,
+      "product_id": "6b0f3301d4a1b30012001002",
+      "variant_id": null,
+      "unit_cost": 3900
+    }
+  ],
+  "purchase_order_id": null,
+  "status": "partial",
+  "received_at": "2026-12-05T10:12:00.000Z",
+  "by": {
+    "user_id": "6b0f2001d4a1b30012000301",
+    "name": "Camila Rojas"
+  },
+  "created_at": "2026-12-05T10:12:00.000Z",
+  "updated_at": "2026-12-05T10:12:00.000Z"
+}
+```
+
+### 400 Bad Request
+
+| `code` | Meaning |
+|---|---|
+| `INVALID_IDEMPOTENCY_KEY` | The `Idempotency-Key` header is longer than 255 characters. |
+
+Or the body does not match the schema.
+
+### 401 Unauthorized
+
+Missing, invalid, revoked, or expired token.
+
+### 403 Forbidden
+
+| `code` | Meaning |
+|---|---|
+| `INSUFFICIENT_SCOPE` | The token does not have the `ecommerce:purchases:receive` scope. |
+| `DISPATCH_DISABLED` | Dispatch guides are turned off for the company; receiving goods follows that switch. |
+
+### 404 Not Found
+
+| `code` | Meaning |
+|---|---|
+| `PRODUCT_NOT_FOUND` | A `product_id` is not in your catalog. |
+| `VARIANT_NOT_FOUND` | A `variant_id` is not a variant of its product. |
+| `PURCHASE_ORDER_NOT_FOUND` | The purchase order does not exist. |
+
+Or the document is not in your received documents inbox.
+
+### 409 Conflict
+
+| `code` | Meaning |
+|---|---|
+| `ALREADY_RECEIVED` | The document, or the guía or factura of the same goods, was already received. `receipt_id` and `received_document` point to it. |
+| `PURCHASE_ORDER_NOT_DRAFT` | The purchase order is no longer open. |
+| `IDEMPOTENCY_KEY_REUSED` | The `Idempotency-Key` was used with a different request. |
+
+### 422 Unprocessable Entity
+
+| `code` | Meaning |
+|---|---|
+| `RECEIVED_TYPE_NOT_RECEIVABLE` | The document is not a guía (52) or factura (33/34). |
+| `GOODS_RECEIPT_EMPTY` | No line received any unit. |
+| `GOODS_RECEIPT_PRODUCT_REQUIRED` | A line with units has no `product_id`. |
+| `GOODS_RECEIPT_LINE_INVALID` | A line added by hand lacks its product or its units. |
+| `GOODS_RECEIPT_LINE_UNKNOWN` | A `line` is not on the document, or is repeated. |
+| `BRANCH_REQUIRED` | The company keeps stock per branch: send `branch_id`. |
+| `PURCHASE_ORDER_SUPPLIER_MISMATCH` | The purchase order is from another supplier. |
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.

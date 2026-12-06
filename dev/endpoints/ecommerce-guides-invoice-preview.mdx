@@ -1,0 +1,147 @@
+---
+title: "POST /v1/ecommerce/dispatch-guides/invoice/preview"
+sidebarTitle: "POST ecommerce/dispatch-guides/invoice/preview"
+description: "See the factura (or facturas, one per month) that invoicing a set of guides would issue, without issuing it."
+openapi: "POST /v1/ecommerce/dispatch-guides/invoice/preview"
+---
+
+Plans what [`POST /v1/ecommerce/dispatch-guides/invoice`](/dev/endpoints/ecommerce-guides-invoice) would issue with **the same body** — same checks and same errors — without writing anything, taking a lock, or asking the SII for a folio. Use it to show the invoice before the user confirms.
+
+Guides from different months go in different invoices, so `invoices[]` has one entry per month, each with its lines (added up by SKU and price in `detail`, one line in `global`), the references to the guides, the totals, and each sale's share of the amount. With `?pdf=1` each invoice is also drawn, with folio 0, in `pdf_base64`.
+
+## Endpoint
+
+```
+POST https://api.keebai.com/v1/ecommerce/dispatch-guides/invoice/preview
+```
+
+## Required scope
+
+`ecommerce:invoicing:issue`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+| `Content-Type` | Yes | `application/json` |
+
+## Query parameters
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `pdf` | `string` | No | `1` or `true` also draws each invoice in `pdf_base64`. |
+
+## Body
+
+The same body as [`POST /v1/ecommerce/dispatch-guides/invoice`](/dev/endpoints/ecommerce-guides-invoice#body): `guide_ids` or `receiver_rut` + `month`, `mode`, `receiver`, `lines` and `issue_today`, with the same limits.
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl -X POST "https://api.keebai.com/v1/ecommerce/dispatch-guides/invoice/preview" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{ "guide_ids": ["6b1a40c2f1e0a90012ab0001", "6b1a41d0f1e0a90012ab0011"], "mode": "detail" }'
+```
+
+```js JavaScript
+const response = await fetch("https://api.keebai.com/v1/ecommerce/dispatch-guides/invoice/preview", {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    guide_ids: ["6b1a40c2f1e0a90012ab0001", "6b1a41d0f1e0a90012ab0011"],
+    mode: "detail",
+  }),
+});
+const preview = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.post(
+    "https://api.keebai.com/v1/ecommerce/dispatch-guides/invoice/preview",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    json={
+        "guide_ids": ["6b1a40c2f1e0a90012ab0001", "6b1a41d0f1e0a90012ab0011"],
+        "mode": "detail",
+    },
+    timeout=60,
+)
+resp.raise_for_status()
+preview = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+`warnings` are the same non-blocking notices the invoice would carry: `GUIDES_INVOICE_LATE` (past the 10th-day deadline, with `deadline`), `GUIDES_INVOICE_GLOBAL` (over 40 guides, switched to `global`), and `GUIDES_SALE_DOCUMENTED` / `GUIDES_SALE_CANCELLED` (guides left out, in `guide_ids`). `payment_terms: 2` and `due_date` appear when the invoice goes on credit. A `sale_shares` entry with `consignment: true` and `sale_id: null` is the consignment part.
+
+```json
+{
+  "invoices": [
+    {
+      "month": "2026-11",
+      "issue_date": "2026-11-30",
+      "mode": "detail",
+      "type": 33,
+      "receiver": { "rut": "76543210-K", "legal_name": "Barbería Los Andes SpA" },
+      "lines": [
+        {
+          "sku": "SH-KER-1L",
+          "name": "Shampoo keratina profesional 1 L",
+          "quantity": 24,
+          "unit_price": 10916,
+          "amount": 261984
+        }
+      ],
+      "references": [
+        { "type": "52", "folio": "1042", "date": "2026-11-05" },
+        { "type": "52", "folio": "1057", "date": "2026-11-19" }
+      ],
+      "totals": { "net": 261984, "tax": 49777, "exempt": 0, "total": 311761 },
+      "sale_shares": [
+        { "sale_id": "6b1a3f88f1e0a90012aa0f10", "sale_number": 4182, "amount": 311761 }
+      ],
+      "guide_ids": ["6b1a40c2f1e0a90012ab0001", "6b1a41d0f1e0a90012ab0011"]
+    }
+  ],
+  "warnings": []
+}
+```
+
+### 400 Bad Request
+
+`GUIDES_SELECTION_INVALID` — send either `guide_ids` or `receiver_rut` + `month`. Or the body does not match the schema.
+
+### 401 Unauthorized
+
+Missing, invalid, revoked, or expired token.
+
+### 403 Forbidden
+
+| `code` | Meaning |
+|---|---|
+| `INSUFFICIENT_SCOPE` | The token does not have the `ecommerce:invoicing:issue` scope. |
+| `DISPATCH_DISABLED` | Dispatch guides are turned off for the company. |
+
+### 404 Not Found
+
+`GUIDE_NOT_FOUND` — a guide in `guide_ids` does not exist in your company.
+
+### 422 Unprocessable Entity
+
+The same codes as [invoicing the guides](/dev/endpoints/ecommerce-guides-invoice#422-unprocessable-entity): `GUIDE_NOT_INVOICEABLE`, `GUIDES_RECEIVER_MISMATCH`, `RECEIVER_INCOMPLETE`, `GUIDE_NOT_VALUED`, `GUIDE_LINE_NOT_IN_INVOICE`, `QUANTITY_EXCEEDS_BALANCE`, `NOTHING_TO_INVOICE`, `GUIDES_ALREADY_DOCUMENTED`, `NO_PENDING_GUIDES`, `GUIDES_INVOICE_TOO_MANY`, and `ECOMMERCE_UPSTREAM_UNAUTHORIZED`.
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.
