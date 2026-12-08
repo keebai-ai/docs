@@ -5,7 +5,7 @@ description: "Move several products from one branch to another, optionally with 
 openapi: "POST /v1/ecommerce/stock-transfers"
 ---
 
-Creates a [transfer between branches](/dev/ecommerce/stock-transfers): deducts the products at the origin and leaves the transfer `in_transit` until the destination [receives it](/dev/endpoints/ecommerce-stock-transfer-receive). With `guide`, it also issues the internal transfer guide (DTE 52, `transfer_code: 5`); without it, the transfer travels with no guide.
+Creates a [transfer between branches](/dev/ecommerce/stock-transfers): deducts the products at the origin and leaves the transfer `in_transit` until the destination [receives it](/dev/endpoints/ecommerce-stock-transfer-receive). With `guide`, it also issues the internal transfer guide (`guia_despacho`, `transfer_code: 5`); without it, the transfer travels with no guide.
 
 For an instant move of one product with no guide, use [`POST .../products/{id}/stock/transfer`](/dev/endpoints/ecommerce-stock-transfer).
 
@@ -42,9 +42,7 @@ POST https://api.keebai.com/v1/ecommerce/stock-transfers
 | `items[].variant_id` | `string` | Conditional | Required on products with variants. |
 | `items[].quantity` | `integer` | Yes | Units that leave the origin, `1`–`1,000,000`. |
 | `guide` | `object` | No | Issue an internal transfer guide with the transfer. Requires `ecommerce:dispatch:issue`. Without it, `guide_id` is absent. |
-| `guide.dispatch_type` | `integer` | No | `1`, `2` or `3`. Defaults to the company setting. |
 | `guide.transport` | `object` | No | Same fields as a [guide's transport](/dev/endpoints/ecommerce-dispatch-guide-create#body). |
-| `guide.carrier` | `string` | No | `own` or `external`. |
 | `guide.valued` | `boolean` | No | Issue the guide with prices. Defaults to not valued. |
 | `note` | `string` | No | Note of the transfer, up to 500 characters. |
 
@@ -70,13 +68,11 @@ curl -X POST "https://api.keebai.com/v1/ecommerce/stock-transfers" \
       }
     ],
     "guide": {
-      "dispatch_type": 2,
       "transport": {
         "plate": "KXLP21",
         "driver_rut": "15678901-2",
         "driver_name": "Jorge Contreras",
-        "departure_date": "2026-12-05",
-        "arrival_date": "2026-12-05"
+        "departure_date": "2026-12-05"
       }
     },
     "note": "Reposición semanal sala Viña"
@@ -104,13 +100,11 @@ const response = await fetch("https://api.keebai.com/v1/ecommerce/stock-transfer
       }
     ],
     "guide": {
-      "dispatch_type": 2,
       "transport": {
         "plate": "KXLP21",
         "driver_rut": "15678901-2",
         "driver_name": "Jorge Contreras",
-        "departure_date": "2026-12-05",
-        "arrival_date": "2026-12-05"
+        "departure_date": "2026-12-05"
       }
     },
     "note": "Reposición semanal sala Viña"
@@ -139,13 +133,11 @@ resp = requests.post(
             }
         ],
         "guide": {
-            "dispatch_type": 2,
             "transport": {
                 "plate": "KXLP21",
                 "driver_rut": "15678901-2",
                 "driver_name": "Jorge Contreras",
-                "departure_date": "2026-12-05",
-                "arrival_date": "2026-12-05"
+                "departure_date": "2026-12-05"
             }
         },
         "note": "Reposición semanal sala Viña"
@@ -241,8 +233,7 @@ Missing, invalid, revoked, or expired token.
 | `code` | Meaning |
 |---|---|
 | `STOCK_INSUFFICIENT` | The origin branch does not have the units. `products[]` lists each one as `{ product_id, name, requested, available }`. |
-| `TRANSPORT_REQUIRED` | The transport block is missing and is required (from 1 May 2027, except with `dispatch_type: 1`). |
-| `TRANSPORT_DEFERRED_NOT_ALLOWED` | `deferred` lists a field other than `plate`, `trailer_plate` or `driver_name`. |
+| `TRANSPORT_REQUIRED` | The transport block is missing and is required (from 1 May 2027). |
 | `TRANSPORT_RUT_INVALID` | `carrier_rut` or `driver_rut` is not a valid RUT. |
 | `TRANSPORT_DRIVER_INCOMPLETE` | `driver_rut` and `driver_name` go together. |
 

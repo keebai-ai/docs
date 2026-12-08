@@ -1,0 +1,151 @@
+---
+title: "GET /v1/ecommerce/discounts"
+sidebarTitle: "GET ecommerce/discounts"
+description: "Unified list of discount codes and automatic quantity discounts over the single discounts collection."
+openapi: "GET /v1/ecommerce/discounts"
+---
+
+Lists **every discount** of the company in one cursor-paginated page — hand-typed codes (`kind: "code"`) and Bsale-style automatic quantity discounts (`kind: "automatic"`) live in the same collection (`ecommerce_discount_codes`) and come back together. Writes still go through the per-kind routes ([`sales/discount-codes/*`](/dev/ecommerce/overview) and [`ecommerce/automatic-discounts/*`](/dev/endpoints/ecommerce-automatic-discounts-list)). The response always carries both kinds' per-kind counts, so a client can render chips without a second request.
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/ecommerce/discounts
+```
+
+## Required scope
+
+`ecommerce:discounts:read`
+
+Minting `ecommerce:discounts:read` takes `ecommerce.discounts.view` in your Keebai role, unless you are the company owner or a superuser.
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Query parameters
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `kind` | `string` | No | `all` (default), `code` or `automatic`. Narrows the items only; the per-kind counts are always returned for every kind. |
+| `status` | `string` | No | `active`, `paused` or `archived`. Omitted returns active and paused. |
+| `search` | `string` | No | Case-insensitive match over the discount name and (for codes) the code itself. |
+| `cursor` | `string` | No | Cursor returned by a previous call as `next_cursor`. Each page is sorted by `_id` descending (newest first). |
+| `limit` | `integer` | No | 1–100, default 25. |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl "https://api.keebai.com/v1/ecommerce/discounts?kind=all&status=active&limit=25" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+```js JavaScript
+const response = await fetch(
+  "https://api.keebai.com/v1/ecommerce/discounts?kind=all&status=active&limit=25",
+  { headers: { Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}` } },
+);
+const result = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.get(
+    "https://api.keebai.com/v1/ecommerce/discounts",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    params={"kind": "all", "status": "active", "limit": 25},
+    timeout=10,
+)
+resp.raise_for_status()
+result = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "items": [
+    {
+      "_id": "6b2210a0d4a1b30012010011",
+      "kind": "automatic",
+      "name": "Shampoos 3+2",
+      "status": "active",
+      "state": "scheduled",
+      "starts_at": "2026-12-15T00:00:00.000Z",
+      "ends_at": null,
+      "updated_at": "2026-12-04T09:10:00.000Z",
+      "created_at": "2026-11-28T12:00:00.000Z",
+      "tiers_summary": {
+        "tiers": [
+          { "min_quantity": 3, "percentage": 10 },
+          { "min_quantity": 5, "percentage": 15 }
+        ],
+        "count_by": "group",
+        "all_products": false,
+        "product_count": 1,
+        "variant_count": 0,
+        "category_count": 1
+      }
+    },
+    {
+      "_id": "6b220f00d4a1b3001200f001",
+      "kind": "code",
+      "name": "Verano 2027",
+      "status": "active",
+      "state": "active",
+      "starts_at": "2026-12-01T00:00:00.000Z",
+      "ends_at": "2027-03-31T23:59:59.000Z",
+      "updated_at": "2026-11-30T15:00:00.000Z",
+      "created_at": "2026-11-30T15:00:00.000Z",
+      "code": "VERANO10",
+      "discount_summary": {
+        "type": "percentage",
+        "value": 10,
+        "max_amount": 20000,
+        "min_amount": null
+      }
+    }
+  ],
+  "next_cursor": null,
+  "counts": {
+    "all": 2,
+    "code": 1,
+    "automatic": 1
+  }
+}
+```
+
+### Fields
+
+- `kind` — `"code"` or `"automatic"`. Each row carries only the summary fields of its own kind.
+- `status` — the stored enum: `"active"`, `"paused"` or `"archived"`. `archived` is terminal (set by the service when a sale already used the discount).
+- `state` — the effective display state, computed at read time against a single `now` for the whole page. `"scheduled"` for an active row whose `starts_at` is still ahead; `"expired"` for an active row past its `ends_at`; otherwise it mirrors `status`. Never stored.
+- `discount_summary` — only for `kind: "code"`: `type` (`"percentage"` or `"fixed"`), `value`, and the `max_amount` / `min_amount` guards.
+- `tiers_summary` — only for `kind: "automatic"`: first-to-last `tiers`, how units are counted (`count_by`), and how many products, variants or categories the discount targets (`all_products`, `*_count`).
+- `next_cursor` — opaque; `null` on the last page.
+- `counts` — totals per kind computed with the same `search`/`status` filter as the page, independent of `kind`. The chips never lose rows to pagination.
+
+### 400 Bad Request
+
+A query parameter is invalid.
+
+### 401 Unauthorized
+
+Missing, invalid, revoked, or expired token.
+
+### 403 Forbidden
+
+The token does not have `ecommerce:discounts:read`.
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.

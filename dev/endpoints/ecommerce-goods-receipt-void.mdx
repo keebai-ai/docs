@@ -1,0 +1,103 @@
+---
+title: "POST /v1/ecommerce/goods-receipts/{id}/void"
+sidebarTitle: "POST goods-receipts/{id}/void"
+description: "Void a goods receipt and reverse its stock movement line by line."
+openapi: "POST /v1/ecommerce/goods-receipts/{id}/void"
+---
+
+Marks a [goods receipt](/dev/ecommerce/goods-receipts) as `voided` and reverses its stock movement: one `purchase` movement per line, in the opposite direction, referencing the receipt. Allowed only while none of the receipt's products has had a later stock movement.
+
+## Endpoint
+
+```
+POST https://api.keebai.com/v1/ecommerce/goods-receipts/{id}/void
+```
+
+## Required scope
+
+`ecommerce:purchases:receive`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+| `Content-Type` | Yes | `application/json` |
+
+## Body
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `reason` | `string` | No | Free text, up to 500 characters. |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl -X POST "https://api.keebai.com/v1/ecommerce/goods-receipts/6b1c0002f1e0a90012ac0002/void" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{ "reason": "Documento mal cargado, se reemite." }'
+```
+
+```js JavaScript
+const response = await fetch(
+  "https://api.keebai.com/v1/ecommerce/goods-receipts/6b1c0002f1e0a90012ac0002/void",
+  {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ reason: "Documento mal cargado, se reemite." }),
+  },
+);
+const receipt = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.post(
+    "https://api.keebai.com/v1/ecommerce/goods-receipts/6b1c0002f1e0a90012ac0002/void",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    json={"reason": "Documento mal cargado, se reemite."},
+    timeout=30,
+)
+resp.raise_for_status()
+receipt = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 201 Created
+
+The receipt with `status: "voided"` and a `voided { at, by, reason }` block. (POST without `@HttpCode` on the controller, so the status is `201`.)
+
+### 401 Unauthorized
+
+Missing, invalid, revoked, or expired token.
+
+### 403 Forbidden
+
+| `code` | Meaning |
+|---|---|
+| `INSUFFICIENT_SCOPE` | The token does not have `ecommerce:purchases:receive`. |
+| `DISPATCH_DISABLED` | Dispatch guides are turned off for the company. |
+
+### 404 Not Found
+
+The receipt does not exist, or belongs to another company.
+
+### 409 Conflict
+
+| `code` | Meaning |
+|---|---|
+| `RECEIPT_HAS_LATER_MOVEMENTS` | A later movement blocks the void. Adjust that movement first. |
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.

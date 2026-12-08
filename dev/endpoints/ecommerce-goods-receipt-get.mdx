@@ -44,9 +44,7 @@ curl "https://api.keebai.com/v1/ecommerce/goods-receipts/6b1c0002f1e0a90012ac000
 
 ```js JavaScript
 const response = await fetch("https://api.keebai.com/v1/ecommerce/goods-receipts/6b1c0002f1e0a90012ac0002", {
-  headers: {
-    Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}`,
-  },
+  headers: { Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}` },
 });
 const result = await response.json();
 ```
@@ -69,23 +67,30 @@ result = resp.json()
 
 ### 200 OK
 
-`received_document` is the supplier's guía (52) or factura (33/34). Per line, `doc_qty` is the quantity on the document (`null` for a line added by hand) and `received_qty` what arrived. `status` is `partial` when some document line arrived short, `received` otherwise.
+`document.kind` is `received_dte` (supplier's `guia_despacho`, `factura` or `factura_exenta`), `manual` (folio written by hand) or `none` ("sin documento"). `document.document_type` is `null` with `kind: none`. Per line, `doc_qty` is the quantity on the document (`null` for a line added by hand) and `received_qty` what arrived. `status` is `partial` when some document line arrived short, `received` otherwise.
 
 ```json
 {
   "_id": "6b1c0002f1e0a90012ac0002",
-  "received_document": {
-    "id": "6b1c0001f1e0a90012ac0001",
-    "type": 52,
-    "folio": 8812,
-    "supplier_rut": "96500000-1",
-    "supplier_name": "Cosméticos del Sur S.A.",
-    "date": "2026-12-04"
+  "document": {
+    "kind": "received_dte",
+    "document_type": "guia_despacho",
+    "folio": "8812",
+    "date": "2026-12-04",
+    "received_document_id": "6b1c0001f1e0a90012ac0001"
+  },
+  "supplier": {
+    "supplier_id": "6b0f55a0d4a1b30012001991",
+    "rut": "96500000-1",
+    "name": "Cosméticos del Sur S.A."
   },
   "branch_id": "6b0f11c2d4a1b30012000001",
+  "costs_include_tax": false,
+  "currency": "CLP",
   "lines": [
     {
       "supplier_code": "CS-100",
+      "sku": "SH-KER-1L",
       "name": "Shampoo keratina 1 L",
       "doc_qty": 24,
       "received_qty": 22,
@@ -95,6 +100,7 @@ result = resp.json()
     },
     {
       "supplier_code": "CS-210",
+      "sku": "AC-SED-1L",
       "name": "Acondicionador 1 L",
       "doc_qty": 12,
       "received_qty": 12,

@@ -4,7 +4,7 @@ sidebarTitle: "Receiving goods"
 description: "Turn a supplier's guía or factura into stock (recepción de mercadería): open its lines matched to your products, record what arrived, receive it once."
 ---
 
-When a supplier delivers, the goods come with a tax document: a **guía de despacho** (type 52) or a **factura** (33 or 34). Keebai already receives those documents from the SII in the received documents inbox. A **goods receipt** (*recepción de mercadería*) turns one of them into stock: line by line, what arrived and which of your products it is.
+When a supplier delivers, the goods usually come with a tax document: a **guía de despacho** (`document_type: "guia_despacho"`) or a **factura** (`factura` or `factura_exenta`). Keebai already receives those documents from the SII in the received documents inbox. A **goods receipt** (*recepción de mercadería*) turns one of them into stock: line by line, what arrived and which of your products it is. A receipt can also be recorded with a **manual** folio (for a document the SII delivers later or from a supplier outside Keebai) or without a document (`document.kind: "none"`).
 
 The typical user is a store or distributor buying from Cosméticos del Sur S.A. (RUT `96500000-1`): the truck brings 24 shampoos and 12 conditioners with guía N° 8812, two shampoos are missing, and the warehouse records 22 and 12.
 
@@ -20,7 +20,7 @@ The typical user is a store or distributor buying from Cosméticos del Sur S.A. 
 
    A line with `match: null` needs you to pick the product. If Keebai has no XML of the document, `lines_available` is `false` and you add the lines by hand.
 
-2. **Receive.** [`POST /v1/ecommerce/goods-receipts`](/dev/endpoints/ecommerce-goods-receipt-create) with, per document `line`, the `received_qty` and the `product_id`. Name, code and document quantity always come from the document. Something that arrived and is not on the document goes as a line without `line`, with its `name`, `product_id` and `received_qty`. A line with `received_qty: 0` did not arrive.
+2. **Receive.** [`POST /v1/ecommerce/goods-receipts`](/dev/endpoints/ecommerce-goods-receipt-create) with, per document `line`, the `quantity` and the `product_id`. The body carries `document.kind` (`received_dte`, `manual` or `none`), and with `manual` or `none` a `supplier`. Name, code and document quantity always come from the document. Something that arrived and is not on the document goes as a line without `line`, with its `name`, `product_id` and `quantity`. A line with `quantity: 0` did not arrive.
 
 3. **Stock moves.** The units enter the stock of the receiving `branch_id` (required when the company keeps stock per branch) and appear in [the stock movements](/dev/endpoints/ecommerce-stock-movements).
 
@@ -28,7 +28,7 @@ The receipt's `status` is `received` when every document line arrived complete a
 
 ## Rules
 
-- **Once per document.** A document is received only once — and so are the guía and the factura of the same goods: receiving the factura of a guía already received answers `409 ALREADY_RECEIVED` with the `receipt_id`. The draft says it up front in `already_received`.
+- **Once per document.** A received DTE is received only once — and so are the guía and the factura of the same goods: receiving the factura of a guía already received answers `409 ALREADY_RECEIVED` with the `receipt_id`. The draft says it up front in `already_received`. A manual folio already used by the same supplier is rejected the same way; `force: true` on the body overrides it ("Recibir igual").
 - **Only guías and facturas.** Other received documents (credit notes, boletas…) answer `422 RECEIVED_TYPE_NOT_RECEIVABLE`.
 - **Purchase orders.** The draft lists the open purchase orders of the same supplier. Send one in `purchase_order_id` and it becomes received; one of another supplier answers `PURCHASE_ORDER_SUPPLIER_MISMATCH`.
 - **Learning codes.** With `save_maps` (default `true`), each line's supplier code is remembered for that supplier, so the next draft matches it as `map`.
@@ -41,7 +41,10 @@ The receipt's `status` is `received` when every document line arrived complete a
 |---|---|
 | [`GET /v1/ecommerce/goods-receipts/draft`](/dev/endpoints/ecommerce-goods-receipt-draft) | A supplier's document ready to receive. |
 | [`POST /v1/ecommerce/goods-receipts`](/dev/endpoints/ecommerce-goods-receipt-create) | Receive it. |
-| [`GET /v1/ecommerce/goods-receipts`](/dev/endpoints/ecommerce-goods-receipts-list) | The receipts, by supplier, branch, purchase order and dates. |
+| [`PATCH /v1/ecommerce/goods-receipts/{id}`](/dev/endpoints/ecommerce-goods-receipt-update) | Edit a receipt — only while nothing moved after it. |
+| [`POST /v1/ecommerce/goods-receipts/{id}/void`](/dev/endpoints/ecommerce-goods-receipt-void) | Void a receipt and reverse its stock movement. |
+| [`POST /v1/ecommerce/goods-receipts/import`](/dev/endpoints/ecommerce-goods-receipts-import) | Resolve a spreadsheet's rows (SKU + quantity + cost) to lines ready to pass to the create. |
+| [`GET /v1/ecommerce/goods-receipts`](/dev/endpoints/ecommerce-goods-receipts-list) | The receipts, by supplier, branch, purchase order, dates, and document kind. Includes receipts born from a transfer between branches (`source: "transfer"`). |
 | [`GET /v1/ecommerce/goods-receipts/{id}`](/dev/endpoints/ecommerce-goods-receipt-get) | One receipt. |
 
 The MCP tools [`keebai_ecommerce_goods_receipt_draft`](/dev/mcp/tools) and `keebai_ecommerce_goods_receipt_create` do the same from an assistant.

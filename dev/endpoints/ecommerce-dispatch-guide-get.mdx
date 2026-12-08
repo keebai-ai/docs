@@ -1,7 +1,7 @@
 ---
 title: "GET /v1/ecommerce/dispatch-guides/{id}"
 sidebarTitle: "GET ecommerce/dispatch-guides/{id}"
-description: "Read one dispatch guide with its receiver, transport, lines, totals, folio, SII status, invoices, balance, returns, and void."
+description: "Read one dispatch guide with its receiver, transport, lines, totals, folio, SII status, invoices, balance, returns and void."
 openapi: "GET /v1/ecommerce/dispatch-guides/{id}"
 ---
 
@@ -40,10 +40,7 @@ curl -X GET "https://api.keebai.com/v1/ecommerce/dispatch-guides/6b1a40c2f1e0a90
 
 ```js JavaScript
 const response = await fetch("https://api.keebai.com/v1/ecommerce/dispatch-guides/6b1a40c2f1e0a90012ab0001", {
-  method: "GET",
-  headers: {
-    Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}`,
-  },
+  headers: { Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}` },
 });
 const guide = await response.json();
 ```
@@ -66,7 +63,7 @@ guide = resp.json()
 
 ### 200 OK
 
-A `rejected` guide carries the reason in `dte.error`. `dte.pdf_url` downloads the PDF (with the cedible copy) using the same token and the `ecommerce:invoicing:read` scope. `invoices` lists every invoice that covers the guide. `balance` is, per line, what was `sent`, `invoiced` and `returned`, and the `pending` balance still at the customer's (`sent − invoiced − returned`); `returns` lists each [return](/dev/endpoints/ecommerce-dispatch-guide-return) as `{ at, by, items: [{ line_key, quantity }], note }`. `voided` is `{ at, by, reason }` once voided. `delivery_confirmation` is the ["recibido conforme"](/dev/endpoints/ecommerce-dispatch-guide-confirm-delivery) once recorded (`null` before): who received and when, the note, who recorded it, and `has_photo` — the photo itself is only shown in the portal.
+A `rejected` guide carries the reason in `dte.error`. `dte.pdf_url` downloads the PDF (with the *cedible* copy) using the same token and the `ecommerce:invoicing:read` scope. `invoices` lists every factura that covers the guide, each with its own `document_type`. `references[]` carries the manual references the guide was issued with, each as `{ document_type, folio, date, reason? }`. `balance` is, per line, what was `sent`, `invoiced` and `returned`, and the `pending` balance still at the customer's; `returns` lists each [return](/dev/endpoints/ecommerce-dispatch-guide-return) as `{ at, by, items: [{ line_key, quantity }], note }`. `voided` is `{ at, by, reason }` once voided.
 
 ```json
 {
@@ -75,6 +72,7 @@ A `rejected` guide carries the reason in `dte.error`. `dte.pdf_url` downloads th
   "billing_status": "pending",
   "transfer_code": 1,
   "dispatch_type": 2,
+  "pickup": false,
   "source": {
     "kind": "sale",
     "id": "6b1a3f88f1e0a90012aa0f10",
@@ -84,8 +82,7 @@ A `rejected` guide carries the reason in `dte.error`. `dte.pdf_url` downloads th
   "origin": {
     "address": "Av. Las Industrias 1450",
     "commune": "Quilicura",
-    "city": "Santiago",
-    "sii_branch_code": 81234567
+    "city": "Santiago"
   },
   "receiver": {
     "rut": "76543210-K",
@@ -103,14 +100,11 @@ A `rejected` guide carries the reason in `dte.error`. `dte.pdf_url` downloads th
   },
   "transport": {
     "plate": "KXLP21",
+    "trailer_plate": null,
     "carrier_rut": "77111222-3",
     "driver_rut": "15678901-2",
     "driver_name": "Jorge Contreras",
-    "departure_date": "2026-12-05",
-    "arrival_date": "2026-12-05",
-    "deferred": [],
-    "trailer_plate": null,
-    "departure_time": null
+    "departure_date": "2026-12-05"
   },
   "valued": true,
   "items": [
@@ -125,28 +119,16 @@ A `rejected` guide carries the reason in `dte.error`. `dte.pdf_url` downloads th
       "unit_price": 10916,
       "discount": 0,
       "exempt": false
-    },
-    {
-      "line_key": "a2",
-      "product_id": "6b0f3301d4a1b30012001002",
-      "variant_id": "6b0f3301d4a1b30012001102",
-      "sku": "TIN-60-7.1",
-      "name": "Tintura crema 60 ml · 7.1 rubio ceniza",
-      "quantity": 24,
-      "unit": "UN",
-      "unit_price": 3353,
-      "discount": 0,
-      "exempt": false
     }
   ],
   "totals": {
-    "net": 211464,
-    "tax": 40178,
+    "net": 130992,
+    "tax": 24888,
     "exempt": 0,
-    "total": 251642
+    "total": 155880
   },
   "dte": {
-    "type": 52,
+    "document_type": "guia_despacho",
     "folio": 1042,
     "document_id": "dte_6b1a40c9",
     "issued_at": "2026-12-05T11:42:10-03:00",
@@ -155,40 +137,26 @@ A `rejected` guide carries the reason in `dte.error`. `dte.pdf_url` downloads th
     "pdf_url": "https://api.keebai.com/v1/ecommerce/invoicing/documents/dte_6b1a40c9/pdf"
   },
   "invoices": [],
-  "balance": [
+  "references": [
     {
-      "line_key": "a1",
-      "sent": 12,
-      "invoiced": 0,
-      "returned": 0,
-      "pending": 12
-    },
-    {
-      "line_key": "a2",
-      "sent": 24,
-      "invoiced": 0,
-      "returned": 0,
-      "pending": 24
+      "document_type": "orden_compra",
+      "folio": "OC-4471",
+      "date": "2026-12-02"
     }
   ],
+  "balance": [
+    { "line_key": "a1", "sent": 12, "invoiced": 0, "returned": 0, "pending": 12 }
+  ],
   "returns": [],
-  "carrier": "own",
   "replaces_guide_id": null,
   "voided": null,
   "moves_stock": false,
-  "delivery_confirmation": {
-    "at": "2026-12-05T16:20:00.000Z",
-    "received_by_name": "Pedro Soto",
-    "received_by_rut": "12345678-5",
-    "note": "Recibido en bodega",
-    "has_photo": true,
-    "by": { "user_id": "6b0f2001d4a1b30012000301", "name": "Camila Rojas" },
-    "recorded_at": "2026-12-05T16:21:04.000Z"
-  },
   "created_at": "2026-12-05T11:41:55-03:00",
   "updated_at": "2026-12-05T11:42:12-03:00"
 }
 ```
+
+`dispatch_type` (SII `TipoDespacho`, response-only): `1` the receiver picks up, `2` delivered to the receiver, `3` delivered elsewhere.
 
 ### 401 Unauthorized
 

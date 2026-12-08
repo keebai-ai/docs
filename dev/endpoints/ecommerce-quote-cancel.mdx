@@ -1,0 +1,100 @@
+---
+title: "POST /v1/ecommerce/quotes/{id}/cancel"
+sidebarTitle: "POST ecommerce/quotes/{id}/cancel"
+description: "Cancel a quote or sales note."
+openapi: "POST /v1/ecommerce/quotes/{id}/cancel"
+---
+
+Marks the quote or sales note as `cancelled`. `DELETE /v1/ecommerce/quotes/{id}` is an alias (no body).
+
+## Endpoint
+
+```
+POST https://api.keebai.com/v1/ecommerce/quotes/{id}/cancel
+```
+
+## Required scope
+
+`ecommerce:quotes:manage`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+| `Content-Type` | Yes | `application/json` |
+
+## Body
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `reason` | `string` | No | Free text, up to 500 characters. |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl -X POST "https://api.keebai.com/v1/ecommerce/quotes/6b2500a0d4a1b30012012001/cancel" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{ "reason": "Cliente declinó la propuesta." }'
+```
+
+```js JavaScript
+const response = await fetch(
+  "https://api.keebai.com/v1/ecommerce/quotes/6b2500a0d4a1b30012012001/cancel",
+  {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ reason: "Cliente declinó la propuesta." }),
+  },
+);
+const quote = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.post(
+    "https://api.keebai.com/v1/ecommerce/quotes/6b2500a0d4a1b30012012001/cancel",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    json={"reason": "Cliente declinó la propuesta."},
+    timeout=10,
+)
+resp.raise_for_status()
+quote = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 201 Created
+
+The cancelled quote, same shape as a [list entry](/dev/endpoints/ecommerce-quotes-list#response), now with `status: "cancelled"`. (POST without `@HttpCode` on the controller, so the status is `201`.)
+
+### 401 Unauthorized
+
+Missing, invalid, revoked, or expired token.
+
+### 403 Forbidden
+
+The token does not have `ecommerce:quotes:manage`.
+
+### 404 Not Found
+
+`QUOTE_NOT_FOUND` — the quote does not exist, or belongs to another company.
+
+### 409 Conflict
+
+| `code` | Meaning |
+|---|---|
+| `QUOTE_NOT_OPEN` | The quote is `converted` or already `cancelled`. |
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.

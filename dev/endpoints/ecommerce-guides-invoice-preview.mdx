@@ -34,7 +34,7 @@ POST https://api.keebai.com/v1/ecommerce/dispatch-guides/invoice/preview
 
 ## Body
 
-The same body as [`POST /v1/ecommerce/dispatch-guides/invoice`](/dev/endpoints/ecommerce-guides-invoice#body): `guide_ids` or `receiver_rut` + `month`, `mode`, `receiver`, `lines` and `issue_today`, with the same limits.
+The same body as [`POST /v1/ecommerce/dispatch-guides/invoice`](/dev/endpoints/ecommerce-guides-invoice#body): `guide_ids` or `receiver_rut` + `month`, `mode`, `receiver`, `lines`, `references`, `issue_today` and `guide_discounts`, with the same limits.
 
 ## Example request
 
@@ -93,7 +93,7 @@ preview = resp.json()
       "month": "2026-11",
       "issue_date": "2026-11-30",
       "mode": "detail",
-      "type": 33,
+      "document_type": "factura",
       "receiver": { "rut": "76543210-K", "legal_name": "Barbería Los Andes SpA" },
       "lines": [
         {
@@ -105,8 +105,8 @@ preview = resp.json()
         }
       ],
       "references": [
-        { "type": "52", "folio": "1042", "date": "2026-11-05" },
-        { "type": "52", "folio": "1057", "date": "2026-11-19" }
+        { "document_type": "guia_despacho", "folio": "1042", "date": "2026-11-05" },
+        { "document_type": "guia_despacho", "folio": "1057", "date": "2026-11-19" }
       ],
       "totals": { "net": 261984, "tax": 49777, "exempt": 0, "total": 311761 },
       "sale_shares": [
@@ -140,7 +140,7 @@ Missing, invalid, revoked, or expired token.
 
 ### 422 Unprocessable Entity
 
-The same codes as [invoicing the guides](/dev/endpoints/ecommerce-guides-invoice#422-unprocessable-entity): `GUIDE_NOT_INVOICEABLE`, `GUIDES_RECEIVER_MISMATCH`, `RECEIVER_INCOMPLETE`, `GUIDE_NOT_VALUED`, `GUIDE_LINE_NOT_IN_INVOICE`, `QUANTITY_EXCEEDS_BALANCE`, `NOTHING_TO_INVOICE`, `GUIDES_ALREADY_DOCUMENTED`, `NO_PENDING_GUIDES`, `GUIDES_INVOICE_TOO_MANY`, and `ECOMMERCE_UPSTREAM_UNAUTHORIZED`.
+The same codes as [invoicing the guides](/dev/endpoints/ecommerce-guides-invoice#422-unprocessable-entity): `GUIDE_NOT_INVOICEABLE`, `GUIDES_RECEIVER_MISMATCH`, `RECEIVER_INCOMPLETE`, `GUIDE_NOT_VALUED`, `GUIDE_LINE_NOT_IN_INVOICE`, `GUIDE_DISCOUNT_INVALID`, `GUIDES_INVOICE_ZERO_TOTAL`, `QUANTITY_EXCEEDS_BALANCE`, `NOTHING_TO_INVOICE`, `GUIDES_ALREADY_DOCUMENTED`, `NO_PENDING_GUIDES`, `GUIDES_INVOICE_TOO_MANY`, and `ECOMMERCE_UPSTREAM_UNAUTHORIZED`.
 
 ### 502 Bad Gateway
 

@@ -1,10 +1,10 @@
 ---
 title: "Dispatch guides"
 sidebarTitle: "Dispatch guides"
-description: "Issue guías de despacho (DTE 52) for sales you deliver later, consignments, free deliveries, and transfers, then invoice them by the 10th of the next month."
+description: "Issue guías de despacho electrónicas for sales you deliver later, consignments, free deliveries and transfers, then invoice them by the 10th of the next month."
 ---
 
-A **dispatch guide** (*guía de despacho electrónica*, DTE type 52) is the tax document that covers goods while they travel when the invoice is not issued at the moment of delivery. Keebai issues it to the SII, tracks whether it has been invoiced, and lets you invoice several guides of the same customer in one factura.
+A **dispatch guide** (*guía de despacho electrónica*, `document_type: "guia_despacho"`) is the tax document that covers goods while they travel when the factura is not issued at the moment of delivery. Keebai issues it to the SII, tracks whether it has been invoiced, and lets you invoice several guides of the same customer in one factura.
 
 The typical user is a **B2B distributor**: Distribuidora Aurora sells hair-care supplies on credit to Barbería Los Andes SpA (RUT `76543210-K`), delivers the goods with a guide on each trip, and invoices every guide of the month at once. The other common case is moving stock **between your own branches** — see [transfers between branches](/dev/ecommerce/stock-transfers).
 
@@ -19,20 +19,21 @@ Every guide carries the SII **transfer type** (`transfer_code`, *IndTraslado*). 
 | `transfer_code` | Meaning | Stock | Billing | Role permission |
 |---|---|---|---|---|
 | `1` | Sale (*operación constituye venta*) | No: the sale already deducted it | `pending` until invoiced | `ecommerce.dispatch.sale` |
+| `2` | Sales to be made (*ventas por efectuar*) | Deducts from `branch_id` | `pending` while there is a balance | `ecommerce.dispatch.sale` |
 | `3` | Consignment | Deducts from `branch_id` | `pending` while there is a balance | `ecommerce.dispatch.consignment` |
 | `4` | Free delivery or samples | Deducts from `branch_id` | `not_billable` | `ecommerce.dispatch.free` |
 | `5` | Internal transfer between branches | Moved by the [transfer](/dev/ecommerce/stock-transfers) | `not_billable` | `ecommerce.dispatch.internal` |
 | `6` | Other transfers that are not a sale | Deducts from `branch_id` | `not_billable` | `ecommerce.dispatch.other` |
 
-Codes 2, 7, 8 and 9 (sales to be made, returns, exports) are not issued yet. A guide of type 5 is never created directly: [`POST /v1/ecommerce/stock-transfers`](/dev/endpoints/ecommerce-stock-transfers-create) creates it.
+Codes 7, 8 and 9 (returns, exports) are not issued yet. A guide of type 5 is never created directly: [`POST /v1/ecommerce/stock-transfers`](/dev/endpoints/ecommerce-stock-transfers-create) creates it.
 
 <Warning>
-  **In the portal, each transfer type is a separate permission; an API token is not that fine-grained.** A role may issue sale guides but not free deliveries. A token with `ecommerce:dispatch:issue` issues **every** transfer type: A scope is granted at mint time when your role holds **any one** of the permissions behind it, and the token then carries **all** of them. A role that only issues sale guides can therefore mint a token that also issues consignment, free-delivery and other guides. Voiding and closing are a separate scope, `ecommerce:dispatch:manage`, so a role that only closes deliveries never mints a token that issues. Give an issuing token only to an integration that may issue any kind of guide.
+  **In the portal, each transfer type is a separate permission; an API token is not that fine-grained.** A role may issue sale guides but not free deliveries. A token with `ecommerce:dispatch:issue` issues **every** transfer type: a scope is granted at mint time when your role holds **any one** of the permissions behind it, and the token then carries **all** of them. A role that only issues sale guides can therefore mint a token that also issues consignment, free-delivery and other guides. Voiding and closing are a separate scope, `ecommerce:dispatch:manage`, so a role that only closes deliveries never mints a token that issues. Give an issuing token only to an integration that may issue any kind of guide.
 </Warning>
 
 ## Dispatch type
 
-`dispatch_type` (*TipoDespacho*) says who moves the goods:
+`dispatch_type` (*TipoDespacho*) says who moves the goods — it is a response-only field:
 
 | `dispatch_type` | Meaning |
 |---|---|
@@ -40,12 +41,14 @@ Codes 2, 7, 8 and 9 (sales to be made, returns, exports) are not issued yet. A g
 | `2` | You deliver to the receiver's premises. |
 | `3` | You deliver to another place. |
 
+On the body, `pickup: true` means "the customer picks up" and fixes `dispatch_type` to `1` — the guide travels without transport data because the sale document covers the pickup (Res. 144 §15°).
+
 ## Where a guide comes from
 
 | `source.kind` | Created by | Lines |
 |---|---|---|
 | `sale` | [`POST /v1/ecommerce/dispatch-guides`](/dev/endpoints/ecommerce-dispatch-guide-create) on a sale marked for dispatch or sold on credit | `line_key` + `quantity` of the sale's lines |
-| `manual` | The same endpoint, for a loose guide (3, 4 or 6) | `product_id` (+ `variant_id`) + `quantity`, and `unit_price` when valued |
+| `manual` | The same endpoint, for a loose guide (`2`, `3`, `4` or `6`) | `product_id` (+ `variant_id`) + `quantity`, and `unit_price` when valued |
 | `transfer` | [`POST /v1/ecommerce/stock-transfers`](/dev/endpoints/ecommerce-stock-transfers-create) | The transfer's products |
 
 **Partial dispatch.** A sale can be delivered in several trips. Each guide takes up to what is still pending on each line: `sold − Σ guides not voided`. What was dispatched is always computed from the guides, never stored on the sale.
@@ -56,19 +59,21 @@ Codes 2, 7, 8 and 9 (sales to be made, returns, exports) are not issued yet. A g
 
 **Marking a sale for dispatch.** [`PUT /v1/ecommerce/sales/{id}/delivery`](/dev/endpoints/ecommerce-sale-delivery) with `mode: "dispatch"` puts a sale in [sales to dispatch](/dev/endpoints/ecommerce-dispatch-guides-pending-sales), with what is pending per line. Its delivery cannot change while it has guides that are not voided (`SALE_HAS_GUIDES`).
 
+**References.** Up to 3 manual references (`references[]`) go on the guide: `{ document_type, folio, date, reason? }`. `document_type` is any [document type key](/dev/endpoints/ecommerce-invoicing-types#document-type-keys) or [reference key](/dev/endpoints/ecommerce-invoicing-types#reference-keys) — for example `orden_compra`, `hes` or `guia_despacho`.
+
 **Limits.** Up to 60 lines per guide, whole units (`1`–`1,000,000` per line), and whole-peso net prices.
 
 **Preview first.** [`POST /v1/ecommerce/dispatch-guides/preview`](/dev/endpoints/ecommerce-dispatch-guide-preview) takes the same body and answers the guide it would issue — receiver, lines, totals, optionally the PDF — plus `blocking` (what would make it fail, same codes as the errors) and `warnings` (`CROSS_BRANCH`, `PREVIEW_UNAVAILABLE`). Nothing is written.
 
 ## Transport
 
-The guide carries the transport data the SII requires under Res. Ex. SII N° 144 (23-10-2026): vehicle plate, trailer plate, carrier RUT, driver RUT and name, destination, and departure and arrival dates.
+The guide carries the transport data the SII requires under Res. Ex. SII N° 144 (23-10-2026): vehicle plate, trailer plate, carrier RUT, driver RUT and name, destination and departure date.
 
-- Defaults come from the company settings (vehicles, drivers, carriers) in [`GET /v1/ecommerce/invoicing/settings`](/dev/endpoints/ecommerce-invoicing-settings).
-- `plate` and `trailer_plate` take letters and digits, up to 8 once spaces, dots and dashes are removed. `departure_time` is `HH:mm` between `00:00` and `23:59`.
-- `plate`, `trailer_plate` and `driver_name` accept **"Diferido" / "Sin dato"**: list them in `transport.deferred`. No other field does (`TRANSPORT_DEFERRED_NOT_ALLOWED`). `driver_rut` and `driver_name` go together (`TRANSPORT_DRIVER_INCOMPLETE`).
+- `plate` and `trailer_plate` take letters and digits, up to 8 once spaces, dots and dashes are removed. They, and `driver_name`, also accept the literals **`Diferido`** / **`Sin dato`** when the value is not known yet (Res. 144 §4°).
+- `driver_rut` and `driver_name` go together (`TRANSPORT_DRIVER_INCOMPLETE`).
 - One guide per trip and vehicle.
-- Until **1 May 2027** the transport block is optional. From then on it is required, except with `dispatch_type: 1` (the receiver picks up).
+- Until **1 May 2027** the transport block is optional. From then on it is required, except with `pickup: true` (the receiver picks up).
+- To autocomplete plates, drivers and carriers from what the company already used, call [`GET /v1/ecommerce/dispatch-guides/transport-suggestions`](/dev/endpoints/ecommerce-dispatch-guides-list): it answers from the company's own `issuing` / `issued` guides of the last 180 days.
 
 ## Lifecycle
 
@@ -86,53 +91,45 @@ The guide carries the transport data the SII requires under Res. Ex. SII N° 144
 
 A guide is **never cancelled with a credit note**. [`POST /v1/ecommerce/dispatch-guides/{id}/void`](/dev/endpoints/ecommerce-dispatch-guide-void) marks it voided in the guide book and, if it had moved stock, returns it with an inverse movement. Only a guide that is not invoiced and has no consignment returns can be voided. The reason takes 3 to 90 characters.
 
-With `reissue: true` the call also leaves a `draft` copy that references the voided guide (SII reference type 52), ready to correct and issue — for example, with another truck's plate. Issue the draft with [`POST /v1/ecommerce/dispatch-guides/{id}/issue`](/dev/endpoints/ecommerce-dispatch-guide-issue), sending only what changes, or from the portal (**Sales › Dispatches**).
+With `reissue: true` the call also leaves a `draft` copy that references the voided guide, ready to correct and issue — for example, with another truck's plate. Issue the draft with [`POST /v1/ecommerce/dispatch-guides/{id}/issue`](/dev/endpoints/ecommerce-dispatch-guide-issue), sending only what changes, or from the portal (**Sales › Dispatches**).
 
 ### Consignment
 
 A consignment guide (`3`) stays `pending` while goods are out. Its `balance[]` says, per line, what was `sent`, `invoiced` and `returned`, and what is still `pending` at the customer's.
 
-- **What was sold** is invoiced in parts: [invoice the guides](/dev/endpoints/ecommerce-guides-invoice) with `lines` to take only some units of each line. Every invoice that covers the guide lands in `invoices[]`.
+- **What was sold** is invoiced in parts: [invoice the guides](/dev/endpoints/ecommerce-guides-invoice) with `lines` to take only some units of each line. Every factura that covers the guide lands in `invoices[]`.
 - **What came back unsold** is recorded with [`POST /v1/ecommerce/dispatch-guides/{id}/return`](/dev/endpoints/ecommerce-dispatch-guide-return): the units return to the origin's stock and leave the balance.
 
 The guide becomes `invoiced` when what was invoiced plus what came back covers what was sent — `not_billable` if everything came back. [`GET /v1/ecommerce/dispatch-guides/consignment-stock`](/dev/endpoints/ecommerce-dispatch-guides-consignment-stock) adds up, per receiver, what is still out on consignment.
 
-A sale guide (`1`) also takes returns: units the customer sent back go to the origin's stock and leave its balance.
+A sale guide (`1`) and a *ventas por efectuar* guide (`2`) also take returns: units the customer sent back go to the origin's stock and leave the balance.
 
 ## Invoicing guides
 
-Article 55 of DL 825 lets you invoice goods delivered with guides **up to the 10th of the following month**, with the invoice dated in the period and referencing each guide.
+Article 55 of DL 825 lets you invoice goods delivered with guides **up to the 10th of the following month**, with the factura dated in the period and referencing each guide.
 
-[`POST /v1/ecommerce/dispatch-guides/invoice`](/dev/endpoints/ecommerce-guides-invoice) issues one factura (33) for several guides; [its preview](/dev/endpoints/ecommerce-guides-invoice-preview) shows what it would issue first. All of them must belong to the same receiver RUT and be `issued` and `pending`. Choose them with `guide_ids`, or send `receiver_rut` + `month` to take every pending guide of that customer issued in that month — the usual month-end invoice. With `lines`, only those units are invoiced. Guides whose sale already has its boleta or factura, or was cancelled, are left out with a `GUIDES_SALE_DOCUMENTED` or `GUIDES_SALE_CANCELLED` warning carrying their `guide_ids`. Send an `Idempotency-Key` so a retry after a timeout does not issue the invoice twice.
+[`POST /v1/ecommerce/dispatch-guides/invoice`](/dev/endpoints/ecommerce-guides-invoice) issues one `factura` for several guides; [its preview](/dev/endpoints/ecommerce-guides-invoice-preview) shows what it would issue first. All of them must belong to the same receiver RUT and be `issued` and `pending`. Choose them with `guide_ids`, or send `receiver_rut` + `month` to take every pending guide of that customer issued in that month — the usual month-end invoice. With `lines`, only those units are invoiced. Guides whose sale already has its boleta or factura, or was cancelled, are left out with a `GUIDES_SALE_DOCUMENTED` or `GUIDES_SALE_CANCELLED` warning carrying their `guide_ids`. Send an `Idempotency-Key` so a retry after a timeout does not issue the factura twice.
 
-| `mode` | When | What the invoice carries |
+| `mode` | When | What the factura carries |
 |---|---|---|
-| `detail` | Up to 40 guides | The guides' lines, added up by SKU and price, and one reference per guide (type 52, folio, date). |
+| `detail` | Up to 40 guides | The guides' lines, added up by SKU and price, and one reference per guide (`document_type: "guia_despacho"`, folio, date). |
 | `global` | Over 40 guides, or chosen | One line "Factura de guías de noviembre N° 1042 a 1129" and a global reference (`IndGlobal`, folio 0). |
 
 Over 40 guides the mode is always `global`, whatever you send.
 
-**The 10th-day deadline.** The list of guides pending invoicing (or its [CSV export](/dev/endpoints/ecommerce-dispatch-guides-export)) returns `summary.deadline`: the last day to invoice the oldest pending guide. Invoicing past it does not fail: the invoice is issued with today's date and the answer carries a `GUIDES_INVOICE_LATE` warning with the deadline that was missed.
+**The 10th-day deadline.** The list of guides pending invoicing (or its [CSV export](/dev/endpoints/ecommerce-dispatch-guides-export)) returns `summary.deadline`: the last day to invoice the oldest pending guide. Invoicing past it does not fail: the factura is issued with today's date and the answer carries a `GUIDES_INVOICE_LATE` warning with the deadline that was missed.
 
-**Already invoiced elsewhere.** If an invoice for that receiver already exists (it was issued outside Keebai, or it already references the guide), [link it](/dev/endpoints/ecommerce-dispatch-guide-link-invoice) instead. The guide becomes `invoiced` and nothing is issued.
+**Already invoiced elsewhere.** If a factura for that receiver already exists (it was issued outside Keebai, or it already references the guide), [link it](/dev/endpoints/ecommerce-dispatch-guide-link-invoice) instead. The guide becomes `invoiced` and nothing is issued.
 
-Every sale covered by the invoice gets an entry in its tax documents with the same `document_id` and its share of the amount.
+Every sale covered by the factura gets an entry in its tax documents with the same `document_id` and its share of the amount.
 
 ## Preparing and delivering
 
-The day's dispatch runs on four routes, all on guides already in Keebai:
-
-**Preparation and route sheet** (*preparar despacho*, *hoja de ruta*). [`GET /v1/ecommerce/dispatch-guides/preparation`](/dev/endpoints/ecommerce-dispatch-guides-preparation) answers, for a delivery day (`date`, optionally one vehicle `plate` and a `branch_id`) or for the guides and sales you choose (`guide_ids`, `sale_ids`):
-
-- `picking`: the units to take from the shelf, added up by product.
-- `stops`: one stop per guide (or per sale still without a guide) with customer, address, units, folio and whether it is `printable`.
-- `vehicle` and `driver` for the sheet.
+**Preparation** (*preparar despacho*). [`GET /v1/ecommerce/dispatch-guides/preparation`](/dev/endpoints/ecommerce-dispatch-guides-preparation) answers the picking list for a delivery day (`date`, optionally a `branch_id`) or for the guides and sales you choose (`guide_ids`, `sale_ids`): the units to take from the shelf, added up by product.
 
 **Printing.** [`POST /v1/ecommerce/dispatch-guides/print`](/dev/endpoints/ecommerce-dispatch-guides-print) returns one PDF with up to 100 guides, each as original and *cedible* copy. Only issued guides that are not voided print (`GUIDES_NOT_PRINTABLE` lists the others).
 
-**Delivery confirmation** (*recibido conforme*). When the customer signs for the goods, [`POST /v1/ecommerce/dispatch-guides/{id}/confirm-delivery`](/dev/endpoints/ecommerce-dispatch-guide-confirm-delivery) records who received, when and a note; [`POST /v1/ecommerce/dispatch-guides/confirm-delivery`](/dev/endpoints/ecommerce-dispatch-guides-confirm-delivery) does it for up to 100 guides from the route sheet, and one guide failing never stops the rest. Confirming twice answers the first confirmation. The guide then shows `delivery_confirmation`, and [the list](/dev/endpoints/ecommerce-dispatch-guides-list) filters by `delivery`: `in_transit` (issued, not confirmed) or `delivered`. Only sale and loose guides are confirmed; an internal transfer guide is received on [its transfer](/dev/ecommerce/stock-transfers). The delivery photo is uploaded from the portal only.
-
-**Guide book** (*libro de guías*). [`GET /v1/ecommerce/dispatch-guides/book`](/dev/endpoints/ecommerce-dispatch-guides-book) lists every guide issued in a `month` with its SII status, voiding, totals and the invoice that covers it, plus the month's totals — as JSON or, with `format=csv`, as a file for your accountant.
+**Guide book** (*libro de guías*). [`GET /v1/ecommerce/dispatch-guides/book`](/dev/endpoints/ecommerce-dispatch-guides-book) lists every guide issued in a `month` with its SII status, voiding, totals and the factura that covers it, plus the month's totals — as JSON or, with `format=csv`, as a file for your accountant.
 
 ## Errors you will see
 
@@ -146,34 +143,33 @@ The day's dispatch runs on four routes, all on guides already in Keebai:
 | `409` | `GUIDE_ISSUING` | The guide is still being issued. |
 | `409` | `SALE_HAS_GUIDES` | A sale with guides that are not voided cannot change its delivery, lines or branch. |
 | `409` | `SALE_HAS_ISSUED_GUIDES` | Cancelling a sale (in the portal; the API has no sale cancellation) whose guides delivered goods that did not come back. `guide_ids` lists them: void them or record the return first. |
-| `409` | `GUIDES_INVOICE_IN_PROGRESS` | An invoice of the guide is being issued. |
+| `409` | `GUIDES_INVOICE_IN_PROGRESS` | A factura of the guide is being issued. |
 | `409` | `IDEMPOTENCY_KEY_REUSED` | The `Idempotency-Key` was used with a different request. |
 | `422` | `STOCK_INSUFFICIENT` | The origin does not have the units. `products[]` lists `{ product_id, name, requested, available }`. |
 | `422` | `QUANTITY_EXCEEDS_PENDING` | A sale guide dispatches more than what is still pending. |
-| `422` | `QUANTITY_EXCEEDS_BALANCE` | A return, or a row of `lines` in an invoice, exceeds the line's balance. |
+| `422` | `QUANTITY_EXCEEDS_BALANCE` | A return, or a row of `lines` in a factura, exceeds the line's balance. |
 | `422` | `DOCUMENT_REQUIRED` | A delivery [closed without a guide](/dev/endpoints/ecommerce-sale-delivery-close) needs the sale's boleta to cover the trip. |
-| `422` | `RETURN_NOT_ALLOWED` | Only an issued consignment (3) or sale (1) guide takes returns. |
+| `422` | `RETURN_NOT_ALLOWED` | Only an issued consignment (3), sales-to-be-made (2) or sale (1) guide takes returns. |
 | `422` | `GUIDE_INVOICED` | An invoiced guide cannot be voided. |
 | `422` | `GUIDES_RECEIVER_MISMATCH` | The guides to invoice belong to different receivers. |
-| `400` | `GUIDES_SELECTION_INVALID` | An invoice of guides takes `guide_ids` or `receiver_rut` + `month`, not both. |
+| `400` | `GUIDES_SELECTION_INVALID` | A factura of guides takes `guide_ids` or `receiver_rut` + `month`, not both. |
 | `422` | `NO_PENDING_GUIDES` | That receiver has no guides pending invoicing in that month. |
 | `422` | `GUIDES_INVOICE_TOO_MANY` | The month has more than 500 pending guides; invoice them with `guide_ids`. |
 | `400` | `PREPARATION_SCOPE_REQUIRED` | A preparation needs a `date`, `guide_ids` or `sale_ids`. |
 | `422` | `GUIDES_NOT_PRINTABLE` | Some guides are not issued or are voided; `guide_ids` lists them. |
-| `422` | `GUIDE_NOT_ISSUED`, `GUIDE_IS_TRANSFER`, `DELIVERY_AT_IN_FUTURE` | Delivery confirmation: the guide is not issued, is an internal transfer, or `at` is in the future. |
 | `422` | `GUIDES_ALREADY_DOCUMENTED` | Every guide's sale already has its boleta or factura, or was cancelled: nothing to invoice. |
-| `422` | `TRANSPORT_REQUIRED`, `TRANSPORT_DEFERRED_NOT_ALLOWED`, `TRANSPORT_RUT_INVALID`, `TRANSPORT_DRIVER_INCOMPLETE` | The transport block breaks Res. 144 (see [transport](#transport)). |
+| `422` | `TRANSPORT_REQUIRED`, `TRANSPORT_RUT_INVALID`, `TRANSPORT_DRIVER_INCOMPLETE` | The transport block breaks Res. 144 (see [transport](#transport)). |
 | `422` | `ECOMMERCE_UPSTREAM_UNAUTHORIZED` | The ecommerce service or the DTE service rejected its own credentials. It is never your token: an upstream 401 is never passed on as a 401. |
 
-Issuing happens after the call, so problems with the SII are not HTTP errors: the guide reaches `status: "rejected"` with the reason in `dte.error`. The usual ones are `NO_FOLIOS` (no type 52 folios left: load a new CAF in **Sales › Settings**) and `GUIDE_NOT_CERTIFIED` (the issuer has not certified the guide with the SII). Void it and issue it again once fixed.
+Issuing happens after the call, so problems with the SII are not HTTP errors: the guide reaches `status: "rejected"` with the reason in `dte.error`. The usual ones are `NO_FOLIOS` (no `guia_despacho` folios left: load a new CAF in **Sales › Settings**) and `GUIDE_NOT_CERTIFIED` (the issuer has not certified the guide with the SII). Void it and issue it again once fixed.
 
 ## Scopes
 
 | Scope | Grants |
 |---|---|
-| `ecommerce:dispatch:read` | [List](/dev/endpoints/ecommerce-dispatch-guides-list), [export](/dev/endpoints/ecommerce-dispatch-guides-export), [read](/dev/endpoints/ecommerce-dispatch-guide-get) and [print](/dev/endpoints/ecommerce-dispatch-guides-print) guides, the [preparation and route sheet](/dev/endpoints/ecommerce-dispatch-guides-preparation), the [guide book](/dev/endpoints/ecommerce-dispatch-guides-book), [sales to dispatch](/dev/endpoints/ecommerce-dispatch-guides-pending-sales), [stock on consignment](/dev/endpoints/ecommerce-dispatch-guides-consignment-stock), and [list](/dev/endpoints/ecommerce-stock-transfers-list) and [read](/dev/endpoints/ecommerce-stock-transfer-get) transfers. |
+| `ecommerce:dispatch:read` | [List](/dev/endpoints/ecommerce-dispatch-guides-list), [export](/dev/endpoints/ecommerce-dispatch-guides-export), [read](/dev/endpoints/ecommerce-dispatch-guide-get) and [print](/dev/endpoints/ecommerce-dispatch-guides-print) guides, the [preparation](/dev/endpoints/ecommerce-dispatch-guides-preparation), the [guide book](/dev/endpoints/ecommerce-dispatch-guides-book), [sales to dispatch](/dev/endpoints/ecommerce-dispatch-guides-pending-sales), [stock on consignment](/dev/endpoints/ecommerce-dispatch-guides-consignment-stock), and [list](/dev/endpoints/ecommerce-stock-transfers-list) and [read](/dev/endpoints/ecommerce-stock-transfer-get) transfers. |
 | `ecommerce:dispatch:issue` | [Issue](/dev/endpoints/ecommerce-dispatch-guide-create) and [preview](/dev/endpoints/ecommerce-dispatch-guide-preview) guides of every transfer type, [issue a draft](/dev/endpoints/ecommerce-dispatch-guide-issue), [record returns](/dev/endpoints/ecommerce-dispatch-guide-return), and — with `ecommerce:dispatch:read` — [email a guide](/dev/endpoints/ecommerce-dispatch-guide-send). Also needed to [transfer between branches](/dev/endpoints/ecommerce-stock-transfers-create) with a guide. |
-| `ecommerce:dispatch:manage` | [Void](/dev/endpoints/ecommerce-dispatch-guide-void) guides, [confirm a delivery](/dev/endpoints/ecommerce-dispatch-guide-confirm-delivery) ([or several](/dev/endpoints/ecommerce-dispatch-guides-confirm-delivery)), and [close a delivery without a guide](/dev/endpoints/ecommerce-sale-delivery-close). |
+| `ecommerce:dispatch:manage` | [Void](/dev/endpoints/ecommerce-dispatch-guide-void) guides and [close a delivery without a guide](/dev/endpoints/ecommerce-sale-delivery-close). |
 | `ecommerce:dispatch:issue` **or** `ecommerce:dispatch:manage` | [Mark a sale for dispatch](/dev/endpoints/ecommerce-sale-delivery). |
 | `ecommerce:invoicing:issue` | [Invoice guides](/dev/endpoints/ecommerce-guides-invoice) ([preview](/dev/endpoints/ecommerce-guides-invoice-preview)) and [link a guide to an existing invoice](/dev/endpoints/ecommerce-dispatch-guide-link-invoice). |
 

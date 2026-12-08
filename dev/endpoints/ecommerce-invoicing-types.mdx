@@ -7,7 +7,7 @@ openapi: "GET /v1/ecommerce/invoicing/types"
 
 Returns the DTE documents your company can issue right now and whether it allows credit invoices. A document is listed only when the issuer is active, its certificate is installed, and it has folios left for that document.
 
-Read it before offering a receipt (boleta) or an invoice (factura) at your point of sale, so you never send a `dte.document` the company cannot issue.
+Read it before offering a boleta or a factura at your point of sale, so you never send a `dte.document_type` the company cannot issue.
 
 ## Endpoint
 
@@ -38,7 +38,7 @@ curl https://api.keebai.com/v1/ecommerce/invoicing/types \
 const response = await fetch("https://api.keebai.com/v1/ecommerce/invoicing/types", {
   headers: { Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}` },
 });
-const { documents, credit_invoices } = await response.json();
+const { document_types, credit_invoices } = await response.json();
 ```
 
 ```python Python
@@ -50,7 +50,7 @@ resp = requests.get(
     timeout=10,
 )
 resp.raise_for_status()
-documents = resp.json()["documents"]
+document_types = resp.json()["document_types"]
 ```
 
 </CodeGroup>
@@ -61,8 +61,7 @@ documents = resp.json()["documents"]
 
 ```json
 {
-  "documents": ["receipt", "invoice"],
-  "types": [39, 33],
+  "document_types": ["boleta", "factura"],
   "credit_invoices": { "enabled": true, "default_days": 30 },
   "env": "prod"
 }
@@ -70,19 +69,50 @@ documents = resp.json()["documents"]
 
 | Field | Type | Description |
 |---|---|---|
-| `documents` | `string[]` | Documents the company can issue today. Send one of these as `dte.document`. See the table below. |
-| `types` | `number[]` | The same documents, as SII codes. |
+| `document_types` | `string[]` | Documents the company can issue today. Send one of these as `dte.document_type`. |
 | `credit_invoices` | `object` | `enabled`: whether the company allows invoices on sales that are not fully paid. `default_days`: days until the due date when you send no `due_date`. |
 | `env` | `string \| null` | `prod` or `cert` (the tax authority's certification environment). `null` when no document can be issued. |
 
-### Documents
+### Document type keys
 
-| `document` | SII code | Document |
-|---|---|---|
-| `receipt` | `39` | Boleta electrónica |
-| `exempt_receipt` | `41` | Boleta exenta electrónica |
-| `invoice` | `33` | Factura electrónica |
-| `exempt_invoice` | `34` | Factura exenta electrónica |
+The public API talks about documents by their Spanish key. Every `document_type` field — on sales, dispatch guides, references, settings, filters, responses — takes one of these.
+
+| `document_type` | Document |
+|---|---|
+| `boleta` | Boleta electrónica |
+| `boleta_exenta` | Boleta exenta electrónica |
+| `factura` | Factura electrónica |
+| `factura_exenta` | Factura exenta electrónica |
+| `nota_credito` | Nota de crédito |
+| `nota_debito` | Nota de débito |
+| `guia_despacho` | Guía de despacho electrónica |
+| `factura_compra` | Factura de compra |
+| `liquidacion_factura` | Liquidación factura |
+
+### Reference keys
+
+A reference (`TpoDocRef`) on a guide or an invoice can point to any of the document keys above or to a non-DTE reference:
+
+| `document_type` | Reference |
+|---|---|
+| `orden_compra` | Orden de compra |
+| `nota_pedido` | Nota de pedido |
+| `contrato` | Contrato |
+| `resolucion` | Resolución |
+| `proceso_chilecompra` | Proceso ChileCompra |
+| `ficha_chilecompra` | Ficha ChileCompra |
+| `dus` | Documento único de salida |
+| `bl` | Bill of Lading |
+| `awb` | Air Waybill |
+| `mic_dta` | MIC/DTA |
+| `carta_porte` | Carta de porte |
+| `resolucion_sna` | Resolución SNA |
+| `pasaporte` | Pasaporte |
+| `certificado_deposito_bmc` | Certificado de depósito BMC |
+| `vale_prenda_bmc` | Vale de prenda BMC |
+| `hes` | HES |
+| `hem` | HEM |
+| `set_pruebas` | Set de pruebas SII |
 
 ### 401 Unauthorized
 

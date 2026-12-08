@@ -1,0 +1,75 @@
+---
+title: "DELETE /v1/ecommerce/automatic-discounts/{id}"
+sidebarTitle: "DELETE ecommerce/automatic-discounts/{id}"
+description: "Delete or archive an automatic discount."
+openapi: "DELETE /v1/ecommerce/automatic-discounts/{id}"
+---
+
+Deletes the automatic discount, or archives it (sets `status: archived`) when the service decides it cannot be removed — for example when a sale already used it.
+
+## Endpoint
+
+```
+DELETE https://api.keebai.com/v1/ecommerce/automatic-discounts/{id}
+```
+
+## Required scope
+
+`ecommerce:discounts:manage`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl -X DELETE "https://api.keebai.com/v1/ecommerce/automatic-discounts/6b2210a0d4a1b30012010011" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+```js JavaScript
+await fetch("https://api.keebai.com/v1/ecommerce/automatic-discounts/6b2210a0d4a1b30012010011", {
+  method: "DELETE",
+  headers: { Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}` },
+});
+```
+
+```python Python
+import os, requests
+
+resp = requests.delete(
+    "https://api.keebai.com/v1/ecommerce/automatic-discounts/6b2210a0d4a1b30012010011",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    timeout=10,
+)
+resp.raise_for_status()
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+`{ deleted: true }` when the discount was removed, or the archived discount (`status: "archived"`) when the service chose to keep it.
+
+### 401 Unauthorized
+
+Missing, invalid, revoked, or expired token.
+
+### 403 Forbidden
+
+The token does not have `ecommerce:discounts:manage`.
+
+### 404 Not Found
+
+`AUTO_DISCOUNT_NOT_FOUND` — the discount does not exist, or belongs to another company.
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.

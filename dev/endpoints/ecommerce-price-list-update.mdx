@@ -1,0 +1,114 @@
+---
+title: "PATCH /v1/ecommerce/price-lists/{id}"
+sidebarTitle: "PATCH ecommerce/price-lists/{id}"
+description: "Edit a price list — name, percentage, rounding, branches and the default branches."
+openapi: "PATCH /v1/ecommerce/price-lists/{id}"
+---
+
+Edits a price list. Every field is optional; what you send replaces the stored value.
+
+`branch_ids` and `default_branch_ids` work together. An empty `branch_ids` makes the list available at every branch again. `default_branch_ids` must be a subset of `branch_ids` when the list is restricted — a branch marked here that was the default of another list is moved to this one in the same write. A branch missing from a new `branch_ids` is removed from `default_branch_ids` automatically.
+
+## Endpoint
+
+```
+PATCH https://api.keebai.com/v1/ecommerce/price-lists/{id}
+```
+
+## Required scope
+
+`ecommerce:products:write`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+| `Content-Type` | Yes | `application/json` |
+
+## Body
+
+| Field | Type | Description |
+|---|---|---|
+| `name` | `string` | 1–80 characters. |
+| `adjustment_percent` | `number` | `-90`–`500`. Negative is a discount. |
+| `rounding` | `string` | `none`, `10`, `100`, `end_90`, `end_990`. |
+| `default_for` | `string[]` | Subset of `sale`, `internal_sale`. |
+| `branch_ids` | `string[]` | Branches the list is sold at. Empty = every branch. |
+| `default_branch_ids` | `string[]` | Branches the POS opens this list by default at. Subset of `branch_ids` when restricted. |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl -X PATCH "https://api.keebai.com/v1/ecommerce/price-lists/6b0f5100d4a1b30012001501" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "branch_ids": ["6b0f11c2d4a1b30012000001"],
+    "default_branch_ids": ["6b0f11c2d4a1b30012000001"]
+  }'
+```
+
+```js JavaScript
+const response = await fetch(
+  "https://api.keebai.com/v1/ecommerce/price-lists/6b0f5100d4a1b30012001501",
+  {
+    method: "PATCH",
+    headers: {
+      Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ branch_ids: ["6b0f11c2d4a1b30012000001"] }),
+  },
+);
+const list = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.patch(
+    "https://api.keebai.com/v1/ecommerce/price-lists/6b0f5100d4a1b30012001501",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    json={"branch_ids": ["6b0f11c2d4a1b30012000001"]},
+    timeout=10,
+)
+resp.raise_for_status()
+list_ = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+The updated list, same shape as [a list entry](/dev/endpoints/ecommerce-price-lists#response).
+
+### 400 Bad Request
+
+Body fails validation.
+
+### 401 Unauthorized
+
+Missing, invalid, revoked, or expired token.
+
+### 403 Forbidden
+
+The token does not have `ecommerce:products:write`.
+
+### 404 Not Found
+
+The price list does not exist, or belongs to another company.
+
+### 422 Unprocessable Entity
+
+| `code` | Meaning |
+|---|---|
+| `PRICE_LIST_NOT_IN_BRANCH` | A cart is currently using this list at a branch that `branch_ids` does not include. Resolve the cart first. |
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.

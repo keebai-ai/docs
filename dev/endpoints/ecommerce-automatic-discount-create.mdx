@@ -1,0 +1,157 @@
+---
+title: "POST /v1/ecommerce/automatic-discounts"
+sidebarTitle: "POST ecommerce/automatic-discounts"
+description: "Create an automatic quantity discount: 'from N units, X% off' with up to ten tiers."
+openapi: "POST /v1/ecommerce/automatic-discounts"
+---
+
+Creates an automatic quantity discount. Up to ten tiers; one automatic discount wins per cart line (highest percentage, most recent breaks the tie).
+
+## Endpoint
+
+```
+POST https://api.keebai.com/v1/ecommerce/automatic-discounts
+```
+
+## Required scope
+
+`ecommerce:discounts:manage`
+
+Minting `ecommerce:discounts:manage` takes `ecommerce.discounts.manage` in your Keebai role, unless you are the company owner or a superuser.
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+| `Content-Type` | Yes | `application/json` |
+
+## Body
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `name` | `string` | Yes | Human-readable name, up to 80 characters. |
+| `status` | `string` | No | `active` (default) or `paused`. `archived` is terminal — set by the service when a sale already used the discount — and not accepted on write. |
+| `tiers` | `object[]` | Yes | 1 to 10 tiers. |
+| `tiers[].min_quantity` | `integer` | Yes | From this many units in the cart, `≥ 1`. |
+| `tiers[].percentage` | `number` | Yes | `0.01`–`100`. |
+| `count_by` | `string` | No | How `min_quantity` is counted: `product` (default; variants of the same product add up), `variant` (units of one variant) or `group` (sum of every product the discount reaches in the cart). |
+| `targets` | `object` | Yes | Products the discount reaches. |
+| `targets.all_products` | `boolean` | Yes | `true` ignores the three id lists. |
+| `targets.product_ids` | `string[]` | Yes | Product ObjectIds. |
+| `targets.variant_ids` | `string[]` | Yes | Variant ObjectIds. |
+| `targets.category_ids` | `string[]` | Yes | Category ObjectIds. |
+| `excluded_price_list_ids` | `string[]` | No | Price-list ObjectIds the discount never applies on. |
+| `branch_ids` | `string[]` | No | Only at these branches. Empty = every branch. |
+| `channels` | `string[]` | No | Subset of `pos`, `online`. Defaults to both. External channels (Shopify, Woo…) are never in the list. |
+| `starts_at` | `string` | No | ISO 8601 date-time. `null` or omitted = right now. |
+| `ends_at` | `string` | No | ISO 8601 date-time. `null` or omitted = no end. |
+| `combinable_with_codes` | `boolean` | No | Defaults to `true`. `false` blocks a cart from carrying this automatic discount together with a [discount code](/dev/ecommerce/overview). |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl -X POST "https://api.keebai.com/v1/ecommerce/automatic-discounts" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Shampoos 3+2",
+    "status": "active",
+    "tiers": [
+      { "min_quantity": 3, "percentage": 10 },
+      { "min_quantity": 5, "percentage": 15 }
+    ],
+    "count_by": "group",
+    "targets": {
+      "all_products": false,
+      "product_ids": ["6b0f3301d4a1b30012001001"],
+      "variant_ids": [],
+      "category_ids": ["6b0f4000d4a1b30012002001"]
+    },
+    "channels": ["pos", "online"]
+  }'
+```
+
+```js JavaScript
+const response = await fetch("https://api.keebai.com/v1/ecommerce/automatic-discounts", {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    name: "Shampoos 3+2",
+    tiers: [
+      { min_quantity: 3, percentage: 10 },
+      { min_quantity: 5, percentage: 15 },
+    ],
+    count_by: "group",
+    targets: {
+      all_products: false,
+      product_ids: ["6b0f3301d4a1b30012001001"],
+      variant_ids: [],
+      category_ids: ["6b0f4000d4a1b30012002001"],
+    },
+  }),
+});
+const discount = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.post(
+    "https://api.keebai.com/v1/ecommerce/automatic-discounts",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    json={
+        "name": "Shampoos 3+2",
+        "tiers": [
+            {"min_quantity": 3, "percentage": 10},
+            {"min_quantity": 5, "percentage": 15},
+        ],
+        "count_by": "group",
+        "targets": {
+            "all_products": False,
+            "product_ids": ["6b0f3301d4a1b30012001001"],
+            "variant_ids": [],
+            "category_ids": ["6b0f4000d4a1b30012002001"],
+        },
+    },
+    timeout=10,
+)
+resp.raise_for_status()
+discount = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 201 Created
+
+The discount, with the same shape as [the list entry](/dev/endpoints/ecommerce-automatic-discounts-list#response).
+
+### 400 Bad Request
+
+Body fails validation (`AUTO_DISCOUNT_VALIDATION`), or `tiers` carries 11+ entries, or `min_quantity` is not strictly increasing between tiers.
+
+### 401 Unauthorized
+
+Missing, invalid, revoked, or expired token.
+
+### 403 Forbidden
+
+The token does not have `ecommerce:discounts:manage`.
+
+### 422 Unprocessable Entity
+
+| `code` | Meaning |
+|---|---|
+| `AUTO_DISCOUNT_TARGETS_EMPTY` | Neither `all_products` nor any id list has a value. |
+| `AUTO_DISCOUNT_END_BEFORE_START` | `ends_at` is before `starts_at`. |
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.

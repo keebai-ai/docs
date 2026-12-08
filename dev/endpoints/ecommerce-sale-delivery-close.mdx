@@ -5,7 +5,7 @@ description: "Close what a sale has pending to dispatch without issuing a guide 
 openapi: "POST /v1/ecommerce/sales/{id}/delivery/close"
 ---
 
-Marks a sale waiting for dispatch as delivered **without a dispatch guide**. It only works when the sale's own document covers the trip: a boleta (39 or 41) for a delivery to a final consumer, or a factura (33 or 34) when the customer picks the goods up (`picked_up: true`). A sale with no document, or with a factura delivered by you, needs a guide (`DOCUMENT_REQUIRED`). The [list of sales to dispatch](/dev/endpoints/ecommerce-dispatch-guides-pending-sales) tells you which case applies in `close_without_guide`. The sale leaves the "to dispatch" list and keeps `delivery_closed` with who closed it, when, and why.
+Marks a sale waiting for dispatch as delivered **without a dispatch guide**. It only works when the sale's own document covers the trip: a `boleta` or `boleta_exenta` for a delivery to a final consumer, or a `factura` / `factura_exenta` when the customer picks the goods up (`picked_up: true`). A sale with no document, or with a factura delivered by you, needs a guide (`DOCUMENT_REQUIRED`). The [list of sales to dispatch](/dev/endpoints/ecommerce-dispatch-guides-pending-sales) tells you which case applies in `close_without_guide`. The sale leaves the "to dispatch" list and keeps `delivery_closed` with who closed it, when, and why.
 
 If the goods left from a branch other than the sale's, send it in `branch_id`: the stock moves between the two branches, as with a guide that leaves from another branch.
 

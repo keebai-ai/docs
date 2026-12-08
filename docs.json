@@ -59,6 +59,16 @@
   },
   "redirects": [
     {
+      "source": "/dev/endpoints/ecommerce-dispatch-guide-confirm-delivery",
+      "destination": "/dev/ecommerce/dispatch-guides",
+      "permanent": true
+    },
+    {
+      "source": "/dev/endpoints/ecommerce-dispatch-guides-confirm-delivery",
+      "destination": "/dev/ecommerce/dispatch-guides",
+      "permanent": true
+    },
+    {
       "source": "/dev/assistants/overview",
       "destination": "/dev/agents/overview",
       "permanent": true
@@ -573,6 +583,20 @@
             ]
           },
           {
+            "group": "Price lists",
+            "pages": [
+              "dev/endpoints/ecommerce-price-lists",
+              "dev/endpoints/ecommerce-price-list-update"
+            ]
+          },
+          {
+            "group": "Point of Sale",
+            "pages": [
+              "dev/endpoints/ecommerce-pos-settings",
+              "dev/endpoints/ecommerce-pos-settings-update"
+            ]
+          },
+          {
             "group": "Carts",
             "pages": [
               "dev/endpoints/ecommerce-carts-list",
@@ -584,8 +608,40 @@
             "pages": [
               "dev/endpoints/ecommerce-sales-list",
               "dev/endpoints/ecommerce-sales-summary",
+              "dev/endpoints/ecommerce-sales-summary-totals",
               "dev/endpoints/ecommerce-sale-get",
               "dev/endpoints/ecommerce-sales-create"
+            ]
+          },
+          {
+            "group": "Quotes",
+            "pages": [
+              "dev/endpoints/ecommerce-quotes-list",
+              "dev/endpoints/ecommerce-quote-get",
+              "dev/endpoints/ecommerce-quote-pdf",
+              "dev/endpoints/ecommerce-quote-create",
+              "dev/endpoints/ecommerce-quote-update",
+              "dev/endpoints/ecommerce-quote-cancel",
+              "dev/endpoints/ecommerce-quote-send",
+              "dev/endpoints/ecommerce-quote-convert"
+            ]
+          },
+          {
+            "group": "Discounts",
+            "pages": [
+              "dev/endpoints/ecommerce-discounts-list"
+            ]
+          },
+          {
+            "group": "Automatic discounts",
+            "pages": [
+              "dev/endpoints/ecommerce-automatic-discounts-list",
+              "dev/endpoints/ecommerce-automatic-discounts-by-product",
+              "dev/endpoints/ecommerce-automatic-discount-get",
+              "dev/endpoints/ecommerce-automatic-discount-create",
+              "dev/endpoints/ecommerce-automatic-discount-update",
+              "dev/endpoints/ecommerce-automatic-discount-delete",
+              "dev/endpoints/ecommerce-automatic-discounts-import-skus"
             ]
           },
           {
@@ -606,9 +662,8 @@
               "dev/endpoints/ecommerce-dispatch-guide-link-invoice",
               "dev/endpoints/ecommerce-dispatch-guides-preparation",
               "dev/endpoints/ecommerce-dispatch-guides-print",
-              "dev/endpoints/ecommerce-dispatch-guide-confirm-delivery",
-              "dev/endpoints/ecommerce-dispatch-guides-confirm-delivery",
               "dev/endpoints/ecommerce-dispatch-guides-book",
+              "dev/endpoints/ecommerce-dispatch-transport-suggestions",
               "dev/endpoints/ecommerce-sale-delivery",
               "dev/endpoints/ecommerce-sale-delivery-close",
               "dev/endpoints/ecommerce-guides-invoice",
@@ -621,6 +676,9 @@
               "dev/ecommerce/goods-receipts",
               "dev/endpoints/ecommerce-goods-receipt-draft",
               "dev/endpoints/ecommerce-goods-receipt-create",
+              "dev/endpoints/ecommerce-goods-receipt-update",
+              "dev/endpoints/ecommerce-goods-receipt-void",
+              "dev/endpoints/ecommerce-goods-receipts-import",
               "dev/endpoints/ecommerce-goods-receipts-list",
               "dev/endpoints/ecommerce-goods-receipt-get"
             ]
@@ -631,6 +689,7 @@
               "dev/ecommerce/stock-transfers",
               "dev/endpoints/ecommerce-stock-transfers-list",
               "dev/endpoints/ecommerce-stock-transfer-get",
+              "dev/endpoints/ecommerce-stock-transfer-preview",
               "dev/endpoints/ecommerce-stock-transfers-create",
               "dev/endpoints/ecommerce-stock-transfer-receive",
               "dev/endpoints/ecommerce-stock-transfer-adjust-difference",

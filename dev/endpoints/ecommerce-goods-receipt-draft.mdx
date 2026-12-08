@@ -31,7 +31,7 @@ Minting `ecommerce:purchases:receive` takes `ecommerce.stock.purchase_receive` i
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `received_document_id` | `string` | Yes | `ObjectId` of the guía (52) or factura (33/34) in the received documents inbox. |
+| `received_document_id` | `string` | Yes | `ObjectId` of a `guia_despacho`, `factura` or `factura_exenta` in the received documents inbox. |
 
 ## Example request
 
@@ -44,9 +44,7 @@ curl "https://api.keebai.com/v1/ecommerce/goods-receipts/draft?received_document
 
 ```js JavaScript
 const response = await fetch("https://api.keebai.com/v1/ecommerce/goods-receipts/draft?received_document_id=6b1c0001f1e0a90012ac0001", {
-  headers: {
-    Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}`,
-  },
+  headers: { Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}` },
 });
 const result = await response.json();
 ```
@@ -57,9 +55,7 @@ import os, requests
 resp = requests.get(
     "https://api.keebai.com/v1/ecommerce/goods-receipts/draft",
     headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
-    params={
-        "received_document_id": "6b1c0001f1e0a90012ac0001"
-    },
+    params={"received_document_id": "6b1c0001f1e0a90012ac0001"},
     timeout=60,
 )
 resp.raise_for_status()
@@ -72,13 +68,13 @@ result = resp.json()
 
 ### 200 OK
 
-`already_received` is `null`, or `{ receipt_id, received_document: { id, type, folio } }` when this document — or the guía or factura that covers the same goods — was already received. `unit_cost` is the net unit cost on the document.
+`already_received` is `null`, or `{ receipt_id, received_document: { id, document_type, folio } }` when this document — or the guía or factura that covers the same goods — was already received. `unit_cost` is the net unit cost on the document.
 
 ```json
 {
   "received_document": {
     "id": "6b1c0001f1e0a90012ac0001",
-    "type": 52,
+    "document_type": "guia_despacho",
     "folio": 8812,
     "supplier_rut": "96500000-1",
     "supplier_name": "Cosméticos del Sur S.A.",
@@ -89,12 +85,7 @@ result = resp.json()
   "lines": [
     {
       "line": 1,
-      "codes": [
-        {
-          "type": "INT1",
-          "value": "CS-100"
-        }
-      ],
+      "codes": [{ "type": "INT1", "value": "CS-100" }],
       "supplier_code": "CS-100",
       "name": "Shampoo keratina 1 L",
       "description": null,
@@ -108,22 +99,6 @@ result = resp.json()
         "name": "Shampoo keratina profesional 1 L",
         "by": "map"
       }
-    },
-    {
-      "line": 2,
-      "codes": [
-        {
-          "type": "INT1",
-          "value": "CS-210"
-        }
-      ],
-      "supplier_code": "CS-210",
-      "name": "Acondicionador 1 L",
-      "description": null,
-      "doc_qty": 12,
-      "unit": "UN",
-      "unit_cost": 3900,
-      "match": null
     }
   ],
   "already_received": null,
@@ -159,7 +134,7 @@ The document is not in your received documents inbox.
 
 ### 422 Unprocessable Entity
 
-`RECEIVED_TYPE_NOT_RECEIVABLE` — the document is not a guía (52) or factura (33/34); `type` says which it is.
+`RECEIVED_TYPE_NOT_RECEIVABLE` — the document is not `factura`, `factura_exenta` or `guia_despacho`; `document_type` says which it is.
 
 ### 502 Bad Gateway
 

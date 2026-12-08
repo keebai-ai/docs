@@ -1,7 +1,7 @@
 ---
 title: "PUT /v1/ecommerce/invoicing/settings"
 sidebarTitle: "PUT ecommerce/invoicing/settings"
-description: "Turn automatic issuing on or off and configure dispatch guides: on/off switch, default dispatch type and valuation, vehicles, drivers and carriers."
+description: "Turn automatic issuing on or off and configure dispatch guides: on/off switch, default document and valuation."
 openapi: "PUT /v1/ecommerce/invoicing/settings"
 ---
 
@@ -34,15 +34,11 @@ PUT https://api.keebai.com/v1/ecommerce/invoicing/settings
 |---|---|---|---|
 | `auto_issue.enabled` | `boolean` | No | Every paid sale issues its document by itself. |
 | `auto_issue.channels` | `string[]` | No | Up to 4 of `pos`, `online`, `external`, `agent`. Internal sales are never issued automatically. |
-| `auto_issue.default_type` | `integer` | No | `39` boleta or `41` exempt boleta. A factura comes from `invoice_when_receiver`. |
-| `auto_issue.invoice_when_receiver` | `boolean` | No | Factura when the customer has a saved receiver. |
-| `auto_issue.skip_dispatch_sales` | `boolean` | No | Sales to dispatch to a customer with RUT are invoiced with their guides. |
+| `auto_issue.default_document_type` | `string` | No | `boleta` or `boleta_exenta`. The factura comes from `invoice_when_receiver`. |
+| `auto_issue.invoice_when_receiver` | `boolean` | No | Issue a `factura` instead of a boleta when the customer has a saved receiver. |
+| `auto_issue.skip_dispatch_sales` | `boolean` | No | Do not auto-issue for sales to a customer with RUT marked "to dispatch": they are invoiced with their guides. |
 | `guides.enabled` | `boolean` | No | Turns dispatch guides on or off for the company. Off by default. |
-| `guides.default_dispatch_type` | `integer` | No | `1`, `2` or `3`. |
 | `guides.valued_by_default` | `boolean` | No | Loose guides go out with prices when the call does not send `valued`. |
-| `guides.vehicles` | `object[]` | No | Up to 50: `plate`, `trailer_plate` (up to 8 each), `label` (up to 60). Replaces the list. |
-| `guides.drivers` | `object[]` | No | Up to 100: `rut`, `name` (up to 30). Replaces the list. |
-| `guides.carriers` | `object[]` | No | Up to 50: `rut`, `legal_name` (up to 100). Replaces the list. |
 
 ## Example request
 
@@ -55,12 +51,8 @@ curl -X PUT "https://api.keebai.com/v1/ecommerce/invoicing/settings" \
   -d '{
     "auto_issue": {
       "enabled": true,
-      "channels": [
-        "pos",
-        "online",
-        "agent"
-      ],
-      "default_type": 39,
+      "channels": ["pos", "online", "agent"],
+      "default_document_type": "boleta",
       "invoice_when_receiver": true
     },
     "guides": {
@@ -78,20 +70,16 @@ const response = await fetch("https://api.keebai.com/v1/ecommerce/invoicing/sett
     "Content-Type": "application/json",
   },
   body: JSON.stringify({
-    "auto_issue": {
-      "enabled": true,
-      "channels": [
-        "pos",
-        "online",
-        "agent"
-      ],
-      "default_type": 39,
-      "invoice_when_receiver": true
+    auto_issue: {
+      enabled: true,
+      channels: ["pos", "online", "agent"],
+      default_document_type: "boleta",
+      invoice_when_receiver: true,
     },
-    "guides": {
-      "enabled": true,
-      "valued_by_default": true
-    }
+    guides: {
+      enabled: true,
+      valued_by_default: true,
+    },
   }),
 });
 const settings = await response.json();
@@ -106,18 +94,14 @@ resp = requests.put(
     json={
         "auto_issue": {
             "enabled": True,
-            "channels": [
-                "pos",
-                "online",
-                "agent"
-            ],
-            "default_type": 39,
-            "invoice_when_receiver": True
+            "channels": ["pos", "online", "agent"],
+            "default_document_type": "boleta",
+            "invoice_when_receiver": True,
         },
         "guides": {
             "enabled": True,
-            "valued_by_default": True
-        }
+            "valued_by_default": True,
+        },
     },
     timeout=30,
 )
@@ -137,45 +121,21 @@ The saved settings, in the same shape as [`GET /v1/ecommerce/invoicing/settings`
 {
   "auto_issue": {
     "enabled": true,
-    "channels": [
-      "pos",
-      "online",
-      "agent"
-    ],
-    "default_type": 39,
+    "channels": ["pos", "online", "agent"],
+    "default_document_type": "boleta",
     "invoice_when_receiver": true,
     "skip_dispatch_sales": true
   },
   "guides": {
     "enabled": true,
-    "default_dispatch_type": 2,
-    "valued_by_default": true,
-    "vehicles": [
-      {
-        "plate": "KXLP21",
-        "trailer_plate": null,
-        "label": "Camión 3/4 blanco"
-      }
-    ],
-    "drivers": [
-      {
-        "rut": "15678901-2",
-        "name": "Jorge Contreras"
-      }
-    ],
-    "carriers": [
-      {
-        "rut": "77111222-3",
-        "legal_name": "Transportes Ruta Norte Ltda."
-      }
-    ]
+    "valued_by_default": true
   }
 }
 ```
 
 ### 400 Bad Request
 
-The body does not match the schema, for example `day_of_month` above `10` or 51 vehicles.
+The body does not match the schema, or `DEFAULT_DOCUMENT_INVALID` (`default_document_type` is not `boleta` or `boleta_exenta`).
 
 ### 401 Unauthorized
 

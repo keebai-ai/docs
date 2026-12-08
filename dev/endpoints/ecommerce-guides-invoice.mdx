@@ -1,18 +1,18 @@
 ---
 title: "POST /v1/ecommerce/dispatch-guides/invoice"
 sidebarTitle: "POST ecommerce/dispatch-guides/invoice"
-description: "Issue one invoice (factura) for several dispatch guides of the same receiver, with a warning when it goes out past the 10th of the following month."
+description: "Issue one factura for several dispatch guides of the same receiver, with a warning when it goes out past the 10th of the following month."
 openapi: "POST /v1/ecommerce/dispatch-guides/invoice"
 ---
 
-Issues one factura (type 33) covering several [dispatch guides](/dev/ecommerce/dispatch-guides#invoicing-guides). Every guide must belong to the same receiver RUT and be `issued` and `pending`.
+Issues one `factura` covering several [dispatch guides](/dev/ecommerce/dispatch-guides#invoicing-guides). Every guide must belong to the same receiver RUT and be `issued` and `pending`.
 
 Choose the guides in one of two ways, never both: list them in `guide_ids`, or send `receiver_rut` + `month` to invoice every guide of that receiver issued in that month and still pending.
 
-- `detail` (up to 40 guides): the invoice carries the guides' lines, added up by SKU and price, and one reference per guide.
-- `global`: one line with the folio range ("Factura de guías de noviembre N° 1042 a 1129") and a global reference. Over 40 guides the invoice is always global.
+- `detail` (up to 40 guides): the factura carries the guides' lines, added up by SKU and price, and one reference per guide (`document_type: "guia_despacho"`).
+- `global`: one line with the folio range ("Factura de guías de noviembre N° 1042 a 1129") and a global reference. Over 40 guides the factura is always global.
 
-To invoice only part of a guide — a consignment sold in parts — send `lines` with the units of each line to invoice now; without it, every guide's whole balance is invoiced.
+To invoice only part of a guide — a consignment sold in parts — send `lines` with the units of each line to invoice now; without it, every guide's whole balance is invoiced. Up to 3 manual `references[]` go on the factura alongside the guide references: each is `{ document_type, folio, date, reason? }` with a [document type key](/dev/endpoints/ecommerce-invoicing-types#document-type-keys) or [reference key](/dev/endpoints/ecommerce-invoicing-types#reference-keys) such as `orden_compra`.
 
 The 10th-day deadline (Art. 55 DL 825) warns but never blocks: past it, the invoice is still issued and the answer carries a `GUIDES_INVOICE_LATE` warning.
 
@@ -53,7 +53,9 @@ POST https://api.keebai.com/v1/ecommerce/dispatch-guides/invoice
 | `lines[].guide_id` | `string` | Yes | A guide in `guide_ids`. |
 | `lines[].line_key` | `string` | Yes | Line of that guide. |
 | `lines[].quantity` | `integer` | Yes | Units, `1` up to the line's `balance[].pending`. |
-| `issue_today` | `boolean` | No | Dates the invoice today instead of in the guides' period. The way out when only folios loaded after that period are left (`CAF_AFTER_PERIOD`). |
+| `references` | `object[]` | No | Up to 3 manual references the factura carries, alongside the guides' automatic ones (`detail` mode's XSD 40-reference ceiling drops to `40 − N`). Each is `{ document_type, folio, date, reason? }`. |
+| `issue_today` | `boolean` | No | Dates the factura today instead of in the guides' period. The way out when only folios loaded after that period are left (`CAF_AFTER_PERIOD`). |
+| `guide_discounts` | `object[]` | No | Per-guide discount (FacturarGuia %) applied to every line of that guide at invoice time. Up to 500 rows. Each is `{ guide_id, discount_percentage }` — the `guide_id` must belong to the guides being invoiced and cannot repeat (422 `GUIDE_DISCOUNT_INVALID` otherwise); `discount_percentage` is 0–100 with up to two decimals. |
 
 ## Example request
 
@@ -126,7 +128,7 @@ Guides from different months go out in different invoices, one per month: `invoi
 {
   "status": "issuing",
   "batch_id": "6b1b0e00f1e0a90012ab6001",
-  "type": 33,
+  "document_type": "factura",
   "mode": "detail",
   "guides": 3,
   "total": 803114,
@@ -142,7 +144,7 @@ Guides from different months go out in different invoices, one per month: `invoi
   "invoices": [
     {
       "batch_id": "6b1b0e00f1e0a90012ab6001",
-      "type": 33,
+      "document_type": "factura",
       "mode": "detail",
       "guides": 3,
       "total": 803114,
@@ -194,6 +196,8 @@ Missing, invalid, revoked, or expired token.
 | `RECEIVER_INCOMPLETE` | The receiver lacks legal name, activity, address, or commune. |
 | `GUIDE_NOT_VALUED` | A guide was issued without prices and cannot be invoiced. |
 | `GUIDE_LINE_NOT_IN_INVOICE` | A row of `lines` belongs to a guide that is not in `guide_ids`. |
+| `GUIDE_DISCOUNT_INVALID` | A row of `guide_discounts` names a `guide_id` that is not being invoiced, or two rows name the same guide. |
+| `GUIDES_INVOICE_ZERO_TOTAL` | The discounts leave the invoice with a total of 0 (for example, 100 % on every guide). |
 | `QUANTITY_EXCEEDS_BALANCE` | A row of `lines` invoices more than the line's balance. |
 | `NOTHING_TO_INVOICE` | The guides have nothing left to invoice. |
 | `GUIDES_ALREADY_DOCUMENTED` | Every guide's sale already has its boleta or factura, or was cancelled: there is nothing to invoice. |

@@ -1,7 +1,7 @@
 ---
 title: "GET /v1/ecommerce/dispatch-guides"
 sidebarTitle: "GET ecommerce/dispatch-guides"
-description: "List dispatch guides (DTE 52) by status, billing status, transfer type, receiver, sale, or date — including the ones still to invoice and their deadline."
+description: "List dispatch guides by status, billing status, transfer type, receiver, sale or date — including the ones still to invoice and their deadline."
 openapi: "GET /v1/ecommerce/dispatch-guides"
 ---
 
@@ -37,7 +37,6 @@ GET https://api.keebai.com/v1/ecommerce/dispatch-guides
 | `search` | `string` | No | Folio, sale number, receiver legal name or RUT (case-insensitive), up to 100 characters. |
 | `from` | `string` | No | Issued on or after, `YYYY-MM-DD`. |
 | `to` | `string` | No | Issued on or before, `YYYY-MM-DD`. |
-| `delivery` | `string` | No | Delivery of sale and loose guides: `in_transit` (issued, no [delivery confirmation](/dev/endpoints/ecommerce-dispatch-guide-confirm-delivery)) or `delivered` (confirmed). |
 | `cursor` | `string` | No | `next_cursor` of the previous page. |
 | `limit` | `integer` | No | Page size, `1`–`200`. Defaults to 50. |
 

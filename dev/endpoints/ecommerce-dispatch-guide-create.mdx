@@ -1,14 +1,14 @@
 ---
 title: "POST /v1/ecommerce/dispatch-guides"
 sidebarTitle: "POST ecommerce/dispatch-guides"
-description: "Issue a dispatch guide (DTE 52) for a sale you deliver, or a loose guide for consignment, free delivery, or other transfers."
+description: "Issue a dispatch guide (guía de despacho) for a sale you deliver, or a loose guide for consignment, free delivery, or other transfers."
 openapi: "POST /v1/ecommerce/dispatch-guides"
 ---
 
 Issues a [dispatch guide](/dev/ecommerce/dispatch-guides) to the SII.
 
 - **From a sale** (`source.kind: "sale"`, `transfer_code: 1`): dispatches lines of a sale, all or part of what is still pending. Stock does not move — the sale already deducted it.
-- **Loose** (`source.kind: "manual"`): consignment (`3`), free delivery or samples (`4`), or another transfer that is not a sale (`6`). It deducts the products from `branch_id`.
+- **Loose** (`source.kind: "manual"`): sales to be made (`2`), consignment (`3`), free delivery or samples (`4`), or another transfer that is not a sale (`6`). It deducts the products from `branch_id`.
 
 For a transfer between your own branches, use [`POST /v1/ecommerce/stock-transfers`](/dev/endpoints/ecommerce-stock-transfers-create) instead.
 
@@ -44,12 +44,12 @@ The ecommerce service also checks the permission of the guide's transfer type (`
 |---|---|---|---|
 | `source.kind` | `string` | Yes | `sale` or `manual`. |
 | `source.id` | `string` | With `sale` | `ObjectId` of the sale. |
-| `transfer_code` | `integer` | Yes | `1` sale, `3` consignment, `4` free delivery, `6` other transfers. |
-| `dispatch_type` | `integer` | No | `1` the receiver picks up, `2` delivered to the receiver, `3` delivered elsewhere. Defaults to the company setting. |
+| `transfer_code` | `integer` | Yes | `1` sale, `2` sales to be made, `3` consignment, `4` free delivery, `6` other transfers. |
+| `pickup` | `boolean` | No | `true` is "the customer picks up": fixes dispatch type `1` and the guide travels without transport data (Res. 144 §15°, the sale document covers the pickup). Defaults to `false`. |
 | `branch_id` | `string` | With `manual` | Branch the goods leave from, up to 64 characters. For a sale, defaults to the sale's branch and may be another one with stock. |
-| `receiver` | `object` | With `manual` | `rut` and `legal_name` (up to 100) are required; `activity` (up to 40), `address` (up to 70), `commune` and `city` (up to 20), `email` (a valid address, up to 80) are optional. For a sale, defaults to the sale's customer. |
-| `destination` | `object` | No | `address`, `commune`, `city`. Defaults to the receiver's address. |
-| `transport` | `object` | No | `plate` and `trailer_plate` (letters and digits, up to 8 once spaces, dots and dashes are removed), `carrier_rut`, `driver_rut`, `driver_name` (up to 30), `departure_date` and `arrival_date` (`YYYY-MM-DD`), `departure_time` (`HH:mm`, `00:00`–`23:59`), `deferred`. Defaults come from the [company settings](/dev/endpoints/ecommerce-invoicing-settings). |
+| `receiver` | `object` | With `manual` | `rut` and `legal_name` (up to 100) are required; `activity` (up to 40), `address` (up to 70), `commune` and `city` (up to 20), `region` (up to 30, PDF only — the SII XSD does not have it), `email` (a valid address, up to 80) are optional. For a sale, defaults to the sale's customer. |
+| `destination` | `object` | No | `address`, `commune`, `city`, `region`. Defaults to the receiver's address. |
+| `transport` | `object` | No | `plate` and `trailer_plate` (letters and digits, up to 8 once spaces, dots and dashes are removed; or the literals `Diferido` / `Sin dato`), `carrier_rut`, `driver_rut`, `driver_name` (up to 30, free text — `Diferido` / `Sin dato` allowed), `departure_date` (`YYYY-MM-DD`). |
 | `items` | `object[]` | Yes | 1 to 60 lines. |
 | `items[].line_key` | `string` | With `sale` | Line of the sale to dispatch, up to 100 characters. |
 | `items[].product_id` | `string` | With `manual` | Product. `variant_id` for a variant. |
@@ -57,11 +57,13 @@ The ecommerce service also checks the permission of the guide's transfer type (`
 | `items[].quantity` | `integer` | Yes | Whole units, `1`–`1,000,000`. For a sale, at most what is still pending on that line. |
 | `items[].unit` | `string` | No | Unit of measure, e.g. `UN`. |
 | `items[].unit_price` | `integer` | No | Net unit price in pesos (whole number, `0` or more) of a valued loose guide. A sale's guide takes the sale's prices. |
-| `valued` | `boolean` | No | `false` issues the guide without prices. Defaults to `guides.valued_by_default` in the [settings](/dev/endpoints/ecommerce-invoicing-settings). A sale's guide (`1`) is always valued. |
-| `carrier` | `string` | No | Who transports: `own` vehicle or `external` carrier. |
+| `valued` | `boolean` | No | `false` issues the guide without prices ("Traslado sin valorizar"). Defaults to `guides.valued_by_default` in the [settings](/dev/endpoints/ecommerce-invoicing-settings). A sale's guide (`1`) is always valued. |
+| `references` | `object[]` | No | Manual references the guide carries (orden de compra, HES, …). Up to 3. |
+| `references[].document_type` | `string` | Yes | A [document type key](/dev/endpoints/ecommerce-invoicing-types#document-type-keys) (e.g. `guia_despacho`, `factura`) or a [reference key](/dev/endpoints/ecommerce-invoicing-types#reference-keys) (e.g. `orden_compra`, `hes`). |
+| `references[].folio` | `string` | Yes | Folio of the referenced document, up to 18 characters. |
+| `references[].date` | `string` | Yes | `YYYY-MM-DD`, not in the future. |
+| `references[].reason` | `string` | No | Reason, up to 90 characters. |
 | `note` | `string` | No | Free text printed on the guide, up to 500 characters. |
-
-`transport.deferred` lists the fields marked "Diferido" / "Sin dato". The SII accepts it only on `plate`, `trailer_plate` and `driver_name`.
 
 ## Example request
 
@@ -77,7 +79,6 @@ curl -X POST "https://api.keebai.com/v1/ecommerce/dispatch-guides" \
       "id": "6b1a3f88f1e0a90012aa0f10"
     },
     "transfer_code": 1,
-    "dispatch_type": 2,
     "destination": {
       "address": "Av. Providencia 2133, local 4",
       "commune": "Providencia",
@@ -88,19 +89,18 @@ curl -X POST "https://api.keebai.com/v1/ecommerce/dispatch-guides" \
       "carrier_rut": "77111222-3",
       "driver_rut": "15678901-2",
       "driver_name": "Jorge Contreras",
-      "departure_date": "2026-12-05",
-      "arrival_date": "2026-12-05",
-      "deferred": []
+      "departure_date": "2026-12-05"
     },
-    "items": [
+    "references": [
       {
-        "line_key": "a1",
-        "quantity": 12
-      },
-      {
-        "line_key": "a2",
-        "quantity": 24
+        "document_type": "orden_compra",
+        "folio": "OC-4471",
+        "date": "2026-12-02"
       }
+    ],
+    "items": [
+      { "line_key": "a1", "quantity": 12 },
+      { "line_key": "a2", "quantity": 24 }
     ],
     "valued": true
   }'
@@ -114,37 +114,28 @@ const response = await fetch("https://api.keebai.com/v1/ecommerce/dispatch-guide
     "Content-Type": "application/json",
   },
   body: JSON.stringify({
-    "source": {
-      "kind": "sale",
-      "id": "6b1a3f88f1e0a90012aa0f10"
+    source: { kind: "sale", id: "6b1a3f88f1e0a90012aa0f10" },
+    transfer_code: 1,
+    destination: {
+      address: "Av. Providencia 2133, local 4",
+      commune: "Providencia",
+      city: "Santiago",
     },
-    "transfer_code": 1,
-    "dispatch_type": 2,
-    "destination": {
-      "address": "Av. Providencia 2133, local 4",
-      "commune": "Providencia",
-      "city": "Santiago"
+    transport: {
+      plate: "KXLP21",
+      carrier_rut: "77111222-3",
+      driver_rut: "15678901-2",
+      driver_name: "Jorge Contreras",
+      departure_date: "2026-12-05",
     },
-    "transport": {
-      "plate": "KXLP21",
-      "carrier_rut": "77111222-3",
-      "driver_rut": "15678901-2",
-      "driver_name": "Jorge Contreras",
-      "departure_date": "2026-12-05",
-      "arrival_date": "2026-12-05",
-      "deferred": []
-    },
-    "items": [
-      {
-        "line_key": "a1",
-        "quantity": 12
-      },
-      {
-        "line_key": "a2",
-        "quantity": 24
-      }
+    references: [
+      { document_type: "orden_compra", folio: "OC-4471", date: "2026-12-02" },
     ],
-    "valued": true
+    items: [
+      { line_key: "a1", quantity: 12 },
+      { line_key: "a2", quantity: 24 },
+    ],
+    valued: true,
   }),
 });
 const guide = await response.json();
@@ -157,16 +148,12 @@ resp = requests.post(
     "https://api.keebai.com/v1/ecommerce/dispatch-guides",
     headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
     json={
-        "source": {
-            "kind": "sale",
-            "id": "6b1a3f88f1e0a90012aa0f10"
-        },
+        "source": {"kind": "sale", "id": "6b1a3f88f1e0a90012aa0f10"},
         "transfer_code": 1,
-        "dispatch_type": 2,
         "destination": {
             "address": "Av. Providencia 2133, local 4",
             "commune": "Providencia",
-            "city": "Santiago"
+            "city": "Santiago",
         },
         "transport": {
             "plate": "KXLP21",
@@ -174,20 +161,15 @@ resp = requests.post(
             "driver_rut": "15678901-2",
             "driver_name": "Jorge Contreras",
             "departure_date": "2026-12-05",
-            "arrival_date": "2026-12-05",
-            "deferred": []
         },
-        "items": [
-            {
-                "line_key": "a1",
-                "quantity": 12
-            },
-            {
-                "line_key": "a2",
-                "quantity": 24
-            }
+        "references": [
+            {"document_type": "orden_compra", "folio": "OC-4471", "date": "2026-12-02"}
         ],
-        "valued": True
+        "items": [
+            {"line_key": "a1", "quantity": 12},
+            {"line_key": "a2", "quantity": 24},
+        ],
+        "valued": True,
     },
     timeout=30,
 )
@@ -210,6 +192,7 @@ The whole guide, read back after it was created, still being issued (`status: "i
   "billing_status": "pending",
   "transfer_code": 1,
   "dispatch_type": 2,
+  "pickup": false,
   "source": {
     "kind": "sale",
     "id": "6b1a3f88f1e0a90012aa0f10",
@@ -231,12 +214,11 @@ The whole guide, read back after it was created, still being issued (`status: "i
   },
   "transport": {
     "plate": "KXLP21",
+    "trailer_plate": null,
     "carrier_rut": "77111222-3",
     "driver_rut": "15678901-2",
     "driver_name": "Jorge Contreras",
-    "departure_date": "2026-12-05",
-    "arrival_date": "2026-12-05",
-    "deferred": []
+    "departure_date": "2026-12-05"
   },
   "valued": true,
   "items": [
@@ -268,24 +250,18 @@ The whole guide, read back after it was created, still being issued (`status: "i
   },
   "dte": null,
   "invoices": [],
-  "balance": [
+  "references": [
     {
-      "line_key": "a1",
-      "sent": 12,
-      "invoiced": 0,
-      "returned": 0,
-      "pending": 12
-    },
-    {
-      "line_key": "a2",
-      "sent": 24,
-      "invoiced": 0,
-      "returned": 0,
-      "pending": 24
+      "document_type": "orden_compra",
+      "folio": "OC-4471",
+      "date": "2026-12-02"
     }
   ],
+  "balance": [
+    { "line_key": "a1", "sent": 12, "invoiced": 0, "returned": 0, "pending": 12 },
+    { "line_key": "a2", "sent": 24, "invoiced": 0, "returned": 0, "pending": 24 }
+  ],
   "returns": [],
-  "carrier": "own",
   "replaces_guide_id": null,
   "voided": null,
   "moves_stock": false,
@@ -294,13 +270,15 @@ The whole guide, read back after it was created, still being issued (`status: "i
 }
 ```
 
+`dispatch_type` (SII `TipoDespacho`, response-only): `1` the receiver picks up, `2` delivered to the receiver, `3` delivered elsewhere. `pickup: true` on the body fixes it to `1`.
+
 ### 400 Bad Request
 
-The body does not match the schema (for example 61 lines, a `quantity` of `1.5`, or `departure_time: "25:00"`), or:
+The body does not match the schema (for example 61 lines, a `quantity` of `1.5`, or 4 references), or:
 
 | `code` | Meaning |
 |---|---|
-| `TRANSFER_CODE_INVALID` | A sale's guide is not `1`, or a loose guide is not `3`, `4` or `6`. |
+| `TRANSFER_CODE_INVALID` | A sale's guide is not `1`, or a loose guide is not `2`, `3`, `4` or `6`. |
 | `GUIDE_LINE_NAME_REQUIRED` | A loose line has neither `product_id` nor `name`. |
 | `SALE_ID_REQUIRED` | `source.kind: "sale"` without `source.id`. |
 | `STOCK_BRANCH_LINKED` | `branch_id` is [linked to another branch's stock](/dev/endpoints/ecommerce-stock-branch-links) and cannot be an origin. |
@@ -338,8 +316,7 @@ Missing, invalid, revoked, or expired token.
 | `RECEIVER_REQUIRED` | A loose guide, or a sale without a customer, needs `receiver`. |
 | `GUIDE_VALUE_REQUIRED` | A sale's guide (`1`) goes valued: `valued: false` is not accepted. |
 | `SALE_DELIVERY_CLOSED` | The sale's delivery was already closed without a guide. |
-| `TRANSPORT_REQUIRED` | The transport block is missing and is required (from 1 May 2027, except with `dispatch_type: 1`). |
-| `TRANSPORT_DEFERRED_NOT_ALLOWED` | `deferred` lists a field other than `plate`, `trailer_plate` or `driver_name`. |
+| `TRANSPORT_REQUIRED` | The transport block is missing and is required (from 1 May 2027, except with `pickup: true`). |
 | `TRANSPORT_RUT_INVALID` | `carrier_rut` or `driver_rut` is not a valid RUT. |
 | `TRANSPORT_DRIVER_INCOMPLETE` | `driver_rut` and `driver_name` go together. |
 | `ECOMMERCE_UPSTREAM_UNAUTHORIZED` | The ecommerce service or the DTE service rejected its own credentials. It is never a problem with your token; contact support. |
@@ -349,4 +326,3 @@ Problems issuing to the SII are not errors of this call: the guide reaches `stat
 ### 502 Bad Gateway
 
 `ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.
-

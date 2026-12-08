@@ -1,7 +1,7 @@
 ---
 title: "POST /v1/ecommerce/sales/:id/dte"
 sidebarTitle: "POST ecommerce/sales/{id}/dte"
-description: "Issue the electronic tax document (DTE) of an existing sale: a receipt (boleta) or an invoice (factura), paid or on credit."
+description: "Issue the electronic tax document (DTE) of an existing sale: a boleta or a factura, paid or on credit."
 openapi: "POST /v1/ecommerce/sales/{id}/dte"
 ---
 
@@ -38,9 +38,9 @@ POST https://api.keebai.com/v1/ecommerce/sales/{id}/dte
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `document` | `string` | Yes | `receipt` (boleta), `exempt_receipt` (boleta exenta), `invoice` (factura), or `exempt_invoice` (factura exenta). |
-| `receiver` | `object` | Conditional | `rut`, `legal_name`, `activity`, `address`, `commune`, `email?`. Required for `invoice` and `exempt_invoice`. For a RUT the company invoiced before, `rut` alone is enough: the rest is filled in from the stored data, and any field you send overrides it. |
-| `due_date` | `string` | No | `YYYY-MM-DD`. Due date of an invoice issued on credit, on a sale that is not fully paid. Defaults to today plus the company's credit days. Ignored when the sale is paid. |
+| `document_type` | `string` | Yes | `boleta`, `boleta_exenta`, `factura` or `factura_exenta`. |
+| `receiver` | `object` | Conditional | `rut`, `legal_name`, `activity`, `address`, `commune`, `email?`. Required for `factura` and `factura_exenta`. For a RUT the company invoiced before, `rut` alone is enough: the rest is filled in from the stored data, and any field you send overrides it. |
+| `due_date` | `string` | No | `YYYY-MM-DD`. Due date of a factura issued on credit, on a sale that is not fully paid. Defaults to today plus the company's credit days. Ignored when the sale is paid. |
 | `save_receiver` | `boolean` | No | Save the receiver for later documents. |
 
 ## Example request
@@ -52,7 +52,7 @@ curl -X POST https://api.keebai.com/v1/ecommerce/sales/65e4f5a6b7c8d9e0f1a2b3c4/
   -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
   -H "Content-Type: application/json" \
   -d '{
-    "document": "invoice",
+    "document_type": "factura",
     "receiver": {
       "rut": "76123456-7",
       "legal_name": "Comercial Ejemplo SpA",
@@ -74,7 +74,7 @@ const response = await fetch(
       Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ document: "receipt" }),
+    body: JSON.stringify({ document_type: "boleta" }),
   },
 );
 const { issued, failed } = await response.json();
@@ -86,7 +86,7 @@ import os, requests
 resp = requests.post(
     f"https://api.keebai.com/v1/ecommerce/sales/{sale_id}/dte",
     headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
-    json={"document": "receipt"},
+    json={"document_type": "boleta"},
     timeout=30,
 )
 resp.raise_for_status()
@@ -106,8 +106,7 @@ The call answers with what was issued and what failed. A DTE that cannot be issu
   "issued": [
     {
       "sale_id": "65e4f5a6b7c8d9e0f1a2b3c4",
-      "document": "invoice",
-      "type": 33,
+      "document_type": "factura",
       "folio": 8211,
       "document_id": "6653e4f5a6b7c8d9e0f1a2b4",
       "status": "uploaded"
@@ -131,7 +130,7 @@ The call answers with what was issued and what failed. A DTE that cannot be issu
 
 | Field | Type | Description |
 |---|---|---|
-| `issued[]` | `object[]` | Documents issued: `sale_id`, `document`, `type` (SII code), `folio`, `document_id`, `status`. |
+| `issued[]` | `object[]` | Documents issued: `sale_id`, `document_type`, `folio`, `document_id`, `status`. |
 | `failed[]` | `object[]` | Documents not issued: `sale_id`, `reason` (the error code), `message?`. |
 
 ### Failure reasons
@@ -139,13 +138,13 @@ The call answers with what was issued and what failed. A DTE that cannot be issu
 | `reason` | Meaning |
 |---|---|
 | `already_issued` | The sale already has its DTE. |
-| `unpaid` | A `receipt` or `exempt_receipt` on a sale that is not fully paid. Receipts always need full payment. |
-| `credit_not_enabled` | An `invoice` or `exempt_invoice` on a sale that is not fully paid, and the company has not enabled credit invoices. |
+| `unpaid` | A `boleta` or `boleta_exenta` on a sale that is not fully paid. Boletas always need full payment. |
+| `credit_not_enabled` | A `factura` or `factura_exenta` on a sale that is not fully paid, and the company has not enabled credit invoices. |
 | `due_date_invalid` | `due_date` is not a valid date or is earlier than the issue date. |
-| `receiver_required` | An `invoice` or `exempt_invoice` needs `receiver`. |
+| `receiver_required` | A `factura` or `factura_exenta` needs `receiver`. |
 | `not_completed` | The sale is not completed. |
 | `deleted` | The sale was deleted. |
-| `exempt_type_required` | The sale has no taxed lines, so it needs an exempt document (`exempt_receipt` or `exempt_invoice`). |
+| `exempt_type_required` | The sale has no taxed lines, so it needs an exempt document (`boleta_exenta` or `factura_exenta`). |
 | `taxed_lines` | The sale has taxed lines, so an exempt document does not apply. |
 | `no_lines` | The sale has no lines to invoice. |
 | `too_many_items` | The sale has more lines than the document allows. |
@@ -169,7 +168,7 @@ No sale with that id, or it belongs to a different company.
 
 ### 422 Unprocessable Entity
 
-`RECEIVER_DATA_REQUIRED` — the invoice receiver is incomplete and the RUT has no stored data to fill it. `missing` lists the fields. Nothing is issued.
+`RECEIVER_DATA_REQUIRED` — the factura receiver is incomplete and the RUT has no stored data to fill it. `missing` lists the fields. Nothing is issued.
 
 ### 502 Bad Gateway
 
@@ -179,6 +178,6 @@ No sale with that id, or it belongs to a different company.
 
 - **Branch on `failed`, not only on the status.** A request that did not issue anything can still succeed at the HTTP level.
 - **`already_issued` makes retries safe.** Calling again for a sale that already has its DTE does not issue a second one; it comes back in `failed` with that reason.
-- **Check the documents first.** [`GET /v1/ecommerce/invoicing/types`](/dev/endpoints/ecommerce-invoicing-types) tells you which `document` values the company can issue today and whether it allows credit invoices.
-- **Invoices can go on credit.** With credit invoices enabled in **Sales › Settings**, an invoice on a sale that is not fully paid is issued as a credit invoice with its due date. Record the payment later from the Keebai portal or with the MCP tool `keebai_ecommerce_sale_payment_add`.
+- **Check the documents first.** [`GET /v1/ecommerce/invoicing/types`](/dev/endpoints/ecommerce-invoicing-types) tells you which `document_type` values the company can issue today and whether it allows credit invoices.
+- **Facturas can go on credit.** With credit invoices enabled in **Sales › Settings**, a `factura` on a sale that is not fully paid is issued as a credit invoice with its due date. Record the payment later from the Keebai portal or with the MCP tool `keebai_ecommerce_sale_payment_add`.
 - **Read the issued documents** with [`GET /v1/ecommerce/sales/{id}/documents`](/dev/endpoints/ecommerce-sale-documents).

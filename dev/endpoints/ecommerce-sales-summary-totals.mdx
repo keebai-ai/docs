@@ -1,0 +1,159 @@
+---
+title: "GET /v1/ecommerce/sales/summary/totals"
+sidebarTitle: "GET ecommerce/sales/summary/totals"
+description: "The totals of Ventas › Resumen for a period: net revenue, sales count, average ticket, product detail and the comparable at the same point of the previous period."
+openapi: "GET /v1/ecommerce/sales/summary/totals"
+---
+
+Returns the figures that build the **top row** of Ventas › Resumen in the portal: net revenue, how many sales were made, average ticket, the product detail (product net sales, sales that included a product, distinct customers with product), the sale attributed to the AI agent, and the comparable of the previous period at the same point in time.
+
+Amounts are the **net sale** of completed sales, like [`GET /v1/ecommerce/sales/summary`](/dev/endpoints/ecommerce-sales-summary). Cancelled, internal and report-excluded sales are left out.
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/ecommerce/sales/summary/totals
+```
+
+## Required scope
+
+`ecommerce:sales:read`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Query parameters
+
+Same as [`GET /v1/ecommerce/sales/summary`](/dev/endpoints/ecommerce-sales-summary#query-parameters): `from`, `to`, `branch_id`, `timezone`.
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl -G https://api.keebai.com/v1/ecommerce/sales/summary/totals \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  --data-urlencode "from=2026-11-01" \
+  --data-urlencode "to=2026-11-30" \
+  --data-urlencode "timezone=America/Santiago"
+```
+
+```js JavaScript
+const params = new URLSearchParams({
+  from: "2026-11-01",
+  to: "2026-11-30",
+  timezone: "America/Santiago",
+});
+const response = await fetch(
+  `https://api.keebai.com/v1/ecommerce/sales/summary/totals?${params}`,
+  { headers: { Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}` } },
+);
+const totals = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.get(
+    "https://api.keebai.com/v1/ecommerce/sales/summary/totals",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    params={"from": "2026-11-01", "to": "2026-11-30", "timezone": "America/Santiago"},
+    timeout=10,
+)
+resp.raise_for_status()
+totals = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "revenue": 8412300,
+  "sales_count": 667,
+  "avg_ticket": 12612,
+  "product_sales_amount": 2271321,
+  "sales_with_product": 160,
+  "ai_sales_amount": 920400,
+  "customers_with_product": 134,
+  "revenue_prev_same_point": 7980650,
+  "previous": {
+    "from": "2026-10-01",
+    "to": "2026-10-30",
+    "revenue": 7520800,
+    "sales_count": 612,
+    "avg_ticket": 12288,
+    "product_sales_amount": 1872400,
+    "sales_with_product": 148,
+    "ai_sales_amount": 844500,
+    "customers_with_product": 121
+  }
+}
+```
+
+| Field | Description |
+|---|---|
+| `revenue` | Net sales of the period (total minus tip, completed sales only). |
+| `sales_count` | Number of sales. |
+| `avg_ticket` | `revenue / sales_count`. |
+| `product_sales_amount` | Net sales of product lines. |
+| `sales_with_product` | Sales that include at least one product. |
+| `ai_sales_amount` | Net sales attributed to the AI agent. |
+| `customers_with_product` | Distinct customers with a product. |
+| `revenue_prev_same_point` | Net sales of the previous period **up to the same day of the month** as `to` (so a comparison at mid-month compares with mid-month). |
+| `previous` | The full previous period and its totals. |
+
+### Margin block
+
+Not included for a PAT today. The `margin` block that the portal shows next to the totals is only returned when the ecommerce service receives the `ecommerce.products.view_cost` permission (or `superuser`) on the `x-user-permissions` header — a permission the public API does not forward for PAT calls. A token can read the totals, but `margin` is omitted from its response.
+
+When present, `margin` looks like:
+
+```json
+{
+  "margin": {
+    "basis": "net_sale",
+    "percent": 42.1,
+    "profit": 3541930,
+    "net_sales_with_cost": 8412300,
+    "cost": 4870370,
+    "previous_percent": 40.6,
+    "coverage": {
+      "lines_without_cost": 12,
+      "products_without_cost": 4,
+      "net_without_cost": 85210
+    },
+    "partial": true
+  }
+}
+```
+
+| Field | Description |
+|---|---|
+| `basis` | `net_sale` (`profit / net`, Bsale's default) or `cost` (markup, `profit / cost`). |
+| `percent` | Margin as a percentage. |
+| `profit`, `cost`, `net_sales_with_cost` | Amounts in CLP. Lines without `unit_cost` (services, gift cards, custom lines, or a product the catalog never carried a cost for) are excluded from the percent and counted under `coverage`. |
+| `previous_percent` | Same metric for the previous period, or `null` when nothing qualified there. |
+| `partial` | `true` when some lines in the period were excluded from the percent for lack of cost. |
+
+### 400 Bad Request
+
+A missing or malformed `from` / `to`, `from` after `to`, a malformed `branch_id`, or an unknown time zone.
+
+### 401 Unauthorized
+
+Missing, invalid, revoked, or expired token.
+
+### 403 Forbidden
+
+The token does not have `ecommerce:sales:read`.
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.

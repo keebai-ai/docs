@@ -17,7 +17,7 @@ Read them with [`GET /v1/ecommerce/invoicing/settings`](/dev/endpoints/ecommerce
   "auto_issue": {
     "enabled": true,
     "channels": ["pos", "online", "agent"],
-    "default_type": 39,
+    "default_document_type": "boleta",
     "invoice_when_receiver": true,
     "skip_dispatch_sales": true
   }
@@ -28,11 +28,11 @@ Read them with [`GET /v1/ecommerce/invoicing/settings`](/dev/endpoints/ecommerce
 |---|---|
 | `enabled` | Turns automatic issuing on or off. |
 | `channels` | Which sales issue: `pos` (the quick point of sale; the classic register is never issued automatically), `online` (payment links and checkout), `external` (sales imported from a store or marketplace such as Shopify or Mercado Libre; off by default), `agent` (sales closed by the AI agent). Internal sales are never issued automatically. |
-| `default_type` | `39` boleta or `41` exempt boleta. A factura comes from `invoice_when_receiver`. |
-| `invoice_when_receiver` | Issue a factura instead when the customer has a saved receiver (RUT, legal name, activity). |
+| `default_document_type` | `boleta` or `boleta_exenta`. The factura comes from `invoice_when_receiver`. |
+| `invoice_when_receiver` | Issue a `factura` instead when the customer has a saved receiver (RUT, legal name, activity). |
 | `skip_dispatch_sales` | Do not invoice sales marked for dispatch to a customer with RUT when they are paid: they are invoiced with their [dispatch guides](/dev/ecommerce/dispatch-guides#invoicing-guides). |
 
-When every line is exempt, the document becomes the exempt one (41 boleta or 34 factura) automatically.
+When every line is exempt, the document becomes the exempt one (`boleta_exenta` or `factura_exenta`) automatically.
 
 ## Which sales issue
 
@@ -49,7 +49,7 @@ While a sale is waiting or after it failed, it carries `document_issue`:
   "document_issue": {
     "origin": "auto",
     "status": "failed",
-    "type": 39,
+    "document_type": "boleta",
     "error": "NO_FOLIOS",
     "attempts": 3,
     "updated_at": "2026-12-05T11:43:00-03:00"

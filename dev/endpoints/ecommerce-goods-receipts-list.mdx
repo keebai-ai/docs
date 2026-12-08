@@ -36,8 +36,11 @@ The history stays available even when the company's dispatch guides are turned o
 | `purchase_order_id` | `string` | No | Only the receipts of this purchase order. |
 | `from` | `string` | No | Received on or after `YYYY-MM-DD` (America/Santiago). |
 | `to` | `string` | No | Received on or before this day, inclusive. |
+| `search` | `string` | No | SKU/product, folio, supplier or note, case-insensitive, up to 80 characters. |
+| `document_kind` | `string` | No | `received_dte`, `manual`, `none` or `transfer`. |
+| `product_id` | `string` | No | Only receipts that include this product. |
 | `limit` | `integer` | No | Page size, `1`–`200`. Defaults to 50. |
-| `cursor` | `string` | No | `next_cursor` of the previous page. |
+| `cursor` | `string` | No | `next_cursor` of the previous page (`<date>_<id>` or an id). |
 
 ## Example request
 
@@ -80,18 +83,24 @@ result = resp.json()
 
 Each item has the same shape as [one receipt](/dev/endpoints/ecommerce-goods-receipt-get). `next_cursor` is `null` on the last page.
 
+A receipt born from a [transfer between branches](/dev/endpoints/ecommerce-stock-transfer-receive) carries `source: "transfer"`: the destination branch received its stock from a transfer instead of a supplier's document. `transfer_id`, `from_branch_id` and, when the transfer traveled with an internal transfer guide, `guide { id, folio, status }` point back to it. A receipt from a supplier does not carry `source`.
+
 ```json
 {
   "items": [
     {
       "_id": "6b1c0002f1e0a90012ac0002",
-      "received_document": {
-        "id": "6b1c0001f1e0a90012ac0001",
-        "type": 52,
-        "folio": 8812,
-        "supplier_rut": "96500000-1",
-        "supplier_name": "Cosméticos del Sur S.A.",
-        "date": "2026-12-04"
+      "document": {
+        "kind": "received_dte",
+        "document_type": "guia_despacho",
+        "folio": "8812",
+        "date": "2026-12-04",
+        "received_document_id": "6b1c0001f1e0a90012ac0001"
+      },
+      "supplier": {
+        "supplier_id": "6b0f55a0d4a1b30012001991",
+        "rut": "96500000-1",
+        "name": "Cosméticos del Sur S.A."
       },
       "branch_id": "6b0f11c2d4a1b30012000001",
       "lines": [
@@ -123,11 +132,49 @@ Each item has the same shape as [one receipt](/dev/endpoints/ecommerce-goods-rec
       },
       "created_at": "2026-12-05T10:12:00.000Z",
       "updated_at": "2026-12-05T10:12:00.000Z"
+    },
+    {
+      "_id": "6b1c0101f1e0a90012ac0101",
+      "number": 318,
+      "document": {
+        "kind": "none",
+        "document_type": null,
+        "folio": null,
+        "date": "2026-12-05",
+        "received_document_id": null
+      },
+      "supplier": { "supplier_id": null, "rut": null, "name": "Traslado desde sala Centro" },
+      "source": "transfer",
+      "transfer_id": "6b1a5100f1e0a90012ab2001",
+      "from_branch_id": "6b0f11c2d4a1b30012000001",
+      "guide": { "id": "6b1a5102f1e0a90012ab2002", "folio": 1142, "status": "issued" },
+      "branch_id": "6b0f11c2d4a1b30012000002",
+      "lines": [
+        {
+          "supplier_code": null,
+          "sku": "SH-KER-1L",
+          "name": "Shampoo keratina profesional 1 L",
+          "doc_qty": 40,
+          "received_qty": 40,
+          "product_id": "6b0f3301d4a1b30012001001",
+          "variant_id": null,
+          "unit_cost": 4200
+        }
+      ],
+      "purchase_order_id": null,
+      "status": "received",
+      "received_at": "2026-12-05T13:40:00.000Z",
+      "by": { "user_id": "6b0f2001d4a1b30012000401", "name": "Diego Pérez" },
+      "created_at": "2026-12-05T13:40:00.000Z",
+      "updated_at": "2026-12-05T13:40:00.000Z"
     }
   ],
-  "next_cursor": null
+  "next_cursor": null,
+  "total": 2
 }
 ```
+
+Use `document_kind=transfer` to list only transfer-born receipts (and `received_dte`, `manual` or `none` for the other three).
 
 ### 400 Bad Request
 

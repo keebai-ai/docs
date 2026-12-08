@@ -69,8 +69,7 @@ documents = resp.json()["items"]
   "items": [
     {
       "id": "6653e4f5a6b7c8d9e0f1a2b3",
-      "document": "receipt",
-      "type": 39,
+      "document_type": "boleta",
       "folio": 15422,
       "status": "uploaded",
       "issue_date": "2026-11-04",
@@ -84,8 +83,7 @@ documents = resp.json()["items"]
 | Field | Type | Description |
 |---|---|---|
 | `id` | `string` | Document id. |
-| `document` | `string` | `receipt`, `exempt_receipt`, `invoice`, `exempt_invoice`, or `credit_note`. |
-| `type` | `number` | SII code of the document: `39`, `41`, `33`, `34`, or `61`. |
+| `document_type` | `string` | One of the keys in the [document types catalog](/dev/endpoints/ecommerce-invoicing-types#document-type-keys) — `boleta`, `boleta_exenta`, `factura`, `factura_exenta`, `nota_credito`, … |
 | `folio` | `number` | Folio of the document. |
 | `status` | `string` | Status of the document at the tax authority. |
 | `issue_date` | `string` | Issue date. |

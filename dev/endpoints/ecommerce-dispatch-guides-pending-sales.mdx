@@ -32,11 +32,9 @@ GET https://api.keebai.com/v1/ecommerce/dispatch-guides/pending-sales
 | `sale_id` | `string` | No | Only this sale. |
 | `search` | `string` | No | Sale number or customer name, up to 100 characters. |
 | `branch_id` | `string` | No | Only the sales of this branch. |
-| `sort` | `string` | No | `recent` (newest sale first, the default) or `scheduled_for` (soonest dispatch day first, undated last). |
-| `due` | `string` | No | `today` (scheduled for today) or `overdue` (scheduled before today), in America/Santiago. |
-| `from` | `string` | No | From this day, `YYYY-MM-DD` (America/Santiago), on `date_field`. |
+| `sort` | `string` | No | `recent` (newest sale first; the only accepted value). |
+| `from` | `string` | No | From this day, `YYYY-MM-DD` (America/Santiago), on `sold_at`. |
 | `to` | `string` | No | Up to this day, inclusive. |
-| `date_field` | `string` | No | What `from`/`to` filter: `sold_at` (the sale's date, the default) or `scheduled_for` (the dispatch day). |
 | `cursor` | `string` | No | `next_cursor` of the previous page. |
 | `limit` | `integer` | No | Page size, `1`–`200`. Defaults to 50. |
 
@@ -79,7 +77,7 @@ result = resp.json()
 
 ### 200 OK
 
-`document` is the sale's own boleta or factura (`{ type, folio }`), or `null`. `close_without_guide` says whether [closing without a guide](/dev/endpoints/ecommerce-sale-delivery-close) fits: `allowed` (boleta), `pickup_only` (factura: only with `picked_up: true`) or `document_required` (issue a guide). `next_cursor` is `null` on the last page.
+`rut` is the sale's customer RUT (normalized `12345678-9`) when there is one. `total` is the sale's total in CLP. `document` is the sale's own boleta or factura as `{ document_type, folio }`, or `null`. `close_without_guide` says whether [closing without a guide](/dev/endpoints/ecommerce-sale-delivery-close) fits: `allowed` (boleta), `pickup_only` (factura: only with `picked_up: true`) or `document_required` (issue a guide). `next_cursor` is `null` on the last page.
 
 ```json
 {
@@ -89,10 +87,13 @@ result = resp.json()
       "sale_number": 4182,
       "sold_at": "2026-12-04T18:22:00-03:00",
       "branch_id": "6b0f11c2d4a1b30012000001",
+      "rut": "76543210-K",
+      "total": 171420,
       "customer": {
         "customer_id": "6b0f2a10d4a1b30012000a21",
         "name": "Barbería Los Andes SpA",
-        "email": "compras@barberialosandes.cl"
+        "email": "compras@barberialosandes.cl",
+        "phone": "56912345678"
       },
       "delivery": {
         "mode": "dispatch",
@@ -100,11 +101,10 @@ result = resp.json()
           "street": "Av. Providencia 2133, local 4",
           "commune": "Providencia",
           "city": "Santiago"
-        },
-        "scheduled_for": "2026-12-05"
+        }
       },
-      "document": null,
-      "close_without_guide": "document_required",
+      "document": { "document_type": "factura", "folio": 2048 },
+      "close_without_guide": "pickup_only",
       "lines": [
         {
           "line_key": "a1",
@@ -120,15 +120,13 @@ result = resp.json()
   ],
   "summary": {
     "count": 9,
-    "units": 74,
-    "due_today": 2,
-    "overdue": 1
+    "units": 74
   },
   "next_cursor": null
 }
 ```
 
-`summary` covers every page with the same filters except `due`: how many sales and units are still to dispatch, and how many of those sales are scheduled for today or are overdue.
+`summary` covers every page with the same filters: how many sales still have units to dispatch (`count`) and how many units in total (`units`).
 
 ### 400 Bad Request
 

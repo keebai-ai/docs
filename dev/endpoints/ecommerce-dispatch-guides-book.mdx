@@ -1,7 +1,7 @@
 ---
 title: "GET /v1/ecommerce/dispatch-guides/book"
 sidebarTitle: "GET ecommerce/dispatch-guides/book"
-description: "The guide book (libro de guías) of a month: every dispatch guide issued, its SII status, voiding, totals and invoice — as JSON or CSV."
+description: "The guide book (libro de guías) of a month: every dispatch guide issued, its SII status, voiding, totals and the factura — as JSON or CSV."
 openapi: "GET /v1/ecommerce/dispatch-guides/book"
 ---
 
@@ -71,7 +71,7 @@ result = resp.json()
 
 ### 200 OK
 
-`status` is the document status at the DTE service and `sii_status` the SII's answer. `invoice` is `{ type, folio, date, global? }` or `null`. With `format=csv`, `Content-Type: text/csv` and a `libro-guias-<month>.csv` attachment.
+`status` is the document status at the DTE service and `sii_status` the SII's answer. `invoice` is `{ document_type, folio, date, global? }` or `null` — `document_type` is `factura` or `factura_exenta`. With `format=csv`, `Content-Type: text/csv` and a `libro-guias-<month>.csv` attachment.
 
 ```json
 {
@@ -106,7 +106,7 @@ result = resp.json()
       "total": 155880,
       "voided": null,
       "invoice": {
-        "type": 33,
+        "document_type": "factura",
         "folio": 5531,
         "date": "2026-11-30"
       }

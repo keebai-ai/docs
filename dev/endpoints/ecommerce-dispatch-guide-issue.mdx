@@ -1,11 +1,11 @@
 ---
 title: "POST /v1/ecommerce/dispatch-guides/{id}/issue"
 sidebarTitle: "POST ecommerce/dispatch-guides/{id}/issue"
-description: "Issue the draft guide left by a void with reissue, correcting its transport, receiver, or destination first."
+description: "Issue the draft guide left by a void with reissue, correcting its transport, receiver or destination first."
 openapi: "POST /v1/ecommerce/dispatch-guides/{id}/issue"
 ---
 
-Issues a `draft` [dispatch guide](/dev/ecommerce/dispatch-guides#void-and-reissue): the copy that [`POST .../void`](/dev/endpoints/ecommerce-dispatch-guide-void) leaves with `reissue: true`. The new guide references the voided one (SII reference type 52).
+Issues a `draft` [dispatch guide](/dev/ecommerce/dispatch-guides#void-and-reissue): the copy that [`POST .../void`](/dev/endpoints/ecommerce-dispatch-guide-void) leaves with `reissue: true`. The new guide references the voided one.
 
 Send only what changes — another plate, another driver, a new destination. The lines stay those of the voided guide. Fields you leave out keep the draft's values.
 
@@ -47,11 +47,11 @@ All fields are optional. An empty body `{}` issues the draft as it is.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `dispatch_type` | `integer` | No | `1` the receiver picks up, `2` delivered to the receiver, `3` delivered elsewhere. |
-| `receiver` | `object` | No | `rut` and `legal_name` (up to 100) are required; `activity` (up to 40), `address` (up to 70), `commune` and `city` (up to 20), `email` (a valid address, up to 80) are optional. |
-| `destination` | `object` | No | `address`, `commune`, `city`. |
+| `pickup` | `boolean` | No | `true` means "the customer picks up": fixes dispatch type `1` and hides the transport block. |
+| `receiver` | `object` | No | `rut` and `legal_name` (up to 100) are required; `activity` (up to 40), `address` (up to 70), `commune` and `city` (up to 20), `region` (up to 30), `email` (up to 80) are optional. |
+| `destination` | `object` | No | `address`, `commune`, `city`, `region`. |
 | `transport` | `object` | No | Same fields as a [guide's transport](/dev/endpoints/ecommerce-dispatch-guide-create#body). |
-| `carrier` | `string` | No | `own` vehicle or `external` carrier. |
+| `references` | `object[]` | No | Replaces the draft's manual references, up to 3. Each one is `{ document_type, folio, date, reason? }`. |
 
 ## Example request
 
@@ -66,8 +66,7 @@ curl -X POST "https://api.keebai.com/v1/ecommerce/dispatch-guides/6b1a40f0f1e0a9
       "plate": "RTZK48",
       "driver_rut": "15678901-2",
       "driver_name": "Jorge Contreras",
-      "departure_date": "2026-12-05",
-      "arrival_date": "2026-12-05"
+      "departure_date": "2026-12-05"
     }
   }'
 ```
@@ -115,6 +114,7 @@ The whole guide, read back, now being issued. `replaces_guide_id` is the voided 
   "billing_status": "pending",
   "transfer_code": 1,
   "dispatch_type": 2,
+  "pickup": false,
   "source": {
     "kind": "sale",
     "id": "6b1a3f88f1e0a90012aa0f10",
@@ -139,9 +139,7 @@ The whole guide, read back, now being issued. `replaces_guide_id` is the voided 
     "carrier_rut": "77111222-3",
     "driver_rut": "15678901-2",
     "driver_name": "Jorge Contreras",
-    "departure_date": "2026-12-05",
-    "arrival_date": "2026-12-05",
-    "deferred": []
+    "departure_date": "2026-12-05"
   },
   "valued": true,
   "items": [
@@ -153,44 +151,16 @@ The whole guide, read back, now being issued. `replaces_guide_id` is the voided 
       "quantity": 12,
       "unit": "UN",
       "unit_price": 10916
-    },
-    {
-      "line_key": "a2",
-      "product_id": "6b0f3301d4a1b30012001002",
-      "variant_id": "6b0f3301d4a1b30012001102",
-      "sku": "TIN-60-7.1",
-      "name": "Tintura crema 60 ml · 7.1 rubio ceniza",
-      "quantity": 24,
-      "unit": "UN",
-      "unit_price": 3353
     }
   ],
-  "totals": {
-    "net": 211464,
-    "tax": 40178,
-    "exempt": 0,
-    "total": 251642
-  },
+  "totals": { "net": 130992, "tax": 24888, "exempt": 0, "total": 155880 },
   "dte": null,
   "invoices": [],
+  "references": [],
   "balance": [
-    {
-      "line_key": "a1",
-      "sent": 12,
-      "invoiced": 0,
-      "returned": 0,
-      "pending": 12
-    },
-    {
-      "line_key": "a2",
-      "sent": 24,
-      "invoiced": 0,
-      "returned": 0,
-      "pending": 24
-    }
+    { "line_key": "a1", "sent": 12, "invoiced": 0, "returned": 0, "pending": 12 }
   ],
   "returns": [],
-  "carrier": "own",
   "replaces_guide_id": "6b1a40c2f1e0a90012ab0001",
   "voided": null,
   "moves_stock": false,
@@ -229,12 +199,10 @@ Missing, invalid, revoked, or expired token.
 
 | `code` | Meaning |
 |---|---|
-| `TRANSPORT_REQUIRED` | The transport block is missing and is required (from 1 May 2027, except with `dispatch_type: 1`). |
-| `TRANSPORT_DEFERRED_NOT_ALLOWED` | `deferred` lists a field other than `plate`, `trailer_plate` or `driver_name`. |
+| `TRANSPORT_REQUIRED` | The transport block is missing and is required (from 1 May 2027, except with `pickup: true`). |
 | `TRANSPORT_RUT_INVALID` | `carrier_rut` or `driver_rut` is not a valid RUT. |
 | `TRANSPORT_DRIVER_INCOMPLETE` | `driver_rut` and `driver_name` go together. |
 
 ### 502 Bad Gateway
 
 `ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.
-
