@@ -1,18 +1,18 @@
 ---
-title: "PUT /v1/ecommerce/pos-settings"
-sidebarTitle: "PUT ecommerce/pos-settings"
-description: "Save the Point of Sale configuration: layout, per-user overrides, quick-POS settings and the default document per branch."
-openapi: "PUT /v1/ecommerce/pos-settings"
+title: "PUT /v1/ecommerce/pos-settings/branches/{branchId}"
+sidebarTitle: "PUT ecommerce/pos-settings/branches/{branchId}"
+description: "Save the Point of Sale of one branch: layout, per-user overrides, quick-POS settings and sale documents."
+openapi: "PUT /v1/ecommerce/pos-settings/branches/{branchId}"
 ---
 
-Saves the Point of Sale configuration. Only the fields you send replace what is stored — `users` and `branches` go in whole, so send the full list each time you change it.
+Saves the Point of Sale of one branch, the same setting as **Inventario › Sucursales › Punto de venta**. Only the fields you send replace what the branch stores: `users` and `allowed_documents` go in whole, so send the full list each time; `quick` is merged field by field.
 
-The guía de despacho is never a POS document. The per-branch allowlist only accepts the four sale documents: `boleta`, `boleta_exenta`, `factura` and `factura_exenta`. The `default_document` must be inside `allowed_documents`, or the call answers `422 DEFAULT_DOCUMENT_NOT_ALLOWED`.
+The guía de despacho is never a POS document. `default_document` and `allowed_documents` only accept the four sale documents: `boleta`, `boleta_exenta`, `factura` and `factura_exenta`. The default must be inside the allowed documents — counting what the branch already stores for the field you do not send — or the call answers `422 DEFAULT_DOCUMENT_NOT_ALLOWED`. Send `default_document: null` to remove the branch's document rule: the POS opens with `boleta` again and automatic issuing keeps the company default.
 
 ## Endpoint
 
 ```
-PUT https://api.keebai.com/v1/ecommerce/pos-settings
+PUT https://api.keebai.com/v1/ecommerce/pos-settings/branches/{branchId}
 ```
 
 ## Required scope
@@ -26,65 +26,60 @@ PUT https://api.keebai.com/v1/ecommerce/pos-settings
 | `Authorization` | Yes | `Bearer kbai_pk_<token>` |
 | `Content-Type` | Yes | `application/json` |
 
+## Path parameters
+
+| Parameter | Type | Description |
+|---|---|---|
+| `branchId` | `string` | ObjectId of a branch of your company. |
+
 ## Body
 
 Every field is optional. Only the ones you send are replaced.
 
 | Field | Type | Description |
 |---|---|---|
-| `layout` | `string` | `classic` or `quick`. The default POS layout. |
-| `users` | `object[]` | Per-user overrides. Replaces the full list. |
+| `layout` | `string` | `classic` or `quick`. The layout of the branch. |
+| `users` | `object[]` | Users of this branch who open another layout. Replaces the full list. |
 | `users[].user_id` | `string` | ObjectId of the Keebai user. |
 | `users[].layout` | `string` | `classic` or `quick`. |
-| `quick` | `object` | Quick-POS settings. |
+| `quick` | `object` | Quick-POS settings. Each field is optional and merged with what is stored. |
 | `quick.results` | `string` | `tiles` or `list`. |
 | `quick.favorites` | `string[]` | Up to 60 product ObjectIds. |
 | `quick.ask_seller` | `boolean` | Ask the seller on every sale. |
-| `branches` | `object[]` | Per-branch rules. Replaces the full list. |
-| `branches[].branch_id` | `string` | ObjectId of the branch. |
-| `branches[].default_document` | `string` | `boleta`, `boleta_exenta`, `factura` or `factura_exenta`. |
-| `branches[].allowed_documents` | `string[]` | Subset of the four. The `default_document` must be inside. |
-
-Any other field in the body answers `400 UNKNOWN_FIELDS`.
+| `default_document` | `string \| null` | `boleta`, `boleta_exenta`, `factura` or `factura_exenta`. `null` removes the branch's document rule. |
+| `allowed_documents` | `string[]` | Subset of the four. Empty = all of them. |
 
 ## Example request
 
 <CodeGroup>
 
 ```bash curl
-curl -X PUT "https://api.keebai.com/v1/ecommerce/pos-settings" \
+curl -X PUT "https://api.keebai.com/v1/ecommerce/pos-settings/branches/6b0f11c2d4a1b30012000001" \
   -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
   -H "Content-Type: application/json" \
   -d '{
-    "layout": "classic",
-    "branches": [
-      {
-        "branch_id": "6b0f11c2d4a1b30012000001",
-        "default_document": "boleta",
-        "allowed_documents": ["boleta", "factura"]
-      }
-    ]
+    "layout": "quick",
+    "default_document": "factura",
+    "allowed_documents": ["factura", "factura_exenta"]
   }'
 ```
 
 ```js JavaScript
-const response = await fetch("https://api.keebai.com/v1/ecommerce/pos-settings", {
-  method: "PUT",
-  headers: {
-    Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}`,
-    "Content-Type": "application/json",
+const response = await fetch(
+  "https://api.keebai.com/v1/ecommerce/pos-settings/branches/6b0f11c2d4a1b30012000001",
+  {
+    method: "PUT",
+    headers: {
+      Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      layout: "quick",
+      default_document: "factura",
+      allowed_documents: ["factura", "factura_exenta"],
+    }),
   },
-  body: JSON.stringify({
-    layout: "classic",
-    branches: [
-      {
-        branch_id: "6b0f11c2d4a1b30012000001",
-        default_document: "boleta",
-        allowed_documents: ["boleta", "factura"],
-      },
-    ],
-  }),
-});
+);
 const settings = await response.json();
 ```
 
@@ -92,17 +87,12 @@ const settings = await response.json();
 import os, requests
 
 resp = requests.put(
-    "https://api.keebai.com/v1/ecommerce/pos-settings",
+    "https://api.keebai.com/v1/ecommerce/pos-settings/branches/6b0f11c2d4a1b30012000001",
     headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
     json={
-        "layout": "classic",
-        "branches": [
-            {
-                "branch_id": "6b0f11c2d4a1b30012000001",
-                "default_document": "boleta",
-                "allowed_documents": ["boleta", "factura"],
-            }
-        ],
+        "layout": "quick",
+        "default_document": "factura",
+        "allowed_documents": ["factura", "factura_exenta"],
     },
     timeout=10,
 )
@@ -116,15 +106,11 @@ settings = resp.json()
 
 ### 200 OK
 
-The settings as [`GET /v1/ecommerce/pos-settings`](/dev/endpoints/ecommerce-pos-settings) would return them.
+The branch as [`GET /v1/ecommerce/pos-settings/branches/{branchId}`](/dev/endpoints/ecommerce-pos-settings-branch) returns it.
 
 ### 400 Bad Request
 
-| `code` | Meaning |
-|---|---|
-| `UNKNOWN_FIELDS` | The body carries a field the schema does not accept. |
-
-Or any value is invalid — `layout`, `quick.results`, `default_document` outside the allowed enum, an id that is not an ObjectId, `allowed_documents` with more than four entries.
+The body carries a field the schema does not accept, or a value is invalid — `layout`, `quick.results`, a document outside the four, an id that is not an ObjectId, `allowed_documents` with more than four entries.
 
 ### 401 Unauthorized
 
@@ -134,11 +120,17 @@ Missing, invalid, revoked, or expired token.
 
 The token does not have the `ecommerce:products:write` scope.
 
+### 404 Not Found
+
+| `code` | Meaning |
+|---|---|
+| `BRANCH_NOT_FOUND` | The branch does not exist or belongs to another company. |
+
 ### 422 Unprocessable Entity
 
 | `code` | Meaning |
 |---|---|
-| `DEFAULT_DOCUMENT_NOT_ALLOWED` | A branch's `default_document` is not in its `allowed_documents`. |
+| `DEFAULT_DOCUMENT_NOT_ALLOWED` | The branch's `default_document` is not in its `allowed_documents`. |
 
 ### 502 Bad Gateway
 

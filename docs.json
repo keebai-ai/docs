@@ -586,13 +586,15 @@
             "group": "Price lists",
             "pages": [
               "dev/endpoints/ecommerce-price-lists",
-              "dev/endpoints/ecommerce-price-list-update"
+              "dev/endpoints/ecommerce-price-list-update",
+              "dev/endpoints/ecommerce-price-lists-branch-update"
             ]
           },
           {
             "group": "Point of Sale",
             "pages": [
               "dev/endpoints/ecommerce-pos-settings",
+              "dev/endpoints/ecommerce-pos-settings-branch",
               "dev/endpoints/ecommerce-pos-settings-update"
             ]
           },

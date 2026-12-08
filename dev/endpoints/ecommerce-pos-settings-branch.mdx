@@ -1,0 +1,116 @@
+---
+title: "GET /v1/ecommerce/pos-settings/branches/{branchId}"
+sidebarTitle: "GET ecommerce/pos-settings/branches/{branchId}"
+description: "The Point of Sale of one branch: layout, per-user overrides, quick-POS settings and sale documents."
+openapi: "GET /v1/ecommerce/pos-settings/branches/{branchId}"
+---
+
+Returns the Point of Sale of one branch, as configured in **Inventario › Sucursales › Punto de venta**.
+
+A branch that was never configured answers the classic POS: `layout: "classic"`, no user overrides, no `quick`, no `default_document` and an empty `allowed_documents` — it opens with **Boleta electrónica** (`boleta`) and offers every sale document.
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/ecommerce/pos-settings/branches/{branchId}
+```
+
+## Required scope
+
+`ecommerce:products:read`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Path parameters
+
+| Parameter | Type | Description |
+|---|---|---|
+| `branchId` | `string` | ObjectId of the branch. |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl https://api.keebai.com/v1/ecommerce/pos-settings/branches/6b0f11c2d4a1b30012000001 \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+```js JavaScript
+const response = await fetch(
+  "https://api.keebai.com/v1/ecommerce/pos-settings/branches/6b0f11c2d4a1b30012000001",
+  { headers: { Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}` } },
+);
+const settings = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.get(
+    "https://api.keebai.com/v1/ecommerce/pos-settings/branches/6b0f11c2d4a1b30012000001",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    timeout=10,
+)
+resp.raise_for_status()
+settings = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "branch_id": "6b0f11c2d4a1b30012000001",
+  "layout": "quick",
+  "users": [
+    { "user_id": "6b0f2001d4a1b30012000301", "layout": "classic" }
+  ],
+  "quick": {
+    "results": "tiles",
+    "favorites": ["6b0f3301d4a1b30012001001"],
+    "ask_seller": true
+  },
+  "default_document": "factura",
+  "allowed_documents": ["factura", "factura_exenta"],
+  "updated_at": "2026-12-08T12:00:00.000Z"
+}
+```
+
+A branch never configured:
+
+```json
+{
+  "branch_id": "6b0f11c2d4a1b30012000003",
+  "layout": "classic",
+  "users": [],
+  "allowed_documents": []
+}
+```
+
+The fields are the same as each entry of [`GET /v1/ecommerce/pos-settings`](/dev/endpoints/ecommerce-pos-settings#response).
+
+### 401 Unauthorized
+
+Missing, invalid, revoked, or expired token.
+
+### 403 Forbidden
+
+The token does not have the `ecommerce:products:read` scope.
+
+### 404 Not Found
+
+| `code` | Meaning |
+|---|---|
+| `BRANCH_NOT_FOUND` | `branchId` is not a valid ObjectId. |
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.
