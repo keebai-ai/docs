@@ -1,0 +1,109 @@
+---
+title: "GET /v1/ecommerce/returns"
+sidebarTitle: "GET ecommerce/returns"
+description: "List the returns of a period with totals by refund type."
+openapi: "GET /v1/ecommerce/returns"
+---
+
+Lists the [returns](/dev/ecommerce/returns) — product returns, price adjustments and text adjustments — newest first, with a `summary` of the active returns by refund type. It is the data of **Ventas › Devoluciones** in the portal.
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/ecommerce/returns
+```
+
+## Required scope
+
+`ecommerce:sales:read`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Query parameters
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `from` | `string` | No | Credit note date on or after `YYYY-MM-DD` (America/Santiago). |
+| `to` | `string` | No | Credit note date on or before this day, inclusive. |
+| `branch_id` | `string` | No | Only returns of this branch. |
+| `customer_id` | `string` | No | Only this customer. |
+| `refund_type` | `string` | No | `cash`, `other`, `credit` or `exchange`. |
+| `kind` | `string` | No | `product`, `price` or `text`. |
+| `status` | `string` | No | `active` or `voided`. |
+| `limit` | `integer` | No | Page size, `1`–`200`. Defaults to 50. |
+| `offset` | `integer` | No | Rows to skip. |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl "https://api.keebai.com/v1/ecommerce/returns?from=2026-12-01&to=2026-12-31" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+```js JavaScript
+const response = await fetch("https://api.keebai.com/v1/ecommerce/returns?from=2026-12-01&to=2026-12-31", {
+  method: "GET",
+  headers: {
+    Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}`,
+  },
+});
+const result = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.get(
+    "https://api.keebai.com/v1/ecommerce/returns?from=2026-12-01&to=2026-12-31",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    timeout=120,
+)
+resp.raise_for_status()
+result = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "items": [ /* returns, see GET /v1/ecommerce/returns/{id} */ ],
+  "total": 3,
+  "summary": {
+    "amount": 77084,
+    "count": 3,
+    "units": 58,
+    "by_type": {
+      "cash": { "amount": 65660, "count": 2 },
+      "other": { "amount": 11424, "count": 1 },
+      "credit": { "amount": 0, "count": 0 },
+      "exchange": { "amount": 0, "count": 0 }
+    },
+    "top_type": "cash"
+  }
+}
+```
+
+`summary` counts only active returns with money (`product` and `price`); `units` are the units that went back to stock. Each item has the shape of [`GET /v1/ecommerce/returns/{id}`](/dev/endpoints/ecommerce-return-get).
+
+### 401 Unauthorized
+
+Missing, invalid, revoked, or expired token.
+
+### 403 Forbidden
+
+`INSUFFICIENT_SCOPE` — the token does not have `ecommerce:sales:read`.
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.
+

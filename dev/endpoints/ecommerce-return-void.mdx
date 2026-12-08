@@ -1,0 +1,119 @@
+---
+title: "POST /v1/ecommerce/returns/{id}/void"
+sidebarTitle: "POST ecommerce/returns/{id}/void"
+description: "Void a return with an electronic debit note and reverse it."
+openapi: "POST /v1/ecommerce/returns/{id}/void"
+---
+
+Voids a [return](/dev/ecommerce/returns) with an electronic **debit note** over its credit note, issued at the SII first, and reverses everything the return did: the stock leaves the branch again at the same cost, cash comes back into the register (`cash`) or into the breakdown of its method (`other`), and the customer balance (`credit`, `exchange`) is removed.
+
+## Endpoint
+
+```
+POST https://api.keebai.com/v1/ecommerce/returns/{id}/void
+```
+
+## Required scope
+
+`ecommerce:returns:write` (product returns) or `ecommerce:returns:adjust` (price adjustments). The ecommerce service checks the permission of the return's kind.
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+| `Content-Type` | Yes | `application/json` |
+| `Idempotency-Key` | No | Up to 255 characters. A retry with the same key reuses the same credit or debit note instead of issuing another. |
+
+## Path parameters
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `id` | `string` | Yes | Return id. |
+
+## Body
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `reason` | `string` | Yes | Up to 90 characters. |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl -X POST "https://api.keebai.com/v1/ecommerce/returns/6b16c0010a3f8c2cdf7c0e01/void" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: ret-1842-01" \
+  -d '{"reason":"Nota de crédito emitida por error"}'
+```
+
+```js JavaScript
+const response = await fetch("https://api.keebai.com/v1/ecommerce/returns/6b16c0010a3f8c2cdf7c0e01/void", {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}`,
+    "Content-Type": "application/json",
+    "Idempotency-Key": "ret-1842-01",
+  },
+  body: JSON.stringify({"reason":"Nota de crédito emitida por error"}),
+});
+const result = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.post(
+    "https://api.keebai.com/v1/ecommerce/returns/6b16c0010a3f8c2cdf7c0e01/void",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}", "Idempotency-Key": "ret-1842-01"},
+    json={"reason":"Nota de crédito emitida por error"},
+    timeout=120,
+)
+resp.raise_for_status()
+result = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+The return with `status: "voided"`, its `debit_note` and `voided { at, reason, by }`.
+
+### 400 Bad Request
+
+`dte_type_not_enabled` — the company has no debit note folios.
+
+### 401 Unauthorized
+
+Missing, invalid, revoked, or expired token.
+
+### 403 Forbidden
+
+`INSUFFICIENT_SCOPE` — the token has neither returns scope, or not the one of the return's kind.
+
+### 404 Not Found
+
+`RETURN_NOT_FOUND` — the return does not exist or belongs to another company.
+
+### 409 Conflict
+
+| `code` | Meaning |
+|---|---|
+| `RETURN_ALREADY_VOIDED` | The return is already voided. |
+| `RETURN_CREDIT_USED` | The customer balance of the return was already used as a payment. |
+
+### 422 Unprocessable Entity
+
+| `code` | Meaning |
+|---|---|
+| `RETURN_NOT_VOIDABLE` | A text adjustment cannot be voided. |
+| `RETURN_CREDIT_NOTE_FAILED` | The SII or the issuer rejected the debit note. Nothing changed. |
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.
+

@@ -1,0 +1,59 @@
+---
+title: "Returns"
+sidebarTitle: "Returns"
+description: "Return sold products with an electronic credit note, adjust prices or correct receiver data, and void a return with a debit note."
+---
+
+A **return** (*devolución*) undoes all or part of a sale with an electronic **credit note** (*nota de crédito*, `nota_credito`) referenced to the sale's boleta or factura. It is what **Ventas › Devoluciones** does in the portal. There are three kinds:
+
+| `kind` | What it does | Stock | Money |
+|---|---|---|---|
+| `product` | Returns lines of the sale. Partial and repeated returns are allowed, up to what is left of each line. A pack returns whole. | Goes back to the return's branch at the **same unit cost** the sale line had. | Per `refund.type`. |
+| `price` | A price adjustment: a difference per unit on sold lines, or a free text line, over **one or more documents of the same customer** in a single credit note (one reference per document). | No movement. | Per `refund.type`. |
+| `text` | Corrects the receiver data of a document (code 2, credit note for $0). | No movement. | None. |
+
+The typical user is a distributor: Minimarket El Trébol bought 24 colas and 48 cookies with boleta N° 1842; six colas arrive damaged and go back to Bodega Central, with the money returned in cash.
+
+## How the money goes back
+
+`refund.type` is required for `product` and `price`:
+
+| `refund.type` | Effect |
+|---|---|
+| `cash` | Cash leaves the register of the branch (a `refund` outflow). It lowers the expected cash at closing. |
+| `other` | Refunded with another method (`refund.method`, an active payment method other than `cash`, plus an optional `reference`). Keebai only records it — it never refunds at a payment gateway — and the closing shows it under that method, subtracted from its sales. |
+| `credit` | A balance for the customer, used later as a payment ("Usar" when charging). No cash movement. Requires a customer. |
+| `exchange` | The credit note becomes a payment method ("Nota de crédito", by its number) in a new sale. No cash movement. Requires a customer. |
+
+## Rules
+
+- **Credit note first.** The credit note is issued at the SII before anything is recorded. If it fails, nothing changes: no stock, no cash, no return (`422 RETURN_CREDIT_NOTE_FAILED`). The company needs credit note folios (`400 dte_type_not_enabled` otherwise).
+- **Never more than what is left.** Each line returns at most its `remaining` units (`422 RETURN_QUANTITY_EXCEEDED`), and a price adjustment never credits more than what is left of the document (`422 RETURN_AMOUNT_EXCEEDED`). Read [`GET /v1/ecommerce/sales/{id}/returns`](/dev/endpoints/ecommerce-sale-returns) first.
+- **A customer is required.** The credit note carries the original document's customer. A boleta without a customer needs `customer` in the body (`422 RETURN_CUSTOMER_REQUIRED`).
+- **The sale keeps its day.** A returned sale stays counted on the day it was sold, and its status reads `partial` or `returned`. Each return subtracts from sales, margin and branch totals on its **credit note date** (`returned_at`). A sale with active returns cannot be cancelled or have its lines edited (`409 SALE_HAS_RETURNS`).
+- **Voiding.** [`POST /v1/ecommerce/returns/{id}/void`](/dev/endpoints/ecommerce-return-void) issues a **debit note** (*nota de débito*) over the credit note and reverses everything: stock leaves again at the same cost, cash comes back into the register (or into the method's breakdown for `other`), and the customer balance is removed. It is blocked once the balance was used as a payment (`409 RETURN_CREDIT_USED`), and text adjustments cannot be voided.
+- **Documents.** The credit and debit notes appear in the sale's documents with their PDF and XML, like any DTE ([`GET /v1/ecommerce/sales/{id}/documents`](/dev/endpoints/ecommerce-sale-documents)).
+- **Retries.** Send an `Idempotency-Key`: a retry with the same key reuses the same credit or debit note instead of issuing another.
+
+## Endpoints
+
+| Route | What it does |
+|---|---|
+| [`GET /v1/ecommerce/sales/{id}/returns`](/dev/endpoints/ecommerce-sale-returns) | What a sale can still return, its returns and its return status. |
+| [`POST /v1/ecommerce/returns`](/dev/endpoints/ecommerce-return-create) | Create a return, price adjustment or text adjustment. |
+| [`POST /v1/ecommerce/returns/{id}/void`](/dev/endpoints/ecommerce-return-void) | Void a return with a debit note. |
+| [`GET /v1/ecommerce/returns`](/dev/endpoints/ecommerce-returns-list) | Returns of a period, with totals by refund type. |
+| [`GET /v1/ecommerce/returns/{id}`](/dev/endpoints/ecommerce-return-get) | One return. |
+| [`GET /v1/ecommerce/invoicing/documents/{id}/xml`](/dev/endpoints/ecommerce-invoicing-document-xml) | The XML of the credit note, debit note or any other document. |
+
+The MCP tools `keebai_ecommerce_sale_returns_get`, `keebai_ecommerce_return_create`, `keebai_ecommerce_price_adjustment_create`, `keebai_ecommerce_return_void`, `keebai_ecommerce_price_adjustment_void`, `keebai_ecommerce_returns_list` and `keebai_ecommerce_return_get` do the same from an assistant ([tools](/dev/mcp/tools)).
+
+## Scopes
+
+| Scope | Grants |
+|---|---|
+| `ecommerce:sales:read` | Read returns and what a sale can still return. |
+| `ecommerce:returns:write` | Product returns and text adjustments, and voiding product returns. Minted with `sales.returns`. |
+| `ecommerce:returns:adjust` | Price adjustments and voiding them. Minted with `sales.price_adjustments`. |
+
+Returning goods and adjusting prices are separate scopes, so a role that may only return goods never mints a token that adjusts prices. See [scopes](/dev/scopes).

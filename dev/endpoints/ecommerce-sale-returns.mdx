@@ -1,0 +1,105 @@
+---
+title: "GET /v1/ecommerce/sales/{id}/returns"
+sidebarTitle: "GET ecommerce/sales/{id}/returns"
+description: "What a sale can still return, its returns and its return status."
+openapi: "GET /v1/ecommerce/sales/{id}/returns"
+---
+
+Answers, for one sale, what can still be [returned](/dev/ecommerce/returns): each returnable line with the units already returned and the units left, the sale's documents with the amount already credited, its returns, and its `return_status`. Read it before [creating a return](/dev/endpoints/ecommerce-return-create).
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/ecommerce/sales/{id}/returns
+```
+
+## Required scope
+
+`ecommerce:sales:read`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Path parameters
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `id` | `string` | Yes | Sale id. |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl "https://api.keebai.com/v1/ecommerce/sales/6b16a0010a3f8c2cdf7c0a01/returns" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+```js JavaScript
+const response = await fetch("https://api.keebai.com/v1/ecommerce/sales/6b16a0010a3f8c2cdf7c0a01/returns", {
+  method: "GET",
+  headers: {
+    Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}`,
+  },
+});
+const result = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.get(
+    "https://api.keebai.com/v1/ecommerce/sales/6b16a0010a3f8c2cdf7c0a01/returns",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    timeout=120,
+)
+resp.raise_for_status()
+result = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "sale_id": "6b16a0010a3f8c2cdf7c0a01",
+  "sale_number": 1018,
+  "return_status": "partial",
+  "documents": [
+    { "document_id": "6b16a0010a3f8c2cdf7c0b42", "document_type": "boleta", "folio": 1842, "issued_at": "2026-12-01T14:12:00.000Z", "amount": 63504, "credited": 13020, "annulled": false }
+  ],
+  "lines": [
+    { "line_key": "lk-0", "kind": "product", "name": "Bebida cola 1,5 L", "sku": "BEB-COLA-15", "product_id": "6b14d492a943f649e195db9d", "quantity": 24, "unit_price": 1190, "unit_amount": 1190, "returned": 6, "remaining": 18, "document_id": "6b16a0010a3f8c2cdf7c0b42", "pack": false }
+  ],
+  "returns": [ /* see GET /v1/ecommerce/returns/{id} */ ]
+}
+```
+
+| Field | Description |
+|---|---|
+| `return_status` | `none`, `partial` (some active return or adjustment) or `returned` (every returnable line is fully returned). It is calculated, never stored; the sale stays counted on the day it was sold. |
+| `documents[].credited` | What credit notes already credited of the document. A price adjustment can credit at most `amount − credited`. |
+| `lines[]` | Only the lines covered by a current sale document. `unit_amount` is what the document charged per unit (the line's share of the sale total without tip, VAT included): a return line credits that much per unit, the last return takes the remainder. A `pack` line returns whole. |
+
+### 401 Unauthorized
+
+Missing, invalid, revoked, or expired token.
+
+### 403 Forbidden
+
+`INSUFFICIENT_SCOPE` — the token does not have `ecommerce:sales:read`.
+
+### 404 Not Found
+
+The sale does not exist or belongs to another company.
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.
+

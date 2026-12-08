@@ -686,6 +686,17 @@
             ]
           },
           {
+            "group": "Returns",
+            "pages": [
+              "dev/ecommerce/returns",
+              "dev/endpoints/ecommerce-returns-list",
+              "dev/endpoints/ecommerce-return-get",
+              "dev/endpoints/ecommerce-sale-returns",
+              "dev/endpoints/ecommerce-return-create",
+              "dev/endpoints/ecommerce-return-void"
+            ]
+          },
+          {
             "group": "Transfers between branches",
             "pages": [
               "dev/ecommerce/stock-transfers",
@@ -706,6 +717,7 @@
               "dev/endpoints/ecommerce-sale-dte-issue",
               "dev/endpoints/ecommerce-sale-documents",
               "dev/endpoints/ecommerce-invoicing-document-pdf",
+              "dev/endpoints/ecommerce-invoicing-document-xml",
               "dev/ecommerce/auto-issue",
               "dev/endpoints/ecommerce-invoicing-settings",
               "dev/endpoints/ecommerce-invoicing-settings-update",

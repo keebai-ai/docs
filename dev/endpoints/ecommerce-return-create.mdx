@@ -1,0 +1,164 @@
+---
+title: "POST /v1/ecommerce/returns"
+sidebarTitle: "POST ecommerce/returns"
+description: "Return products, adjust prices or correct receiver data with an electronic credit note."
+openapi: "POST /v1/ecommerce/returns"
+---
+
+Creates a [return](/dev/ecommerce/returns). The electronic credit note is issued at the SII **first**; only when it is issued are the return, the stock, the cash movement or the customer balance recorded. If the SII or the issuer fails, nothing changes.
+
+## Endpoint
+
+```
+POST https://api.keebai.com/v1/ecommerce/returns
+```
+
+## Required scope
+
+`ecommerce:returns:write` for `kind: "product"` and `kind: "text"`; `ecommerce:returns:adjust` for `kind: "price"`.
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+| `Content-Type` | Yes | `application/json` |
+| `Idempotency-Key` | No | Up to 255 characters. A retry with the same key reuses the same credit or debit note instead of issuing another. |
+
+## Body
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `kind` | `string` | Yes | `product` (return lines; stock goes back), `price` (price difference, no stock) or `text` (corrects the receiver data, credit note for $0). |
+| `documents[]` | `object[]` | Yes | `{ sale_id, document_id }` of current sale documents (boleta, boleta exenta, factura, factura exenta). `product` and `text`: exactly one. `price`: one or more of the same customer — one credit note with one reference per document. |
+| `lines[]` | `object[]` | `product`, `price` | `product`: `{ sale_id, line_key, quantity }`, at most the line's `remaining` ([`GET /v1/ecommerce/sales/{id}/returns`](/dev/endpoints/ecommerce-sale-returns)). `price`: `{ sale_id, line_key, quantity, unit_difference }` or a free text line `{ description, quantity, unit_difference }`; `unit_difference` is the difference per unit, VAT included, in pesos. Not sent with `text`. |
+| `branch_id` | `string` | No | Branch of the credit note; returned stock goes into it. Defaults to the sale's branch. |
+| `returned_at` | `string` | No | Credit note date, `YYYY-MM-DD`. Defaults to today. Reports and the register count the return on this day. |
+| `reason` | `string` | Yes | Up to 90 characters; it goes on the credit note reference. |
+| `refund` | `object` | `product`, `price` | `{ type, method?, reference? }`. `type`: `cash` (cash out of the register), `other` (another method, only recorded — Keebai never refunds at a payment gateway; `method` is an active payment method other than `cash`), `credit` (customer balance) or `exchange` (payment method in a new sale). `credit` and `exchange` need a customer. |
+| `customer` | `object` | When the sale has none | `{ customer_id?, name, rut?, email? }`. A boleta without a customer needs it. |
+| `receiver` | `object` | `text` | The corrected receiver data: `{ rut, legal_name, activity?, address?, commune?, email? }`. |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl -X POST "https://api.keebai.com/v1/ecommerce/returns" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: ret-1842-01" \
+  -d '{"kind":"product","documents":[{"sale_id":"6b16a0010a3f8c2cdf7c0a01","document_id":"6b16a0010a3f8c2cdf7c0b42"}],"lines":[{"sale_id":"6b16a0010a3f8c2cdf7c0a01","line_key":"lk-0","quantity":6},{"sale_id":"6b16a0010a3f8c2cdf7c0a01","line_key":"lk-1","quantity":12}],"returned_at":"2026-12-03","reason":"Producto dañado","refund":{"type":"cash"}}'
+```
+
+```js JavaScript
+const response = await fetch("https://api.keebai.com/v1/ecommerce/returns", {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}`,
+    "Content-Type": "application/json",
+    "Idempotency-Key": "ret-1842-01",
+  },
+  body: JSON.stringify({"kind":"product","documents":[{"sale_id":"6b16a0010a3f8c2cdf7c0a01","document_id":"6b16a0010a3f8c2cdf7c0b42"}],"lines":[{"sale_id":"6b16a0010a3f8c2cdf7c0a01","line_key":"lk-0","quantity":6},{"sale_id":"6b16a0010a3f8c2cdf7c0a01","line_key":"lk-1","quantity":12}],"returned_at":"2026-12-03","reason":"Producto dañado","refund":{"type":"cash"}}),
+});
+const result = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.post(
+    "https://api.keebai.com/v1/ecommerce/returns",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}", "Idempotency-Key": "ret-1842-01"},
+    json={"kind":"product","documents":[{"sale_id":"6b16a0010a3f8c2cdf7c0a01","document_id":"6b16a0010a3f8c2cdf7c0b42"}],"lines":[{"sale_id":"6b16a0010a3f8c2cdf7c0a01","line_key":"lk-0","quantity":6},{"sale_id":"6b16a0010a3f8c2cdf7c0a01","line_key":"lk-1","quantity":12}],"returned_at":"2026-12-03","reason":"Producto dañado","refund":{"type":"cash"}},
+    timeout=120,
+)
+resp.raise_for_status()
+result = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 201 Created
+
+The return, with the shape of [`GET /v1/ecommerce/returns/{id}`](/dev/endpoints/ecommerce-return-get).
+
+```json
+{
+  "_id": "6b16c0010a3f8c2cdf7c0e01",
+  "number": 41,
+  "kind": "product",
+  "status": "active",
+  "branch_id": "6b14d401b034007034534028",
+  "returned_at": "2026-12-03T16:05:00.000Z",
+  "reason": "Producto dañado",
+  "documents": [
+    { "sale_id": "6b16a0010a3f8c2cdf7c0a01", "sale_number": 1018, "document_id": "6b16a0010a3f8c2cdf7c0b42", "document_type": "boleta", "folio": 1842 }
+  ],
+  "lines": [
+    { "sale_id": "6b16a0010a3f8c2cdf7c0a01", "line_key": "lk-0", "name": "Bebida cola 1,5 L", "sku": "BEB-COLA-15", "product_id": "6b14d492a943f649e195db9d", "description": null, "quantity": 6, "unit_difference": null, "amount": 7140, "net": 6000, "unit_cost": 820 },
+    { "sale_id": "6b16a0010a3f8c2cdf7c0a01", "line_key": "lk-1", "name": "Galletas de vainilla 120 g", "sku": "GAL-VAI-120", "product_id": "6b14d492a943f649e195dbad", "description": null, "quantity": 12, "unit_difference": null, "amount": 5880, "net": 4941, "unit_cost": 310 }
+  ],
+  "amount": 13020,
+  "net": 10941,
+  "tax": 2079,
+  "customer": { "customer_id": "6b14d4ad5f14abbe03977eb4", "name": "Minimarket El Trébol Limitada", "rut": "77421368-6" },
+  "receiver": null,
+  "credit_note": { "document_id": "6b16c0020a3f8c2cdf7c0e02", "folio": 318, "issued_at": "2026-12-03T16:05:00.000Z", "credit_code": 3 },
+  "debit_note": null,
+  "refund": { "type": "cash", "method": "cash", "reference": null },
+  "credit": null,
+  "voided": null,
+  "created_by": { "user_id": "6b14d401b03400703453402c", "name": "Camila Rojas" },
+  "created_at": "2026-12-03T16:05:12.000Z"
+}
+```
+
+### 400 Bad Request
+
+| `code` | Meaning |
+|---|---|
+| `VALIDATION_ERROR` | The body does not match the schema. |
+| `RETURN_EMPTY` | No line with a quantity. |
+| `RETURN_REFUND_REQUIRED` | `refund` is missing on a `product` or `price` return. |
+| `RETURN_RECEIVER_REQUIRED` | `receiver` is missing on a `text` adjustment. |
+| `dte_type_not_enabled` | The company has no credit note folios. |
+
+### 401 Unauthorized
+
+Missing, invalid, revoked, or expired token.
+
+### 403 Forbidden
+
+`INSUFFICIENT_SCOPE` — the token does not have the scope of the `kind`, or your role lacks `sales.returns` / `sales.price_adjustments`.
+
+### 404 Not Found
+
+`RETURN_DOCUMENT_NOT_FOUND` — the document is not a sale document of that sale.
+
+### 409 Conflict
+
+| `code` | Meaning |
+|---|---|
+| `DOCUMENT_ISSUE_IN_PROGRESS` | Another document of the same sale is being issued. Retry in a moment. |
+
+### 422 Unprocessable Entity
+
+| `code` | Meaning |
+|---|---|
+| `RETURN_DOCUMENT_ANNULLED` | The document is already fully credited. |
+| `RETURN_SALE_CANCELLED` | The sale is cancelled. |
+| `RETURN_LINE_NOT_FOUND` | A `line_key` is not a returnable line of that sale. |
+| `RETURN_QUANTITY_EXCEEDED` | More units than the line has left (`line_key`, `remaining`). |
+| `RETURN_AMOUNT_EXCEEDED` | The price adjustment credits more than what is left of the document (`document_id`, `remaining`). |
+| `RETURN_CUSTOMER_REQUIRED` | The sale has no customer and `customer` was not sent, or `credit`/`exchange` without a customer. |
+| `RETURN_DOCUMENTS_CUSTOMER_MISMATCH` | A price adjustment over documents of different customers. |
+| `RETURN_METHOD_INVALID` | `refund.method` is not an active payment method other than `cash`. |
+| `RETURN_CREDIT_NOTE_FAILED` | The SII or the issuer rejected the credit note; `message` says why. Nothing was recorded. |
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.
+

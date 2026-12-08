@@ -1,0 +1,136 @@
+---
+title: "GET /v1/ecommerce/returns/{id}"
+sidebarTitle: "GET ecommerce/returns/{id}"
+description: "Get one return with its documents, lines, credit note and refund."
+openapi: "GET /v1/ecommerce/returns/{id}"
+---
+
+Returns one [return](/dev/ecommerce/returns): the documents it references, its lines with amount and cost, the credit note, the debit note when voided, how the money went back and the customer balance it left.
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/ecommerce/returns/{id}
+```
+
+## Required scope
+
+`ecommerce:sales:read`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Path parameters
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `id` | `string` | Yes | Return id. |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl "https://api.keebai.com/v1/ecommerce/returns/6b16c0010a3f8c2cdf7c0e01" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+```js JavaScript
+const response = await fetch("https://api.keebai.com/v1/ecommerce/returns/6b16c0010a3f8c2cdf7c0e01", {
+  method: "GET",
+  headers: {
+    Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}`,
+  },
+});
+const result = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.get(
+    "https://api.keebai.com/v1/ecommerce/returns/6b16c0010a3f8c2cdf7c0e01",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    timeout=120,
+)
+resp.raise_for_status()
+result = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "_id": "6b16c0010a3f8c2cdf7c0e01",
+  "number": 41,
+  "kind": "product",
+  "status": "active",
+  "branch_id": "6b14d401b034007034534028",
+  "returned_at": "2026-12-03T16:05:00.000Z",
+  "reason": "Producto dañado",
+  "documents": [
+    { "sale_id": "6b16a0010a3f8c2cdf7c0a01", "sale_number": 1018, "document_id": "6b16a0010a3f8c2cdf7c0b42", "document_type": "boleta", "folio": 1842 }
+  ],
+  "lines": [
+    { "sale_id": "6b16a0010a3f8c2cdf7c0a01", "line_key": "lk-0", "name": "Bebida cola 1,5 L", "sku": "BEB-COLA-15", "product_id": "6b14d492a943f649e195db9d", "description": null, "quantity": 6, "unit_difference": null, "amount": 7140, "net": 6000, "unit_cost": 820 },
+    { "sale_id": "6b16a0010a3f8c2cdf7c0a01", "line_key": "lk-1", "name": "Galletas de vainilla 120 g", "sku": "GAL-VAI-120", "product_id": "6b14d492a943f649e195dbad", "description": null, "quantity": 12, "unit_difference": null, "amount": 5880, "net": 4941, "unit_cost": 310 }
+  ],
+  "amount": 13020,
+  "net": 10941,
+  "tax": 2079,
+  "customer": { "customer_id": "6b14d4ad5f14abbe03977eb4", "name": "Minimarket El Trébol Limitada", "rut": "77421368-6" },
+  "receiver": null,
+  "credit_note": { "document_id": "6b16c0020a3f8c2cdf7c0e02", "folio": 318, "issued_at": "2026-12-03T16:05:00.000Z", "credit_code": 3 },
+  "debit_note": null,
+  "refund": { "type": "cash", "method": "cash", "reference": null },
+  "credit": null,
+  "voided": null,
+  "created_by": { "user_id": "6b14d401b03400703453402c", "name": "Camila Rojas" },
+  "created_at": "2026-12-03T16:05:12.000Z"
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `_id` | `string` | Return id. |
+| `number` | `integer` | Correlative number of the return in the company. |
+| `kind` | `string` | `product`, `price` or `text`. |
+| `status` | `string` | `active` or `voided`. |
+| `branch_id` | `string \| null` | Branch of the credit note; returned stock went here. |
+| `returned_at` | `string` | Credit note date. Reports subtract the return on this day. |
+| `reason` | `string` | Reason given. |
+| `documents[]` | `object[]` | The referenced sale documents: `sale_id`, `sale_number`, `document_id`, `document_type`, `folio`. |
+| `lines[]` | `object[]` | Returned or adjusted lines: `sale_id`, `line_key`, `name`, `sku`, `product_id`, `description` (free text line), `quantity`, `unit_difference` (price adjustments), `amount` (VAT included), `net`, `unit_cost` (cost the stock came back with). |
+| `amount` / `net` / `tax` | `integer` | Credit note total, net and VAT. |
+| `customer` | `object \| null` | `customer_id`, `name`, `rut`. |
+| `receiver` | `object \| null` | Text adjustments: the corrected receiver data. |
+| `credit_note` | `object` | `document_id`, `folio`, `issued_at`, `credit_code` (`1` voids the document, `2` corrects text, `3` corrects amounts). |
+| `debit_note` | `object \| null` | The debit note that voided the return. |
+| `refund` | `object \| null` | `type` (`cash`, `other`, `credit`, `exchange`), `method`, `reference`. |
+| `credit` | `object \| null` | With `credit` or `exchange`: `credit_id`, `status` (`available`, `applied`, `void`), `balance` and `applications[]` (`sale_id`, `sale_number`, `amount`, `at`) where it was used as payment. |
+| `voided` | `object \| null` | `at`, `reason`, `by`. |
+| `created_by` / `created_at` | | Who created it and when. |
+
+### 401 Unauthorized
+
+Missing, invalid, revoked, or expired token.
+
+### 403 Forbidden
+
+`INSUFFICIENT_SCOPE` — the token does not have `ecommerce:sales:read`.
+
+### 404 Not Found
+
+`RETURN_NOT_FOUND` — the return does not exist or belongs to another company.
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.
+

@@ -1,0 +1,87 @@
+---
+title: "GET /v1/ecommerce/invoicing/documents/{id}/xml"
+sidebarTitle: "GET ecommerce/invoicing/documents/{id}/xml"
+description: "Download the XML of an issued electronic tax document (DTE)."
+openapi: "GET /v1/ecommerce/invoicing/documents/{id}/xml"
+---
+
+Returns the signed XML of one DTE — boleta, factura, credit note or debit note — as sent to the SII, as raw bytes. Take the document id from [`GET /v1/ecommerce/sales/{id}/documents`](/dev/endpoints/ecommerce-sale-documents).
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/ecommerce/invoicing/documents/{id}/xml
+```
+
+## Required scope
+
+`ecommerce:invoicing:read`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Path parameters
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `id` | `string` | Yes | Document id, from the sale's documents. |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl "https://api.keebai.com/v1/ecommerce/invoicing/documents/6b16c0020a3f8c2cdf7c0e02/xml" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -o nota-credito-318.xml
+```
+
+```js JavaScript
+const response = await fetch("https://api.keebai.com/v1/ecommerce/invoicing/documents/6b16c0020a3f8c2cdf7c0e02/xml", {
+  method: "GET",
+  headers: {
+    Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}`,
+  },
+});
+const result = await response.blob();
+```
+
+```python Python
+import os, requests
+
+resp = requests.get(
+    "https://api.keebai.com/v1/ecommerce/invoicing/documents/6b16c0020a3f8c2cdf7c0e02/xml",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    timeout=120,
+)
+resp.raise_for_status()
+result = resp.content
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+`Content-Type: text/xml; charset=ISO-8859-1`, with `Content-Disposition: attachment; filename="DTE_<rut>_<code>_<folio>.xml"`.
+
+### 401 Unauthorized
+
+Missing, invalid, revoked, or expired token.
+
+### 403 Forbidden
+
+`INSUFFICIENT_SCOPE` — the token does not have `ecommerce:invoicing:read`.
+
+### 404 Not Found
+
+The document does not exist, belongs to another company, or has no signed XML.
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.
+
