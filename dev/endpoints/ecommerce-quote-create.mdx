@@ -38,15 +38,16 @@ Minting `ecommerce:quotes:manage` takes `ecommerce.quotes.manage` in your Keebai
 | `customer` | `object` | No | `customer_id`, `name`, `rut`, `email`, `phone`, `address`, `commune`, `city`, `activity`. |
 | `price_list_id` | `string` | No | ObjectId of the price list used for the unit prices. `base` falls back to the base price; empty means every item carries its own unit price. |
 | `items` | `object[]` | Yes | 1 or more line items. |
-| `items[].kind` | `string` | Yes | `product`, `service` or `custom` (same enum as a sale line). |
+| `items[].kind` | `string` | Yes | `product`, `service`, `custom` or `pack` (same enum as a sale line). |
 | `items[].product_id` | `string` | No | ObjectId of the product. |
 | `items[].variant_id` | `string` | No | ObjectId of the variant. |
-| `items[].item_id` | `string` | No | For services and custom items — the catalog id. |
+| `items[].item_id` | `string` | No | For services and custom items — the catalog id. For a `pack` line, the ObjectId of the pack. |
 | `items[].name` | `string` | Yes | Line name, up to 500 characters. |
 | `items[].sku` | `string` | No | Up to 100 characters. |
 | `items[].quantity` | `number` | Yes | ≥ 0. |
-| `items[].unit_price` | `number` | No | VAT-included unit price. A product line without it resolves to `price_list_id` or the product's own price. |
+| `items[].unit_price` | `number` | No | VAT-included unit price. A product or pack line without it resolves to its price in `price_list_id` (the price fixed there, else the list's rule over its own price) or its own price. |
 | `items[].discount_percentage` | `number` | No | `0`–`100`. |
+| `items[].choices` | `object[]` | No | Pack lines only: `{product_id, variant_id}` for each product of the pack sold in a variant picked at sale. Converting the quote without them fails with `PACK_CHOICE_REQUIRED` when the pack needs one. |
 | `items[].exempt` | `boolean` | No | Line exempt from VAT. |
 | `items[].comment` | `string` | No | Up to 500 characters. |
 | `valid_until` | `string` | No | `YYYY-MM-DD`. `quote` only; defaults to 7 days from today (America/Santiago). |
