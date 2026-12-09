@@ -75,6 +75,7 @@ items = resp.json()["items"]
       },
       "default_document": "boleta",
       "allowed_documents": [],
+      "allow_negative_stock": false,
       "updated_at": "2026-12-08T12:00:00.000Z"
     },
     {
@@ -83,6 +84,7 @@ items = resp.json()["items"]
       "users": [],
       "default_document": "factura",
       "allowed_documents": ["factura", "factura_exenta"],
+      "allow_negative_stock": true,
       "updated_at": "2026-12-08T12:05:00.000Z"
     }
   ]
@@ -103,6 +105,7 @@ items = resp.json()["items"]
 | `items[].quick.ask_seller` | `boolean` | Ask the seller on every sale. |
 | `items[].default_document` | `string` | `boleta`, `boleta_exenta`, `factura` or `factura_exenta`: the document the POS opens with. Omitted when the branch has no document rule — the POS opens with `boleta` and automatic issuing keeps the company default. |
 | `items[].allowed_documents` | `string[]` | Sale documents the branch offers. Empty = all four. |
+| `items[].allow_negative_stock` | `boolean` | "Permitir vender sin stock": a sale at this branch (POS, staff sale, checkout) may leave its stock below 0; the next reception covers it. `false` = a sale short of stock at the branch is refused. Adjustments, transfers, receptions and dispatches always keep their stock check. |
 | `items[].updated_at` | `string` | Last change, ISO 8601. |
 
 ### 401 Unauthorized

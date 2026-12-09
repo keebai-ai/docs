@@ -1,0 +1,116 @@
+---
+title: "POST /v1/ecommerce/sale-notice-rules"
+sidebarTitle: "POST ecommerce/sale-notice-rules"
+description: "Create a sale notice: who to tell, and how, when a confirmed sale matches."
+openapi: "POST /v1/ecommerce/sale-notice-rules"
+---
+
+Creates a sale notice rule. The rule is **off** unless you send `enabled: true`. See [how notices are sent](/dev/endpoints/ecommerce-sale-notice-rules#how-notices-are-sent).
+
+## Endpoint
+
+```
+POST https://api.keebai.com/v1/ecommerce/sale-notice-rules
+```
+
+## Required scope
+
+`ecommerce:sales_settings:manage`
+
+<Note>
+  **The scope comes from your role.** Minting a token with `ecommerce:sales_settings:manage` requires the permission to manage sales settings in your Keebai role, unless you are the company owner or a superuser. See [scopes](/dev/scopes#scopes-are-independent-from-role-permissions).
+</Note>
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+| `Content-Type` | Yes | `application/json` |
+
+## Body
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `name` | `string` | Yes | Up to 80 characters. |
+| `enabled` | `boolean` | No | `false` when absent. |
+| `trigger.type` | `"document"` \| `"any_sale"` | Yes | When to notify. |
+| `trigger.document_types` | `string[]` | With `document` | At least one of `factura`, `factura_exenta`, `boleta`, `boleta_exenta`. Never SII codes. |
+| `filters.branch_ids` | `string[]` | No | Branches of the company; empty = every branch. |
+| `filters.min_total` | `integer \| null` | No | Minimum sale total (CLP). |
+| `filters.channels_of_sale` | `string[]` | No | `pos`, `online`, `external`, `agent`; empty = every channel. |
+| `recipients.user_ids` | `string[]` | Yes | 1 to 50 members of the company's team. |
+| `channels.push` / `channels.email` | `boolean` | At least one `true` | How to notify. |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl -X POST https://api.keebai.com/v1/ecommerce/sale-notice-rules \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Invoices and receipts",
+    "enabled": true,
+    "trigger": { "type": "document", "document_types": ["factura", "boleta"] },
+    "recipients": { "user_ids": ["65d3e4f5a6b7c8d9e0f1a901"] },
+    "channels": { "push": true, "email": true }
+  }'
+```
+
+```js JavaScript
+const response = await fetch("https://api.keebai.com/v1/ecommerce/sale-notice-rules", {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    name: "Invoices and receipts",
+    enabled: true,
+    trigger: { type: "document", document_types: ["factura", "boleta"] },
+    recipients: { user_ids: ["65d3e4f5a6b7c8d9e0f1a901"] },
+    channels: { push: true, email: true },
+  }),
+});
+const rule = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.post(
+    "https://api.keebai.com/v1/ecommerce/sale-notice-rules",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    json={
+        "name": "Invoices and receipts",
+        "enabled": True,
+        "trigger": {"type": "document", "document_types": ["factura", "boleta"]},
+        "recipients": {"user_ids": ["65d3e4f5a6b7c8d9e0f1a901"]},
+        "channels": {"push": True, "email": True},
+    },
+    timeout=30,
+)
+resp.raise_for_status()
+rule = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 201 Created
+
+The rule, with the same shape as in [the list](/dev/endpoints/ecommerce-sale-notice-rules#response).
+
+### Errors
+
+| Status | Code | When |
+|---|---|---|
+| 400 | `SALE_NOTICE_DOCUMENT_TYPES_REQUIRED` | `document` trigger without document types. |
+| 400 | `SALE_NOTICE_CHANNEL_REQUIRED` | Neither push nor email. |
+| 400 | `SALE_NOTICE_RECIPIENTS_REQUIRED` | No recipients. |
+| 400 | `SALE_NOTICE_RECIPIENTS_INVALID` | A user is not an active member of the company (`user_ids` lists them). |
+| 400 | `SALE_NOTICE_BRANCHES_INVALID` | A branch is not of the company (`branch_ids` lists them). |
+| 409 | `SALE_NOTICE_RULES_LIMIT` | The company already has 50 rules. |

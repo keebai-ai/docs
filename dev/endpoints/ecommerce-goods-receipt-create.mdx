@@ -13,6 +13,8 @@ Adds to stock what arrived from a supplier — see [receiving goods](/dev/ecomme
 
 Name, code and document quantity always come from the document, never from the body. Anything that came and is not on the document goes as a line added by hand (no `line`, with `name`, `product_id` and `quantity`).
 
+A line can also receive a **pack** instead of a product: a box bought from the supplier (say "Gillete 3h, caja 10 unidades") that you also sell as a pack. Send `pack_id` instead of `product_id`/`variant_id`; `quantity` counts packs and `unit_cost` is the cost of one pack. Each product of the pack gets packs × its units (10 boxes of 10 = 100 units), and the line cost is split among them by list price × units, the rule a pack sale uses (equal parts when every product is listed at 0). The receipt keeps the pack line with its `components`: what each product received and at what net unit cost. With `save_maps`, the supplier's code is remembered as that pack, so the next [draft](/dev/endpoints/ecommerce-goods-receipt-draft) proposes it.
+
 A document is received **once**: the same document, or the guía and the factura of the same goods, answers `409 ALREADY_RECEIVED`. A manual folio already used by the same supplier is rejected unless you send `force: true` ("Recibir igual"). With `purchase_order_id`, that open order of the same supplier becomes received. With `save_maps` (default `true`), each line's supplier code is remembered for the next draft.
 
 ## Endpoint
@@ -51,9 +53,11 @@ Minting `ecommerce:purchases:receive` takes `ecommerce.stock.purchase_receive` i
 | `lines[].supplier_code` | `string` | No | Only for a line added by hand: the supplier's code, up to 60. |
 | `lines[].sku` | `string` | No | SKU at the time of the receipt, up to 60. |
 | `lines[].quantity` | `integer` | Yes | Units that arrived, `0`–`1,000,000`. `0` means the line did not arrive. (Alias `received_qty` is also accepted.) |
-| `lines[].product_id` | `string` | When `quantity` > 0 | Product the units go to. |
+| `lines[].product_id` | `string` | When `quantity` > 0, unless `pack_id` | Product the units go to. |
 | `lines[].variant_id` | `string` | No | Its variant. |
-| `lines[].unit_cost` | `number` | No | Net unit cost, up to 4 decimals. A document line defaults to the document's. |
+| `lines[].pack_id` | `string` | No | A pack instead of a product: `quantity` counts packs and its products get packs × units. Never together with `product_id`/`variant_id`. |
+| `lines[].choices` | `object[]` | No | Only with `pack_id`: `{ product_id, variant_id }` for each product of the pack that has several variants. |
+| `lines[].unit_cost` | `number` | No | Net unit cost, up to 4 decimals (of one pack, with `pack_id`). A document line defaults to the document's. |
 | `purchase_order_id` | `string` | No | Open purchase order of the same supplier; it becomes received. |
 | `save_maps` | `boolean` | No | Remember each line's code → product for this supplier. Defaults to `true`. |
 | `force` | `boolean` | No | Override the check that blocks a repeated manual folio for the same supplier ("Recibir igual"). Never overrides the `received_dte` check. |
@@ -122,7 +126,46 @@ curl -X POST "https://api.keebai.com/v1/ecommerce/goods-receipts" \
   }'
 ```
 
+```bash Pack
+curl -X POST "https://api.keebai.com/v1/ecommerce/goods-receipts" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "document": { "kind": "none" },
+    "supplier": { "name": "Distribuidora Andes" },
+    "branch_id": "6b0f11c2d4a1b30012000001",
+    "lines": [
+      { "pack_id": "6b1c0003f1e0a90012ac0003", "quantity": 10, "unit_cost": 5000 }
+    ]
+  }'
+```
+
 </CodeGroup>
+
+The pack line of that receipt comes back with what it put in stock: 100 units of the product at `500` each.
+
+```json
+{
+  "name": "Gillete 3h (caja 10 unidades)",
+  "sku": "GIL-3H-10",
+  "doc_qty": null,
+  "received_qty": 10,
+  "product_id": null,
+  "variant_id": null,
+  "unit_cost": 5000,
+  "pack_id": "6b1c0003f1e0a90012ac0003",
+  "components": [
+    {
+      "product_id": "6b0f3301d4a1b30012001009",
+      "variant_id": null,
+      "name": "Gillete 3h (Unidad)",
+      "sku": "GIL-3H-1",
+      "quantity": 100,
+      "unit_cost": 500
+    }
+  ]
+}
+```
 
 ```js JavaScript
 const response = await fetch("https://api.keebai.com/v1/ecommerce/goods-receipts", {
@@ -221,6 +264,7 @@ The receipt, as [`GET /v1/ecommerce/goods-receipts/{id}`](/dev/endpoints/ecommer
 | `code` | Meaning |
 |---|---|
 | `INVALID_IDEMPOTENCY_KEY` | The `Idempotency-Key` header is longer than 255 characters. |
+| `PACK_CHOICE_REQUIRED` | A pack line names a product with several variants without its variant in `choices`. `product_id` is that product. |
 
 Or the body does not match the schema (for example `document.kind: "manual"` without `document_type`, `folio` or `date`).
 
@@ -262,6 +306,9 @@ Or the document is not in your received documents inbox.
 | `GOODS_RECEIPT_PRODUCT_REQUIRED` | A line with units has no `product_id`. |
 | `GOODS_RECEIPT_LINE_INVALID` | A line added by hand lacks its product or its units. |
 | `GOODS_RECEIPT_LINE_UNKNOWN` | A `line` is not on the document, or is repeated. |
+| `GOODS_RECEIPT_LINE_TARGET_INVALID` | A line sends `pack_id` together with `product_id` or `variant_id`. `index` is the line. |
+| `PACK_NOT_FOUND` | A `pack_id` is not an active pack of the company. `index` is the line. |
+| `PACK_CHOICE_INVALID` | A `choices` variant is not of that product of the pack. |
 | `BRANCH_REQUIRED` | The company keeps stock per branch: send `branch_id`. |
 | `PURCHASE_ORDER_SUPPLIER_MISMATCH` | The purchase order is from another supplier. |
 

@@ -7,7 +7,7 @@ openapi: "GET /v1/ecommerce/goods-receipts/draft"
 
 Opens a supplier's document from the received documents inbox the way **Receive goods** does: its lines, each with the product of your catalog it matches, whether the document was already received, and the open purchase orders of that supplier. Nothing is written. Use it to fill [`POST /v1/ecommerce/goods-receipts`](/dev/endpoints/ecommerce-goods-receipt-create).
 
-A line matches a product by the supplier's code saved on an earlier receipt (`map`), by SKU, or by barcode. Without the document's XML, `lines_available` is `false` and the lines are added by hand.
+A line matches a product by the supplier's code saved on an earlier receipt (`map`), by SKU, or by barcode. A code saved as a **pack** (a box received as such) matches that pack: `match.product_id` is `null`, `match.pack_id` names it and `match.components` lists the products one pack holds (`product_id`, `variant_id`, `name`, `quantity`); receive the line with that `pack_id`. Without the document's XML, `lines_available` is `false` and the lines are added by hand.
 
 ## Endpoint
 

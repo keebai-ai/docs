@@ -1,0 +1,44 @@
+---
+title: "PATCH /v1/ecommerce/sale-notice-rules/{id}"
+sidebarTitle: "PATCH ecommerce/sale-notice-rules/{id}"
+description: "Change a sale notice, or turn it on or off."
+openapi: "PATCH /v1/ecommerce/sale-notice-rules/{id}"
+---
+
+Changes a sale notice rule. Each block you send (`trigger`, `filters`, `recipients`, `channels`) replaces the stored one whole; what you leave out stays as it was. Send `{ "enabled": false }` to pause a rule and `{ "enabled": true }` to turn it back on.
+
+## Endpoint
+
+```
+PATCH https://api.keebai.com/v1/ecommerce/sale-notice-rules/{id}
+```
+
+## Required scope
+
+`ecommerce:sales_settings:manage`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+| `Content-Type` | Yes | `application/json` |
+
+## Body
+
+The same fields as [create](/dev/endpoints/ecommerce-sale-notice-rule-create#body), all optional.
+
+## Example request
+
+```bash curl
+curl -X PATCH https://api.keebai.com/v1/ecommerce/sale-notice-rules/65d3e4f5a6b7c8d9e0f1b101 \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{ "enabled": false }'
+```
+
+## Response
+
+### 200 OK
+
+The rule as stored. Same errors as [create](/dev/endpoints/ecommerce-sale-notice-rule-create#errors), plus 404 `SALE_NOTICE_RULE_NOT_FOUND`.

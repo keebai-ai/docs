@@ -627,6 +627,15 @@
             ]
           },
           {
+            "group": "Sale notices",
+            "pages": [
+              "dev/endpoints/ecommerce-sale-notice-rules",
+              "dev/endpoints/ecommerce-sale-notice-rule-create",
+              "dev/endpoints/ecommerce-sale-notice-rule-update",
+              "dev/endpoints/ecommerce-sale-notice-rule-delete"
+            ]
+          },
+          {
             "group": "Quotes",
             "pages": [
               "dev/endpoints/ecommerce-quotes-list",

@@ -7,7 +7,9 @@ openapi: "PATCH /v1/ecommerce/goods-receipts/{id}"
 
 Edits a [goods receipt](/dev/ecommerce/goods-receipts): `document`, `supplier`, `branch_id`, `costs_include_tax`, `note` or `lines`. The service rewrites the stock movement for each line to keep the total consistent with what you now say arrived.
 
-Allowed only while none of the receipt's products has had a later stock movement. Any later movement answers `409 RECEIPT_HAS_LATER_MOVEMENTS`.
+A pack line (`pack_id`) that stays in `lines` keeps the products it was received with, even if the pack changed or was deactivated since: its units follow the new `quantity` and its new `unit_cost` is split by the shares it already had. A new pack line reads the pack as it is now.
+
+Allowed only while none of the receipt's products (a pack's products included) has had a later stock movement. Any later movement answers `409 RECEIPT_HAS_LATER_MOVEMENTS`.
 
 ## Endpoint
 

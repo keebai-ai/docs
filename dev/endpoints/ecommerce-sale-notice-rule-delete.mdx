@@ -1,0 +1,41 @@
+---
+title: "DELETE /v1/ecommerce/sale-notice-rules/{id}"
+sidebarTitle: "DELETE ecommerce/sale-notice-rules/{id}"
+description: "Delete a sale notice."
+openapi: "DELETE /v1/ecommerce/sale-notice-rules/{id}"
+---
+
+Deletes a sale notice rule. Notices already sent are not affected. To stop it for a while, [turn it off](/dev/endpoints/ecommerce-sale-notice-rule-update) instead.
+
+## Endpoint
+
+```
+DELETE https://api.keebai.com/v1/ecommerce/sale-notice-rules/{id}
+```
+
+## Required scope
+
+`ecommerce:sales_settings:manage`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Example request
+
+```bash curl
+curl -X DELETE https://api.keebai.com/v1/ecommerce/sale-notice-rules/65d3e4f5a6b7c8d9e0f1b101 \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+## Response
+
+### 200 OK
+
+```json
+{ "id": "65d3e4f5a6b7c8d9e0f1b101", "deleted": true }
+```
+
+404 `SALE_NOTICE_RULE_NOT_FOUND` when the rule does not exist in the company.
