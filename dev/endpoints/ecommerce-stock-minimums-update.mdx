@@ -1,0 +1,121 @@
+---
+title: "PUT /v1/ecommerce/stock-minimums"
+sidebarTitle: "PUT ecommerce/stock-minimums"
+description: "Set, change or remove stock alerts of products per branch, by days of stock or by quantity."
+openapi: "PUT /v1/ecommerce/stock-minimums"
+---
+
+Sets the stock alerts of each variant (or product without variants) in each branch. A variant can have, in each branch, one alert **by days** and one **by quantity** at the same time. Each item creates, changes or removes (`value: null`) only the alert of its `type`: the alert of the other type is left as it was. Only the items you send change.
+
+Saving an alert sends no notice. The notice goes out when a sale, an adjustment or a transfer leaves the variant critical, as configured in [stock alert settings](/dev/endpoints/ecommerce-stock-alert-settings). To give the same alert to many products at once, use [`POST /v1/ecommerce/stock-minimums/assign`](/dev/endpoints/ecommerce-stock-minimums-assign).
+
+## Endpoint
+
+```
+PUT https://api.keebai.com/v1/ecommerce/stock-minimums
+```
+
+## Required scope
+
+`ecommerce:stock:write`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+| `Content-Type` | Yes | `application/json` |
+
+## Body
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `items` | `object[]` | Yes | From 1 to 2000 items. |
+| `items[].product_id` | `string` | Yes | `ObjectId` of the product. |
+| `items[].variant_id` | `string \| null` | Conditional | `ObjectId` of the variant. Required on products with variants. |
+| `items[].branch_id` | `string \| null` | Yes | Branch; `null` or `warehouse` is the warehouse. |
+| `items[].type` | `string` | Yes | `days` or `quantity`. |
+| `items[].value` | `number \| null` | Yes | `quantity`: minimum units, a whole number `0` or more. `days`: minimum days of stock, above `0` with at most one decimal. `null` removes the alert of that type. |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl -X PUT https://api.keebai.com/v1/ecommerce/stock-minimums \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "items": [
+      { "product_id": "65d3e4f5a6b7c8d9e0f1a2b3", "branch_id": "65d3e4f5a6b7c8d9e0f1a0b2", "type": "days", "value": 7.5 },
+      { "product_id": "65d3e4f5a6b7c8d9e0f1a2b3", "branch_id": "65d3e4f5a6b7c8d9e0f1a0b2", "type": "quantity", "value": 20 },
+      { "product_id": "65d3e4f5a6b7c8d9e0f1a2b4", "variant_id": "65d3e4f5a6b7c8d9e0f1a2c1", "branch_id": null, "type": "days", "value": null }
+    ]
+  }'
+```
+
+```js JavaScript
+const response = await fetch("https://api.keebai.com/v1/ecommerce/stock-minimums", {
+  method: "PUT",
+  headers: {
+    Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    items: [{ product_id: productId, branch_id: branchId, type: "quantity", value: 20 }],
+  }),
+});
+const { saved, removed } = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.put(
+    "https://api.keebai.com/v1/ecommerce/stock-minimums",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    json={"items": [{"product_id": product_id, "branch_id": branch_id, "type": "days", "value": 7}]},
+    timeout=30,
+)
+resp.raise_for_status()
+result = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+```json
+{ "saved": 2, "removed": 1 }
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `saved` | `number` | Alerts created or changed. |
+| `removed` | `number` | Alerts removed. |
+
+### 400 Bad Request
+
+The body does not match the schema: no items or more than 2000, an unknown `type`, a `quantity` value that is negative or not whole, a `days` value at or below `0` or with more than one decimal, or an unknown field.
+
+### 401 Unauthorized
+
+Missing, invalid, revoked, or expired token.
+
+### 403 Forbidden
+
+| `code` | Meaning |
+|---|---|
+| `INSUFFICIENT_SCOPE` | The token does not have the `ecommerce:stock:write` scope. |
+| `BRANCH_OUT_OF_SCOPE` | A `branch_id` is outside the branches the token's user can see. |
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.
+
+## Operational notes
+
+- **Idempotent.** Sending the same items again leaves the same alerts.
+- **One alert of each type per variant and branch.** A second item for the same variant, branch and `type` in the same call keeps the last one.

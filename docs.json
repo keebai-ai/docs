@@ -584,7 +584,13 @@
               "dev/endpoints/ecommerce-stock-branch-links",
               "dev/endpoints/ecommerce-stock-branch-unlink",
               "dev/endpoints/ecommerce-stock-settings",
-              "dev/endpoints/ecommerce-stock-settings-update"
+              "dev/endpoints/ecommerce-stock-settings-update",
+              "dev/endpoints/ecommerce-stock-update",
+              "dev/endpoints/ecommerce-stock-minimums",
+              "dev/endpoints/ecommerce-stock-minimums-update",
+              "dev/endpoints/ecommerce-stock-minimums-assign",
+              "dev/endpoints/ecommerce-stock-alert-settings",
+              "dev/endpoints/ecommerce-stock-alert-settings-update"
             ]
           },
           {

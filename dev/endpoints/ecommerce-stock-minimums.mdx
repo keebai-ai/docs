@@ -1,0 +1,161 @@
+---
+title: "GET /v1/ecommerce/stock-minimums"
+sidebarTitle: "GET ecommerce/stock-minimums"
+description: "List the stock alerts of every product per branch, by days of stock or by quantity, with what is available and which ones are critical."
+openapi: "GET /v1/ecommerce/stock-minimums"
+---
+
+Returns the stock alerts of one type, one row per variant (or product without variants) and branch, next to what the branch has available, its days of stock and its average daily sales. It is the same list as Inventory › Stock › Stock alerts in the portal.
+
+## How a row becomes critical
+
+Each variant can have, in each branch, one alert **by days** and one **by quantity** (one of each type, at the same time).
+
+- **`quantity`** — critical when `available < min_stock`.
+- **`days`** — days of stock = `available` ÷ the average daily sales of that variant in that branch over the last 30 days (net of voided sales, packs counted by component). Critical when days of stock < `min_days`, or when `available` ≤ 0. A variant with no sales in the last 30 days has no days of stock and stays OK.
+
+`available` follows the same rule as [stock levels](/dev/endpoints/ecommerce-stock-levels): a linked branch reads its source branch.
+
+When the suggested minimum is on in the [stock alert settings](/dev/endpoints/ecommerce-stock-alert-settings), rows can carry `suggested_min_stock` (average daily sales over `sales_days` × `coverage_days`). Nothing is saved until you send it with [`PUT /v1/ecommerce/stock-minimums`](/dev/endpoints/ecommerce-stock-minimums-update).
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/ecommerce/stock-minimums
+```
+
+## Required scope
+
+`ecommerce:stock:read`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Query parameters
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `type` | `string` | No | `days` (default) or `quantity`: which alerts to list. |
+| `branch_id` | `string` | No | One branch, or `warehouse` for the warehouse. Without it, every branch. |
+| `search` | `string` | No | Name, SKU or barcode of the product or variant. |
+| `status` | `string` | No | `critical`: only critical rows. |
+| `page` | `integer` | No | Page, from `1`. Default `1`. |
+| `limit` | `integer` | No | Rows per page, `1`–`200`. Default `20`. |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl "https://api.keebai.com/v1/ecommerce/stock-minimums?type=days&status=critical" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+```js JavaScript
+const response = await fetch(
+  "https://api.keebai.com/v1/ecommerce/stock-minimums?type=days&status=critical",
+  { headers: { Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}` } },
+);
+const { items, kpis } = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.get(
+    "https://api.keebai.com/v1/ecommerce/stock-minimums",
+    params={"type": "days", "status": "critical"},
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    timeout=30,
+)
+resp.raise_for_status()
+page = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "items": [
+    {
+      "product_id": "65d3e4f5a6b7c8d9e0f1a2b3",
+      "variant_id": null,
+      "name": "Cloro gel 900 ml",
+      "variant_name": null,
+      "sku": "CG900",
+      "image_url": null,
+      "branch_id": "65d3e4f5a6b7c8d9e0f1a0b2",
+      "branch_name": "Local Viña del Mar",
+      "type": "days",
+      "min_stock": null,
+      "min_days": 7,
+      "available": 4,
+      "days_of_stock": 2,
+      "avg_daily_sales": 2,
+      "critical": true
+    }
+  ],
+  "kpis": {
+    "critical": 7,
+    "critical_days": 5,
+    "critical_quantity": 2,
+    "critical_branches": 2,
+    "assigned": 38,
+    "assigned_days": 30,
+    "assigned_quantity": 8,
+    "notices_today": 3
+  },
+  "counts": { "days": 30, "quantity": 8, "all": 30, "critical": 5 },
+  "total": 5,
+  "page": 1,
+  "limit": 20
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `items[].product_id`, `variant_id` | `string` | The unit; `variant_id` is `null` for a product without variants. |
+| `items[].name`, `variant_name`, `sku`, `image_url` | `string \| null` | Product data. |
+| `items[].branch_id`, `branch_name` | `string \| null` | Branch of the row; `null` is the warehouse. |
+| `items[].type` | `string` | `days` or `quantity`. |
+| `items[].min_stock` | `number \| null` | Minimum units, on a `quantity` alert. |
+| `items[].min_days` | `number \| null` | Minimum days of stock, on a `days` alert. |
+| `items[].available` | `number` | Stock available in the branch. |
+| `items[].days_of_stock` | `number \| null` | `available` ÷ `avg_daily_sales`; `null` without sales in 30 days. |
+| `items[].avg_daily_sales` | `number \| null` | Average units sold per day in the last 30 days. |
+| `items[].critical` | `boolean` | The row is critical (see above). |
+| `items[].suggested_min_stock` | `number` | Only with the suggested minimum on. |
+| `kpis.critical`, `critical_days`, `critical_quantity` | `number` | Critical rows, in total and per type. |
+| `kpis.critical_branches` | `number` | Branches with at least one critical row. |
+| `kpis.assigned`, `assigned_days`, `assigned_quantity` | `number` | Rows with an alert, in total and per type. |
+| `kpis.notices_today` | `number` | Stock alerts sent today (America/Santiago). |
+| `counts.days`, `counts.quantity` | `number` | Rows of each type with the filter, without `status`. |
+| `counts.all`, `counts.critical` | `number` | Rows of the asked `type`, and how many are critical. |
+| `total` | `number` | Rows of the filter, with `status`. |
+| `page`, `limit` | `number` | Page returned and its size. |
+
+### 400 Bad Request
+
+An unknown `type` or `status`, `limit` outside `1`–`200`, or an unknown parameter.
+
+### 401 Unauthorized
+
+Missing, invalid, revoked, or expired token.
+
+### 403 Forbidden
+
+| `code` | Meaning |
+|---|---|
+| `INSUFFICIENT_SCOPE` | The token does not have the `ecommerce:stock:read` scope. |
+| `BRANCH_OUT_OF_SCOPE` | `branch_id` is outside the branches the token's user can see. |
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.

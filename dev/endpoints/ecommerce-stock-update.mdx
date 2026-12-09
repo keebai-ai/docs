@@ -1,0 +1,152 @@
+---
+title: "POST /v1/ecommerce/stock-levels/update"
+sidebarTitle: "POST ecommerce/stock-levels/update"
+description: "Set the counted stock of many products in one branch at once. Each change is recorded as a stock adjustment with its cost."
+openapi: "POST /v1/ecommerce/stock-levels/update"
+---
+
+Corrects the stock of many products in one branch with a single call. It is the same as Inventory › Stock › Update stock in the portal.
+
+Each line carries the **new total** of a variant in the branch (what was counted), not a difference. For every line whose total changes, Keebai records one stock adjustment with the difference (new total − current stock), the `note`, and the token's user as the responsible. Each adjustment shows in [the stock movements](/dev/endpoints/ecommerce-stock-movements) and in [the stock card](/dev/endpoints/ecommerce-stock-card).
+
+- **Stock goes up:** the entry creates a lot at `unit_cost`. Without `unit_cost`, at the last cost of that branch.
+- **Stock goes down:** `unit_cost` does not apply. The units leave from the oldest lots first.
+
+## Endpoint
+
+```
+POST https://api.keebai.com/v1/ecommerce/stock-levels/update
+```
+
+## Required scope
+
+`ecommerce:stock:write`
+
+Sending `unit_cost` also needs `ecommerce:products:write` (the scope that can see costs). Without it the call answers `403 COST_NOT_ALLOWED`.
+
+<Note>
+  **The scope comes from your role.** Minting a token with `ecommerce:stock:write` requires the permission to adjust and transfer stock in your Keebai role, unless you are the company owner or a superuser. See [scopes](/dev/scopes#scopes-are-independent-from-role-permissions).
+</Note>
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+| `Content-Type` | Yes | `application/json` |
+
+## Body
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `branch_id` | `string` | No | Branch to update, or `warehouse` for the warehouse. Without it, the warehouse (companies without stock per branch). |
+| `note` | `string` | No | Comment kept on every movement, up to 500 characters. |
+| `lines` | `object[]` | Yes | From 1 to 500 lines. |
+| `lines[].product_id` | `string` | Yes | `ObjectId` of the product. |
+| `lines[].variant_id` | `string \| null` | Conditional | `ObjectId` of the variant. Required on products with variants. |
+| `lines[].stock` | `integer` | Yes | New total of the branch. |
+| `lines[].expected` | `integer` | No | The stock you read before counting. If the current stock is no longer that, the line is not applied (`STOCK_CHANGED`), so a sale made while counting is not overwritten. |
+| `lines[].unit_cost` | `number \| null` | No | Net unit cost of the entry when the stock goes up. Ignored when it goes down. |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl -X POST https://api.keebai.com/v1/ecommerce/stock-levels/update \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "branch_id": "65d3e4f5a6b7c8d9e0f1a0b1",
+    "note": "Conteo de inventario bodega 08/12",
+    "lines": [
+      { "product_id": "65d3e4f5a6b7c8d9e0f1a2b3", "stock": 400, "expected": 376, "unit_cost": 890 },
+      { "product_id": "65d3e4f5a6b7c8d9e0f1a2b4", "variant_id": "65d3e4f5a6b7c8d9e0f1a2c1", "stock": 350 }
+    ]
+  }'
+```
+
+```js JavaScript
+const response = await fetch("https://api.keebai.com/v1/ecommerce/stock-levels/update", {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({ branch_id: branchId, note: "Conteo mensual", lines }),
+});
+const { applied, failed } = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.post(
+    "https://api.keebai.com/v1/ecommerce/stock-levels/update",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    json={"branch_id": branch_id, "note": "Conteo mensual", "lines": lines},
+    timeout=60,
+)
+resp.raise_for_status()
+result = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "applied": [
+    { "product_id": "65d3e4f5a6b7c8d9e0f1a2b3", "variant_id": null, "before": 376, "after": 400, "delta": 24 }
+  ],
+  "failed": [
+    { "product_id": "65d3e4f5a6b7c8d9e0f1a2b4", "variant_id": "65d3e4f5a6b7c8d9e0f1a2c1", "error": "STOCK_BRANCH_LINKED" }
+  ]
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `applied[]` | `object[]` | Lines applied: `before` and `after` are the branch stock, `delta` the adjustment recorded (`0` = nothing to change). |
+| `failed[]` | `object[]` | Lines not applied, with `error` and, when it applies, `current` (the stock now). |
+
+Codes in `failed[].error`:
+
+| `error` | Meaning |
+|---|---|
+| `STOCK_CHANGED` | The stock is no longer `expected`: read it again and recount. |
+| `STOCK_BELOW_ZERO` | The product does not allow negative stock. |
+| `STOCK_INSUFFICIENT_IN_BRANCH` | The branch does not have that many units to remove. |
+| `STOCK_INSUFFICIENT_IN_WAREHOUSE` | The warehouse does not have that many units to remove. |
+| `STOCK_BRANCH_LINKED` | The branch sells from another branch's stock ([linked branches](/dev/endpoints/ecommerce-stock-branch-links)): update the source branch. |
+| `VARIANT_REQUIRED` / `VARIANT_NOT_FOUND` | The product has variants and `variant_id` is missing or wrong. |
+| `PRODUCT_NOT_FOUND` | No product with that id in the company. |
+
+### 400 Bad Request
+
+The body does not match the schema: no lines or more than 500, `stock` not an integer, a negative `unit_cost`, or an unknown field.
+
+### 401 Unauthorized
+
+Missing, invalid, revoked, or expired token.
+
+### 403 Forbidden
+
+| `code` | Meaning |
+|---|---|
+| `INSUFFICIENT_SCOPE` | The token does not have the `ecommerce:stock:write` scope. |
+| `COST_NOT_ALLOWED` | A line sends `unit_cost` and the token cannot see costs (`ecommerce:products:write`). |
+| `BRANCH_OUT_OF_SCOPE` | `branch_id` is outside the branches the token's user can see. |
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.
+
+## Operational notes
+
+- **Each line is its own adjustment.** Lines are applied one by one: a failed line does not undo the others. Retry only the lines in `failed`; resending the whole body is safe, because a line already at its total records nothing (`delta: 0`).
+- **The change reaches your stores.** Connected stores receive the new stock, like any [adjustment](/dev/endpoints/ecommerce-stock-adjust).
+- **Stock alerts follow.** A line that leaves a variant critical in its branch ([stock alerts](/dev/endpoints/ecommerce-stock-minimums)) sends the stock alert, as configured in [stock alert settings](/dev/endpoints/ecommerce-stock-alert-settings).
