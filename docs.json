@@ -655,6 +655,15 @@
             ]
           },
           {
+            "group": "Month closes",
+            "pages": [
+              "dev/endpoints/ecommerce-period-closes-summary",
+              "dev/endpoints/ecommerce-period-closes-list",
+              "dev/endpoints/ecommerce-period-close-get",
+              "dev/endpoints/ecommerce-period-closes-sellers-csv"
+            ]
+          },
+          {
             "group": "Quotes",
             "pages": [
               "dev/endpoints/ecommerce-quotes-list",
@@ -753,6 +762,10 @@
             "group": "Electronic invoicing",
             "pages": [
               "dev/endpoints/ecommerce-invoicing-types",
+              "dev/endpoints/ecommerce-invoicing-receivers",
+              "dev/endpoints/ecommerce-invoicing-receiver-get",
+              "dev/endpoints/ecommerce-invoicing-receiver-create",
+              "dev/endpoints/ecommerce-invoicing-receiver-update",
               "dev/endpoints/ecommerce-sale-dte-issue",
               "dev/endpoints/ecommerce-sale-documents",
               "dev/endpoints/ecommerce-invoicing-document-pdf",

@@ -288,6 +288,10 @@ Missing, invalid, revoked, or expired token.
 
 `INSUFFICIENT_SCOPE` — the token does not have `ecommerce:sales:write`, or it sent `dte` without `ecommerce:invoicing:issue`. Nothing is created.
 
+### 409 Conflict
+
+`PERIOD_CLOSED` — `sold_at` or a payment falls in a month that is closed (company-wide or for the sale's branch). `details` carries `period` (`YYYY-MM`) and `branch_id` (`null` for a company close). Nothing is created. A month is closed and reopened from the Keebai portal; [read its status](/dev/endpoints/ecommerce-period-closes-summary).
+
 ### 422 Unprocessable Entity
 
 | `code` | Meaning |

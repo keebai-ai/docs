@@ -138,6 +138,10 @@ Missing, invalid, revoked, or expired token.
 
 `GUIDE_NOT_FOUND` — a guide in `guide_ids` does not exist in your company.
 
+### 409 Conflict
+
+`PERIOD_CLOSED` — the invoice would be dated in a [closed month](/dev/endpoints/ecommerce-period-closes-summary), as in [invoicing the guides](/dev/endpoints/ecommerce-guides-invoice#409-conflict).
+
 ### 422 Unprocessable Entity
 
 The same codes as [invoicing the guides](/dev/endpoints/ecommerce-guides-invoice#422-unprocessable-entity): `GUIDE_NOT_INVOICEABLE`, `GUIDES_RECEIVER_MISMATCH`, `RECEIVER_INCOMPLETE`, `GUIDE_NOT_VALUED`, `GUIDE_LINE_NOT_IN_INVOICE`, `GUIDE_DISCOUNT_INVALID`, `GUIDES_INVOICE_ZERO_TOTAL`, `QUANTITY_EXCEEDS_BALANCE`, `NOTHING_TO_INVOICE`, `GUIDES_ALREADY_DOCUMENTED`, `NO_PENDING_GUIDES`, `GUIDES_INVOICE_TOO_MANY`, and `ECOMMERCE_UPSTREAM_UNAUTHORIZED`.

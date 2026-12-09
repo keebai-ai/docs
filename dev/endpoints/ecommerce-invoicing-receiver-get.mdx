@@ -1,0 +1,32 @@
+---
+title: "GET /v1/ecommerce/invoicing/receivers/{id}"
+sidebarTitle: "GET ecommerce/invoicing/receivers/{id}"
+description: "Read one customer's billing data by its id."
+openapi: "GET /v1/ecommerce/invoicing/receivers/{id}"
+---
+
+Returns one billing data record by its id, with the same fields as [the lookup](/dev/endpoints/ecommerce-invoicing-receivers#response) (without the `data` envelope).
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/ecommerce/invoicing/receivers/{id}
+```
+
+## Required scope
+
+`ecommerce:invoicing:issue`
+
+## Example request
+
+```bash curl
+curl https://api.keebai.com/v1/ecommerce/invoicing/receivers/6b0f3301d4a1b30012009101 \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+## Errors
+
+| Status | Code | When |
+|---|---|---|
+| 403 | `INSUFFICIENT_SCOPE` | The token lacks `ecommerce:invoicing:issue`. |
+| 404 | `RECEIVER_NOT_FOUND` | No billing data with that id in your company. |

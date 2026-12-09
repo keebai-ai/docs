@@ -1,0 +1,42 @@
+---
+title: "PUT /v1/ecommerce/invoicing/receivers/{id}"
+sidebarTitle: "PUT ecommerce/invoicing/receivers/{id}"
+description: "Edit one customer's billing data, its RUT included."
+openapi: "PUT /v1/ecommerce/invoicing/receivers/{id}"
+---
+
+Edits one billing data record. Same body as [the create](/dev/endpoints/ecommerce-invoicing-receiver-create#body); `rut` and `legal_name` are required, fields you leave out stay as they are and `""` clears a field. Use it to correct a RUT: the create would save a new record for the new RUT instead.
+
+## Endpoint
+
+```
+PUT https://api.keebai.com/v1/ecommerce/invoicing/receivers/{id}
+```
+
+## Required scope
+
+`ecommerce:invoicing:issue`
+
+## Example request
+
+```bash curl
+curl -X PUT https://api.keebai.com/v1/ecommerce/invoicing/receivers/6b0f3301d4a1b30012009101 \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{ "rut": "76543210-3", "legal_name": "Los Aromos SpA", "email": "" }'
+```
+
+## Response
+
+### 200 OK
+
+The billing data, with the same shape as in [the lookup](/dev/endpoints/ecommerce-invoicing-receivers#response).
+
+### Errors
+
+| Status | Code | When |
+|---|---|---|
+| 400 | `RUT_INVALID` | The RUT's check digit is wrong. |
+| 400 | `RECEIVER_ADDRESS_INCOMPLETE` | `address` without `commune`, or the other way around. |
+| 404 | `RECEIVER_NOT_FOUND` | No billing data with that id in your company. |
+| 409 | `RECEIVER_RUT_TAKEN` | Another record of your company already has that RUT. |

@@ -1,0 +1,129 @@
+---
+title: "GET /v1/ecommerce/period-closes"
+sidebarTitle: "GET ecommerce/period-closes"
+description: "List month closes and reopenings, newest month first, with their totals."
+openapi: "GET /v1/ecommerce/period-closes"
+---
+
+Lists the month closes of the company and its branches, newest month first: the history of **Sales › Month close**. A close that was reopened stays in the list with `status: "reopened"` and who reopened it and why. [Read a close](/dev/endpoints/ecommerce-period-close-get) for the summary photographed when it was closed.
+
+Closing and reopening a month is done from the Keebai portal. There is no public write.
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/ecommerce/period-closes
+```
+
+## Required scope
+
+`ecommerce:period:read`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Query parameters
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `year` | `string` | No | Only the closes of this year, `YYYY`. |
+| `period` | `string` | No | Only this month, `YYYY-MM`. Takes precedence over `year`. |
+| `branch_id` | `string` | No | A branch id: its closes plus the company closes that covered it. `company`: only the company closes. Without it, every close. |
+
+At most 120 closes are returned.
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl "https://api.keebai.com/v1/ecommerce/period-closes?year=2026" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+```js JavaScript
+const response = await fetch("https://api.keebai.com/v1/ecommerce/period-closes?year=2026", {
+  headers: { Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}` },
+});
+const { data } = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.get(
+    "https://api.keebai.com/v1/ecommerce/period-closes",
+    params={"year": "2026"},
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    timeout=30,
+)
+resp.raise_for_status()
+closes = resp.json()["data"]
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "data": [
+    {
+      "id": "65d3e4f5a6b7c8d9e0f1f501",
+      "period": "2026-11",
+      "branch_id": null,
+      "branch_name": null,
+      "scope": "company",
+      "status": "closed",
+      "closed_at": "2026-12-02T13:00:00.000Z",
+      "closed_by": { "id": "65d3e4f5a6b7c8d9e0f1a901", "name": "Camila Rojas" },
+      "reopened": null,
+      "totals": { "payments": 21430500, "outflows": -460370, "month": 20970130 }
+    },
+    {
+      "id": "65d3e4f5a6b7c8d9e0f1f4f0",
+      "period": "2026-10",
+      "branch_id": "65d3e4f5a6b7c8d9e0f1c201",
+      "branch_name": "Local Viña",
+      "scope": "branch",
+      "status": "reopened",
+      "closed_at": "2026-11-03T12:00:00.000Z",
+      "closed_by": { "id": "65d3e4f5a6b7c8d9e0f1a901", "name": "Camila Rojas" },
+      "reopened": {
+        "at": "2026-11-05T15:30:00.000Z",
+        "by": { "id": "65d3e4f5a6b7c8d9e0f1a902", "name": "Jorge Soto" },
+        "reason": "A supplier invoice was missing"
+      },
+      "totals": { "payments": 3200000, "outflows": -12000, "month": 3188000 }
+    }
+  ]
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `data[].id` | `string` | Close id. [Read it](/dev/endpoints/ecommerce-period-close-get) for its photo. |
+| `data[].period` | `string` | Month closed, `YYYY-MM`. |
+| `data[].branch_id`, `data[].branch_name` | `string \| null` | Branch closed. `null` for a company close. |
+| `data[].scope` | `"company"` \| `"branch"` | `company`: every branch at once. `branch`: only that branch. |
+| `data[].status` | `"closed"` \| `"reopened"` | `closed`: the month is locked. `reopened`: it was reopened and can change again. |
+| `data[].closed_at`, `data[].closed_by` | `string`, `object` | When it was closed and by whom (`{ id, name }`). |
+| `data[].reopened` | `object \| null` | `{ at, by, reason }` when it was reopened. |
+| `data[].totals` | `object` | `payments`, `outflows` (negative) and `month` (`payments + outflows`) of the close, in CLP. |
+
+### Errors
+
+| Status | Code | When |
+|---|---|---|
+| 400 | `PERIOD_INVALID` | `period` is not `YYYY-MM`. |
+| 400 | `PERIOD_YEAR_INVALID` | `year` is not `YYYY`. |
+| 401 | — | Missing, invalid, revoked, or expired token. |
+| 403 | `INSUFFICIENT_SCOPE` | The token lacks `ecommerce:period:read`. |
+| 403 | `PERMISSION_DENIED` | Your role no longer has the permission to see month closes. |
+| 404 | `BRANCH_NOT_FOUND` | `branch_id` is not a branch of your company (nor `company`). |
+| 502 | `ECOMMERCE_UPSTREAM_ERROR` | The ecommerce service could not answer. |

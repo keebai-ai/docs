@@ -1,0 +1,160 @@
+---
+title: "GET /v1/ecommerce/period-closes/summary"
+sidebarTitle: "GET ecommerce/period-closes/summary"
+description: "Read the month summary of a branch or of the whole company, with its close status."
+openapi: "GET /v1/ecommerce/period-closes/summary"
+---
+
+Returns the month (or one week of it) as **Sales › Month close** shows it: money received by payment method, outflows (refunds, expenses, tips paid out), documents issued by type, the cash closes of the month and whether the month is closed.
+
+Without `branch_id` the summary covers every branch (the company). A month that is closed for the place you ask, without `week`, is read from the photo taken at the close (`source: "snapshot"`), so its numbers never change. Otherwise the numbers are calculated now (`source: "live"`).
+
+Closing and reopening a month is done from the Keebai portal. There is no public write: this API only reads.
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/ecommerce/period-closes/summary
+```
+
+## Required scope
+
+`ecommerce:period:read`
+
+Minting `ecommerce:period:read` takes the permission to see month closes (`ecommerce.period.view`) in your Keebai role, unless you are the company owner or a superuser.
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Query parameters
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `period` | `string` | Yes | Month, `YYYY-MM`. |
+| `week` | `string` | No | Week of the month, `1` to `5`. Empty or `all` = the whole month. A week is always calculated live. |
+| `branch_id` | `string` | No | Only this branch. Without it, every branch (the company). |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl "https://api.keebai.com/v1/ecommerce/period-closes/summary?period=2026-11" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+```js JavaScript
+const response = await fetch(
+  "https://api.keebai.com/v1/ecommerce/period-closes/summary?period=2026-11",
+  { headers: { Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}` } },
+);
+const summary = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.get(
+    "https://api.keebai.com/v1/ecommerce/period-closes/summary",
+    params={"period": "2026-11"},
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    timeout=30,
+)
+resp.raise_for_status()
+summary = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "period": "2026-11",
+  "week": null,
+  "branch_id": null,
+  "branch_name": null,
+  "timezone": "America/Santiago",
+  "from": "2026-11-01T03:00:00.000Z",
+  "to": "2026-12-01T03:00:00.000Z",
+  "finished": true,
+  "status": "closed",
+  "source": "snapshot",
+  "close": {
+    "id": "65d3e4f5a6b7c8d9e0f1f501",
+    "period": "2026-11",
+    "branch_id": null,
+    "branch_name": null,
+    "scope": "company",
+    "status": "closed",
+    "closed_at": "2026-12-02T13:00:00.000Z",
+    "closed_by": { "id": "65d3e4f5a6b7c8d9e0f1a901", "name": "Camila Rojas" },
+    "reopened": null
+  },
+  "branch_closes": [],
+  "payments": [
+    { "key": "efectivo", "name": "Efectivo", "count": 412, "amount": 9850300 },
+    { "key": "debito", "name": "Débito", "count": 268, "amount": 7120450 },
+    { "key": "transferencia", "name": "Transferencia bancaria", "count": 51, "amount": 4459750 }
+  ],
+  "outflows": [
+    { "key": "refund", "name": "Devoluciones", "count": 3, "amount": -45970 },
+    { "key": "expense", "name": "Gastos", "count": 12, "amount": -318400 },
+    { "key": "tip_payout", "name": "Propinas pagadas", "count": 4, "amount": -96000 }
+  ],
+  "documents": [
+    { "key": "boleta", "name": "Boleta", "count": 980, "amount": 18930500 },
+    { "key": "factura", "name": "Factura", "count": 44, "amount": 2500000 },
+    { "key": "nota_credito", "name": "Nota de crédito", "count": 3, "amount": -45970 }
+  ],
+  "totals": {
+    "payments": 21430500,
+    "outflows": -460370,
+    "month": 20970130,
+    "documents": 21384530
+  },
+  "cash_sessions": { "count": 52, "with_difference": 4, "difference_total": -3500 },
+  "after_close_sales": 0
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `period` | `string` | Month, `YYYY-MM`. |
+| `week` | `integer \| null` | Week asked, or `null` for the whole month. |
+| `branch_id`, `branch_name` | `string \| null` | Branch asked. `null` = every branch (the company). |
+| `timezone` | `string` | Time zone of the company; the month is cut in it. |
+| `from`, `to` | `string` | Range covered, `[from, to)`: `to` is not included. |
+| `finished` | `boolean` | `true` when the month is over, so it can be closed from the portal. |
+| `status` | `"open"` \| `"closed"` | `closed` when a live close of the company or of this branch covers the month. |
+| `source` | `"live"` \| `"snapshot"` | `snapshot`: the photo taken at the close. `live`: calculated now. A branch whose company close covers it is `closed` and `live`: its numbers cannot change because the month is locked. |
+| `close` | `object \| null` | The close that covers the month (the company's first), with `id`, `period`, `branch_id`, `branch_name`, `scope` (`company` or `branch`), `status` (`closed` or `reopened`), `closed_at`, `closed_by` (`{ id, name }`) and `reopened` (`{ at, by, reason }` or `null`). |
+| `branch_closes[]` | `object[]` | Without `branch_id`: the branches closed on their own that month, same shape as `close`. |
+| `payments[]` | `object[]` | Money received by payment method: `key` (method code), `name`, `count`, `amount`. |
+| `outflows[]` | `object[]` | Money out: `key` `refund`, `expense` or `tip_payout`, with a negative `amount`. |
+| `documents[]` | `object[]` | Documents issued by type: `key` (`boleta`, `factura`, `nota_credito`…), `name`, `count`, `amount` (credit notes negative). |
+| `totals.payments`, `totals.outflows`, `totals.documents` | `number` | Sum of each list (CLP, signed). |
+| `totals.month` | `number` | `payments + outflows`. |
+| `cash_sessions` | `object` | Cash closes of the month: `count`, `with_difference` and `difference_total` (CLP, signed). |
+| `after_close_sales` | `integer` | Sales that arrived after the close (only when `status` is `closed`). |
+
+### Errors
+
+| Status | Code | When |
+|---|---|---|
+| 400 | `PERIOD_INVALID` | `period` is missing or not `YYYY-MM`. |
+| 400 | `PERIOD_WEEK_INVALID` | `week` is not `1` to `5`, empty or `all`. |
+| 401 | — | Missing, invalid, revoked, or expired token. |
+| 403 | `INSUFFICIENT_SCOPE` | The token lacks `ecommerce:period:read`. |
+| 403 | `PERMISSION_DENIED` | Your role no longer has the permission to see month closes. |
+| 404 | `BRANCH_NOT_FOUND` | `branch_id` is not a branch of your company. |
+| 502 | `ECOMMERCE_UPSTREAM_ERROR` | The ecommerce service could not answer. |
+
+## Closed months
+
+While a month is closed, creating, editing or cancelling a sale, a payment or a cash movement dated in that month answers `409 PERIOD_CLOSED`, for example in [`POST /v1/ecommerce/sales`](/dev/endpoints/ecommerce-sales-create) with a `sold_at` in that month. What happens today over an old sale (a return, a credit note, a payment received today) is still allowed. Reopening the month in the portal lifts the lock.

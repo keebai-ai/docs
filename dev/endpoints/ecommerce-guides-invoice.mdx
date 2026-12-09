@@ -186,6 +186,7 @@ Missing, invalid, revoked, or expired token.
 |---|---|
 | `GUIDES_INVOICE_IN_PROGRESS` | One of the guides is already being invoiced. |
 | `IDEMPOTENCY_KEY_REUSED` | The `Idempotency-Key` was used with a different request. |
+| `PERIOD_CLOSED` | The invoice's issue date falls in a [closed month](/dev/endpoints/ecommerce-period-closes-summary). `details` carries `period` and `branch_id`. With `issue_today: true` it is dated today instead. |
 
 ### 422 Unprocessable Entity
 

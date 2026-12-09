@@ -1,0 +1,129 @@
+---
+title: "GET /v1/ecommerce/invoicing/receivers"
+sidebarTitle: "GET ecommerce/invoicing/receivers"
+description: "Find a customer's billing data (the invoice receiver) by CRM customer or by RUT."
+openapi: "GET /v1/ecommerce/invoicing/receivers"
+---
+
+Returns the billing data saved for a customer: RUT, legal name, line of business (giro), the email the DTE goes to, and its addresses. Use it to fill an invoice or a dispatch guide before issuing it.
+
+Billing data lives in the ecommerce service, not in the CRM: one record per RUT and company, linked to a CRM customer by `customer_id`. It is saved when you [create or update it](/dev/endpoints/ecommerce-invoicing-receiver-create), and every invoice issued also remembers its receiver under its RUT.
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/ecommerce/invoicing/receivers
+```
+
+## Required scope
+
+`ecommerce:invoicing:issue`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Query parameters
+
+Send at least one. With both, the customer's linked data wins, then the RUT's.
+
+| Parameter | Type | Description |
+|---|---|---|
+| `customer_id` | `string` | CRM customer id. Returns the billing data linked to that customer (the most recently updated, if several). |
+| `rut` | `string` | Chilean RUT, with or without dots and dash (`76543210-3`, `76.543.210-3`, `765432103`). A RUT with a wrong check digit finds nothing. |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl "https://api.keebai.com/v1/ecommerce/invoicing/receivers?rut=76543210-3" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+```js JavaScript
+const response = await fetch(
+  "https://api.keebai.com/v1/ecommerce/invoicing/receivers?rut=76543210-3",
+  { headers: { Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}` } },
+);
+const { data } = await response.json(); // null when there is none
+```
+
+```python Python
+import os, requests
+
+resp = requests.get(
+    "https://api.keebai.com/v1/ecommerce/invoicing/receivers",
+    params={"rut": "76543210-3"},
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    timeout=10,
+)
+resp.raise_for_status()
+receiver = resp.json()["data"]
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "data": {
+    "id": "6b0f3301d4a1b30012009101",
+    "rut": "76543210-3",
+    "legal_name": "Comercial Los Aromos SpA",
+    "activity": "Venta al por mayor de alimentos",
+    "email": "dte@losaromos.cl",
+    "address": "Portillo Alto 3150",
+    "commune": "Quilpué",
+    "city": "Quilpué",
+    "region": "Valparaíso",
+    "customer_id": "6b0f3301d4a1b30012009102",
+    "addresses": [
+      {
+        "id": "6b0f3301d4a1b30012009103",
+        "address": "Portillo Alto 3150",
+        "commune": "Quilpué",
+        "city": "Quilpué",
+        "region": "Valparaíso",
+        "is_default": true
+      }
+    ],
+    "updated_at": "2026-12-09T15:00:00.000Z"
+  }
+}
+```
+
+`data` is `null` when nothing is saved for that customer or RUT (still a 200).
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | `string` | Id of the billing data. |
+| `rut` | `string` | Normalized RUT (`12345678-9`). |
+| `legal_name` | `string` | Legal name (razón social). |
+| `activity` | `string` | Line of business (giro); `""` when it has none. An invoice needs it. |
+| `email` | `string` | Where the DTE is emailed. Absent when none. |
+| `address`, `commune`, `city`, `region` | `string` | The tax address (the default one). `address` and `commune` are `""` when there is none. |
+| `customer_id` | `string \| null` | The linked CRM customer. |
+| `addresses` | `object[]` | Every address, the tax one (`is_default: true`) first. |
+
+### 400 Bad Request
+
+A malformed `rut` or `customer_id`.
+
+### 401 Unauthorized
+
+Missing, invalid, revoked, or expired token.
+
+### 403 Forbidden
+
+The token does not have the `ecommerce:invoicing:issue` scope.
+
+## Operational notes
+
+- **Fill, never overwrite.** When you prefill a form from this answer, keep what the user already typed.
+- **Issuing needs giro, address and commune.** A receiver without them can be saved, but an invoice to it is refused until they are completed.

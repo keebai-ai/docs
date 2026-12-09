@@ -39,7 +39,7 @@ POST https://api.keebai.com/v1/ecommerce/sales/{id}/dte
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `document_type` | `string` | Yes | `boleta`, `boleta_exenta`, `factura` or `factura_exenta`. |
-| `receiver` | `object` | Conditional | `rut`, `legal_name`, `activity`, `address`, `commune`, `email?`. Required for `factura` and `factura_exenta`. For a RUT the company invoiced before, `rut` alone is enough: the rest is filled in from the stored data, and any field you send overrides it. |
+| `receiver` | `object` | Conditional | `rut`, `legal_name`, `activity`, `address`, `commune`, `email?`. Required for `factura` and `factura_exenta`. For a RUT the company invoiced before, or whose [billing data](/dev/endpoints/ecommerce-invoicing-receivers) is saved, `rut` alone is enough: the rest is filled in from the stored data, and any field you send overrides it. |
 | `due_date` | `string` | No | `YYYY-MM-DD`. Due date of a factura issued on credit, on a sale that is not fully paid. Defaults to today plus the company's credit days. Ignored when the sale is paid. |
 | `save_receiver` | `boolean` | No | Save the receiver for later documents. |
 
