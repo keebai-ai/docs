@@ -17,7 +17,7 @@ GET https://api.keebai.com/v1/ecommerce/stock-movements
 
 `ecommerce:stock:read`
 
-`unit_cost` only comes back when the token also has `ecommerce:products:write`. Without it the field is left out.
+`unit_cost` and `margin` only come back when the token also has `ecommerce:products:write`. Without it both fields are left out.
 
 ## Headers
 
@@ -116,7 +116,9 @@ movements = resp.json()["items"]
       "stock_branch_id": "br_02",
       "location_stock_after": 7,
       "operation_id": "6b1a40c96f2e0a0012aa0e01",
-      "by": { "kind": "user", "name": "Camila Rojas", "source": null },
+      "by": { "kind": "user", "name": "Camila Rojas", "source": "portal" },
+      "responsible": { "kind": "user", "user_id": "65d3e4f5a6b7c8d9e0f1a901", "name": "Camila Rojas", "source": "portal" },
+      "comments_count": 2,
       "created_at": "2026-11-03T18:22:10.402Z"
     }
   ],
@@ -128,6 +130,13 @@ movements = resp.json()["items"]
 
 Each item is one movement. `type` is one of the values above, `quantity` is how much moved, and `stock_after` is the master stock left after it.
 
+Every item, old or new, also carries:
+
+| Field | Type | Description |
+|---|---|---|
+| `responsible` | `object` | Who moved the stock and where it came from. `kind` (`user`, `integration` or `system`), `user_id`, `name` (the person or the integration, never an email; `null` when nobody can be named) and `source`: `portal`, `pos` (a POS sale), `mcp` (the assistant), `channel` (a sale in a connected store), `import`, `sync` (a store sync), `api` or `system`. |
+| `comments_count` | `number` | The note written with the movement plus the comments added later. Read and add them in [movement comments](/dev/endpoints/ecommerce-stock-movement-comments). |
+
 Movements recorded since stock is costed by lots also carry:
 
 | Field | Type | Description |
@@ -137,8 +146,9 @@ Movements recorded since stock is costed by lots also carry:
 | `stock_branch_id` | `string \| null` | Branch that owns the stock moved; `null` is the warehouse. For a linked branch, its source branch. |
 | `location_stock_after` | `number` | Stock at that location after the movement. |
 | `operation_id` | `string` | Groups the rows of one operation: an exit that takes units from two lots leaves one row per lot. |
-| `by` | `object` | Who moved the stock: `kind` (`user`, `integration` or `system`), `name`, and `source` (the integration, such as `shopify`). |
+| `by` | `object` | Who moved the stock, as stored: `kind`, `name` and `source`. Rows from before `responsible` existed may carry the integration (`shopify`) in `source`; read `responsible` for the normalized value. |
 | `reference.line_key` | `string` | On a sale's exit, the sale line it belongs to. |
+| `margin` | `object \| null` | On a sale's exit, the margin per unit, with the same rule as the [sales summary](/dev/endpoints/ecommerce-sales-summary-totals) margin: `percent` (two decimals, on the company's basis: net sale or cost), `unit_net` (the sale line's share of the sale total without tip, net of VAT unless the line is exempt, per unit) and `unit_cost` (the row's lot cost, else the cost frozen on the sale line). `null` for any other row and for a sale line without cost. Only with `ecommerce:products:write`. |
 
 Older movements do not have these fields. To follow one product at one location with its lots and costs, read its [stock card](/dev/endpoints/ecommerce-stock-card).
 

@@ -1,0 +1,119 @@
+---
+title: "GET /v1/ecommerce/stock-movements/:operation_id"
+sidebarTitle: "GET ecommerce/stock-movements/{operation_id}"
+description: "Read one stock movement: product, units, stock before and after, branch, reference, who made it, its cost and its comments."
+openapi: "GET /v1/ecommerce/stock-movements/{operation_id}"
+---
+
+Returns one movement as a whole. With costing by lots, an operation can leave several rows (an exit that takes units from two lots leaves two); this endpoint reads them as one movement, by their `operation_id`.
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/ecommerce/stock-movements/{operation_id}
+```
+
+## Required scope
+
+`ecommerce:stock:read`
+
+`cost` only comes back when the token also has `ecommerce:products:write`.
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Path parameters
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `operation_id` | `string` | Yes | `operation_id` of the movement, or the `id` of any of its rows (older movements have no `operation_id`: use their `id`). |
+
+## Example request
+
+```bash curl
+curl https://api.keebai.com/v1/ecommerce/stock-movements/6b1a40c96f2e0a0012aa0e01 \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "operation_id": "6b1a40c96f2e0a0012aa0e01",
+  "at": "2027-05-21T15:32:00.000Z",
+  "type": "adjustment",
+  "product": {
+    "id": "65d3e4f5a6b7c8d9e0f1a2b3",
+    "name": "Paño multiuso (rollo 50 u)",
+    "sku": "PM50-AZ",
+    "variant_id": "65d3e4f5a6b7c8d9e0f1a2c1",
+    "variant_name": "Azul"
+  },
+  "quantity": -12,
+  "stock_before": 652,
+  "stock_after": 640,
+  "branch_id": "65d3e4f5a6b7c8d9e0f1a0b1",
+  "from_branch_id": null,
+  "to_branch_id": null,
+  "reference": { "kind": "adjustment", "id": null, "label": "Ajuste de stock · Camila Rojas" },
+  "responsible": { "kind": "user", "user_id": "65d3e4f5a6b7c8d9e0f1a901", "name": "Camila Rojas", "source": "portal" },
+  "cost": { "unit_cost": 2150, "lot": { "kind": "goods_receipt", "id": "6b1a40c96f2e0a0012aa0c01", "label": "Recepción N° 48" } },
+  "thread": {
+    "operation_id": "6b1a40c96f2e0a0012aa0e01",
+    "note": {
+      "text": "Merma: 12 rollos mojados por una filtración en el pasillo 3 de la bodega.",
+      "at": "2027-05-21T15:32:00.000Z",
+      "by": { "kind": "user", "user_id": "65d3e4f5a6b7c8d9e0f1a901", "name": "Camila Rojas", "source": "portal" }
+    },
+    "items": [
+      {
+        "id": "6b1a40c96f2e0a0012aa0f01",
+        "user_id": "65d3e4f5a6b7c8d9e0f1a902",
+        "name": "Ignacio Fuentes",
+        "source": "portal",
+        "at": "2027-05-21T19:10:00.000Z",
+        "text": "Revisé la filtración: venía del techo."
+      }
+    ],
+    "count": 2
+  }
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `operation_id` | `string` | The movement. |
+| `at` | `string` | When it happened (ISO 8601). |
+| `type` | `string` | Movement type, as in [stock movements](/dev/endpoints/ecommerce-stock-movements#movement-types). |
+| `product` | `object` | `id`, `name`, `sku`, `variant_id` and `variant_name`. |
+| `quantity` | `number` | Units moved at its first location, with sign. For a transfer, the origin. |
+| `stock_before`, `stock_after` | `number` | Stock of that location before and after. |
+| `branch_id`, `from_branch_id`, `to_branch_id` | `string \| null` | Branches of the movement. |
+| `reference` | `object \| null` | What it was: `kind`, `id` and a readable `label`, as in the [stock card](/dev/endpoints/ecommerce-stock-card). |
+| `responsible` | `object` | Who made it and where it came from, as in [stock movements](/dev/endpoints/ecommerce-stock-movements). |
+| `cost` | `object` | `unit_cost` (net, averaged over its lots; `null` without cost) and `lot` (the lot, when it touched only one). Only with `ecommerce:products:write`. |
+| `thread` | `object` | The note and the comments, as in [movement comments](/dev/endpoints/ecommerce-stock-movement-comments). |
+
+### 401 Unauthorized
+
+Missing, invalid, revoked, or expired token.
+
+### 403 Forbidden
+
+| `code` | Meaning |
+|---|---|
+| `INSUFFICIENT_SCOPE` | The token does not have the `ecommerce:stock:read` scope. |
+| `BRANCH_OUT_OF_SCOPE` | The movement is outside the branches the token's user can see. |
+
+### 404 Not Found
+
+`STOCK_MOVEMENT_NOT_FOUND` — no movement with that id in the company.
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.

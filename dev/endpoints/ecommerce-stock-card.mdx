@@ -120,7 +120,10 @@ With `format=csv`, `Content-Type: text/csv` and a `tarjeta-existencia-<product_i
       "average_cost": 1180,
       "entry": { "kind": "goods_receipt", "id": "6b1a40c96f2e0a0012aa0c01", "label": "Recepción N° 41" },
       "exit": { "kind": "sale", "id": "6b1a40c96f2e0a0012aa0f10", "label": "Boleta electrónica N° 5021" },
-      "by": { "kind": "user", "name": "Camila Rojas", "source": null },
+      "by": { "kind": "user", "name": "Camila Rojas", "source": "pos" },
+      "responsible": { "kind": "user", "user_id": "65d3e4f5a6b7c8d9e0f1a901", "name": "Camila Rojas", "source": "pos" },
+      "operation_id": "6b1a40c96f2e0a0012aa0e01",
+      "comments_count": 0,
       "note": null
     }
   ],
@@ -148,7 +151,10 @@ With `format=csv`, `Content-Type: text/csv` and a `tarjeta-existencia-<product_i
 | `items[].average_cost` | `number \| null` | Net average cost after the row. Only with `ecommerce:products:write`. |
 | `items[].entry` | `object` | The lot of the row: `kind`, `id` and `label`. Never empty — see below. |
 | `items[].exit` | `object \| null` | `null` on an entry. On an exit, what took the units out: `kind`, `id` and a readable `label`, such as `Boleta electrónica N° 5021`, `Traslado N° 12` or `Ajuste de stock · Camila Rojas`. |
-| `items[].by` | `object \| null` | Who moved the stock: `kind` (`user`, `integration` or `system`), `name`, and `source` (the integration, such as `shopify`). |
+| `items[].by` | `object \| null` | Who moved the stock, as stored. Read `responsible` for the normalized value. |
+| `items[].responsible` | `object` | Who moved the stock and where it came from: `kind`, `user_id`, `name` (never an email) and `source` (`portal`, `pos`, `mcp`, `channel`, `import`, `sync`, `api` or `system`). |
+| `items[].operation_id` | `string` | Operation of the row. Two rows of one exit that crossed two lots share it, and share their comments. |
+| `items[].comments_count` | `number` | The note written with the movement plus the comments added later ([movement comments](/dev/endpoints/ecommerce-stock-movement-comments)). |
 | `items[].note` | `string \| null` | Note left on the movement. |
 | `total` | `number` | Rows in the range. |
 | `page`, `limit` | `number` | Page returned and its size. |
