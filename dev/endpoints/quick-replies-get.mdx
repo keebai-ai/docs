@@ -1,0 +1,30 @@
+---
+title: "GET /v1/quick-replies/{id}"
+sidebarTitle: "GET quick-replies/{id}"
+description: "Read one company quick reply."
+openapi: "GET /v1/quick-replies/{id}"
+---
+
+Returns one company quick reply, with the same shape as each item of [`GET /v1/quick-replies`](/dev/endpoints/quick-replies-list).
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/quick-replies/{id}
+```
+
+## Required scope
+
+`templates:read`
+
+## Path parameters
+
+| Parameter | Type | Description |
+|---|---|---|
+| `id` | `string` | `ObjectId` of the quick reply. |
+
+## Errors
+
+| Status | Code | When |
+|---|---|---|
+| `404` | `QUICK_REPLY_NOT_FOUND` | The reply does not exist or is personal. |

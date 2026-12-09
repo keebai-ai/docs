@@ -344,6 +344,16 @@
             ]
           },
           {
+            "group": "Quick replies",
+            "pages": [
+              "dev/endpoints/quick-replies-list",
+              "dev/endpoints/quick-replies-get",
+              "dev/endpoints/quick-replies-create",
+              "dev/endpoints/quick-replies-update",
+              "dev/endpoints/quick-replies-delete"
+            ]
+          },
+          {
             "group": "Channels",
             "pages": [
               "dev/endpoints/channels-list",

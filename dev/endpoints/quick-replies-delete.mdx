@@ -1,0 +1,34 @@
+---
+title: "DELETE /v1/quick-replies/{id}"
+sidebarTitle: "DELETE quick-replies"
+description: "Delete a company quick reply and its attachments."
+openapi: "DELETE /v1/quick-replies/{id}"
+---
+
+Deletes a company quick reply and its attachments. If it had `wa_me`, it leaves the agenda's Send WhatsApp menu.
+
+## Endpoint
+
+```
+DELETE https://api.keebai.com/v1/quick-replies/{id}
+```
+
+## Required scope
+
+`templates:update`
+
+## Path parameters
+
+| Parameter | Type | Description |
+|---|---|---|
+| `id` | `string` | `ObjectId` of the quick reply. |
+
+## Response
+
+### 204 No Content
+
+## Errors
+
+| Status | Code | When |
+|---|---|---|
+| `404` | `QUICK_REPLY_NOT_FOUND` | The reply does not exist or is personal. |

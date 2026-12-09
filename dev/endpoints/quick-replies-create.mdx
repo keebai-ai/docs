@@ -1,0 +1,63 @@
+---
+title: "POST /v1/quick-replies"
+sidebarTitle: "POST quick-replies"
+description: "Create a company quick reply, optionally offered in the agenda's Send WhatsApp."
+openapi: "POST /v1/quick-replies"
+---
+
+Creates a company quick reply. With `wa_me: true` it is also offered in the agenda's **Send WhatsApp** menu (a `wa.me` link with the text ready), up to 3 per company.
+
+## Endpoint
+
+```
+POST https://api.keebai.com/v1/quick-replies
+```
+
+## Required scope
+
+`templates:create`
+
+## Body
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `visibility` | `string` | Yes | Always `company` over a token. |
+| `shortcut` | `string` | Yes | Letters, numbers, `-` or `_`, up to 32. A leading `/` is dropped; stored lowercase. Unique per company. |
+| `title` | `string` | Yes | Up to 80 characters. |
+| `body` | `string` | Yes | Up to 4096 characters. Variables `{{key}}`: see [the list](/dev/endpoints/quick-replies-list#variables). |
+| `channel_types` | `string[]` | No | Channels where the chat offers it. Empty = every channel. |
+| `branch_ids` | `string[]` | No | Branches. Empty = every branch. |
+| `whatsapp_template` | `object \| null` | No | `{ template_id, params }`: approved WhatsApp template sent instead when the 24 h window is closed; `params` maps each template parameter to a variable key. |
+| `wa_me` | `boolean` | No | `true` = offered in the agenda's Send WhatsApp. Needs `visibility: "company"` and no `media`. Default `false`. |
+
+## Example request
+
+```bash curl
+curl -X POST https://api.keebai.com/v1/quick-replies \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "visibility": "company",
+    "shortcut": "nuevaapp",
+    "title": "Nueva app",
+    "body": "Hola {{nombre}}!\nDesde ahora puedes usar la nueva app aquí:\nhttps://estudio-aurora.app.keebai.com/",
+    "wa_me": true
+  }'
+```
+
+## Response
+
+### 201 Created
+
+The created reply, same shape as [`GET /v1/quick-replies/{id}`](/dev/endpoints/quick-replies-get).
+
+## Errors
+
+| Status | Code | When |
+|---|---|---|
+| `400` | `QUICK_REPLY_INVALID` | A field has the wrong shape, or `wa_me` with a personal reply or with `media`. |
+| `409` | `QUICK_REPLY_SHORTCUT_TAKEN` | Another company reply uses that shortcut. |
+| `409` | `QUICK_REPLY_WA_ME_LIMIT` | The company already has 3 replies with `wa_me`. |
+| `422` | `QUICK_REPLY_INVALID_VARIABLE` | `body` has a variable that does not exist. |
+| `422` | `QUICK_REPLY_TEMPLATE_NOT_APPROVED` | The template is not approved by WhatsApp. |
+| `422` | `QUICK_REPLY_TEMPLATE_PARAM_UNMAPPED` | A template parameter has no variable in `params`. |

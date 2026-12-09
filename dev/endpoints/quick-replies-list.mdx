@@ -1,0 +1,77 @@
+---
+title: "GET /v1/quick-replies"
+sidebarTitle: "GET quick-replies"
+description: "List the company's quick replies, including the ones offered in the agenda's Send WhatsApp."
+openapi: "GET /v1/quick-replies"
+---
+
+Lists the company's quick replies: saved messages the team inserts in the chat with `/shortcut`. A token is not a person, so only company replies (`visibility: "company"`) are listed; personal replies never show here.
+
+Replies with `wa_me: true` are also offered in the agenda's **Send WhatsApp** menu, which opens `wa.me` with the text ready. A company can have at most `wa_me_max` (3) of them.
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/quick-replies
+```
+
+## Required scope
+
+`templates:read`
+
+## Query parameters
+
+| Parameter | Type | Description |
+|---|---|---|
+| `q` | `string` | Searches shortcut, title and text (case-insensitive). |
+| `channel_type` | `string` | Only replies for that channel (`whatsapp`, `instagram`, …) or for every channel. |
+| `branch_id` | `string` | Only replies for that branch or for every branch. |
+| `wa_me` | `"true" \| "false"` | `true`: only the replies offered in the agenda's Send WhatsApp. |
+| `page` | `number` | Page, from 1. Default `1`. |
+| `limit` | `number` | Page size, max 100. Default `50`. |
+
+## Example request
+
+```bash curl
+curl "https://api.keebai.com/v1/quick-replies?wa_me=true" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "items": [
+    {
+      "_id": "6757c0a1e2b3c4d5e6f70001",
+      "visibility": "company",
+      "owner_user_id": null,
+      "shortcut": "nuevaapp",
+      "title": "Nueva app",
+      "body": "Hola {{nombre}}!\nEstudio Aurora sigue evolucionando\nDesde ahora puedes usar la nueva app aquí:\nhttps://estudio-aurora.app.keebai.com/",
+      "variables": ["nombre"],
+      "media": [],
+      "channel_types": [],
+      "branch_ids": [],
+      "whatsapp_template": null,
+      "wa_me": true,
+      "can_edit": true,
+      "created_at": "2026-12-09T15:00:00.000Z",
+      "updated_at": "2026-12-09T15:00:00.000Z"
+    }
+  ],
+  "total": 1,
+  "page": 1,
+  "limit": 50,
+  "wa_me_count": 1,
+  "wa_me_max": 3
+}
+```
+
+`wa_me_count` counts every `wa_me` reply of the company, whatever the filters.
+
+## Variables
+
+`body` can carry `{{key}}` variables, resolved by the client that sends the reply: `nombre`, `servicio`, `profesional`, `fecha`, `hora`, `negocio`, `sucursal`, `direccion`, `agente` and `cliente.<field>` (a customer field). In the agenda a variable without data is removed with the space it leaves (`Hola {{nombre}}!` → `Hola!`).

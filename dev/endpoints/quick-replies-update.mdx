@@ -1,0 +1,41 @@
+---
+title: "PATCH /v1/quick-replies/{id}"
+sidebarTitle: "PATCH quick-replies"
+description: "Edit a company quick reply; turn the agenda's Send WhatsApp on or off."
+openapi: "PATCH /v1/quick-replies/{id}"
+---
+
+Edits a company quick reply. Send only the fields you change; the body has the same fields as [`POST /v1/quick-replies`](/dev/endpoints/quick-replies-create). `whatsapp_template: null` unlinks the template.
+
+Turning `wa_me` on when the company already has 3 replies with it answers `409 QUICK_REPLY_WA_ME_LIMIT`; turn one off first.
+
+## Endpoint
+
+```
+PATCH https://api.keebai.com/v1/quick-replies/{id}
+```
+
+## Required scope
+
+`templates:update`
+
+## Path parameters
+
+| Parameter | Type | Description |
+|---|---|---|
+| `id` | `string` | `ObjectId` of the quick reply. |
+
+## Example request
+
+```bash curl
+curl -X PATCH https://api.keebai.com/v1/quick-replies/6757c0a1e2b3c4d5e6f70001 \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{ "wa_me": false }'
+```
+
+## Response
+
+### 200 OK
+
+The updated reply. Errors are the same as [`POST /v1/quick-replies`](/dev/endpoints/quick-replies-create#errors), plus `404 QUICK_REPLY_NOT_FOUND`.
