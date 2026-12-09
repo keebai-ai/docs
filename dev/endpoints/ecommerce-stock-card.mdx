@@ -1,0 +1,197 @@
+---
+title: "GET /v1/ecommerce/stock-movements/card"
+sidebarTitle: "GET ecommerce/stock-movements/card"
+description: "The stock card of one product at one location: every movement in order, with entries, exits, the stock after each one, its lot and its cost — as JSON or CSV."
+openapi: "GET /v1/ecommerce/stock-movements/card"
+---
+
+Returns the stock card (*tarjeta de existencia*) of one product, or one of its variants, at one location. Rows go from oldest to newest. Each one tells you what came in or went out, the stock left at that location, the lot it touched, and the document behind it. The card also gives the stock at the start and at the end of the range.
+
+With `format=csv` the answer is the whole card as a CSV file, not paginated.
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/ecommerce/stock-movements/card
+```
+
+## Required scope
+
+`ecommerce:stock:read`
+
+Costs (`unit_cost`, `average_cost`, and their columns in the CSV) only come back when the token also has `ecommerce:products:write`. Without it those fields are left out, and quantities and labels stay.
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Query parameters
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `product_id` | `string` | Yes | `ObjectId` of the product. |
+| `variant_id` | `string` | No | `ObjectId` of the variant. Required when the product has more than one variant. |
+| `branch_id` | `string` | No | Location: a branch id, or `warehouse`. Without it, the warehouse (or all the stock, in a company without stock per branch). A linked branch resolves to the branch whose stock it uses. |
+| `from` | `string` | No | Start date, `YYYY-MM-DD`, Santiago time. Send it together with `to`. |
+| `to` | `string` | No | End date, `YYYY-MM-DD`, Santiago time. Send it together with `from`. |
+| `timezone` | `string` | No | IANA time zone that cuts the days, such as `America/Santiago`. |
+| `page` | `integer` | No | Page, from `1`. Defaults to 1. |
+| `limit` | `integer` | No | Page size, `1`–`200`. Defaults to 100. |
+| `format` | `string` | No | `json` (default) or `csv`. The CSV ignores `page` and `limit` and holds up to 20,000 rows. |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl -G https://api.keebai.com/v1/ecommerce/stock-movements/card \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  --data-urlencode "product_id=65d3e4f5a6b7c8d9e0f1a2b3" \
+  --data-urlencode "branch_id=warehouse" \
+  --data-urlencode "from=2026-12-01" \
+  --data-urlencode "to=2026-12-31"
+```
+
+```js JavaScript
+const params = new URLSearchParams({
+  product_id: "65d3e4f5a6b7c8d9e0f1a2b3",
+  branch_id: "warehouse",
+  from: "2026-12-01",
+  to: "2026-12-31",
+});
+
+const response = await fetch(
+  `https://api.keebai.com/v1/ecommerce/stock-movements/card?${params}`,
+  { headers: { Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}` } },
+);
+const { opening_stock, closing_stock, items } = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.get(
+    "https://api.keebai.com/v1/ecommerce/stock-movements/card",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    params={
+        "product_id": "65d3e4f5a6b7c8d9e0f1a2b3",
+        "branch_id": "warehouse",
+        "from": "2026-12-01",
+        "to": "2026-12-31",
+    },
+    timeout=30,
+)
+resp.raise_for_status()
+card = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+With `format=csv`, `Content-Type: text/csv` and a `tarjeta-existencia-<product_id>.csv` attachment: the opening and closing stock, then one line per row with date, in, out, stock, the two costs (only with `ecommerce:products:write`), and the entry and exit labels.
+
+```json
+{
+  "product": {
+    "id": "65d3e4f5a6b7c8d9e0f1a2b3",
+    "name": "Harina 25 kg",
+    "sku": "HAR-25",
+    "variant_id": null,
+    "variant_name": null
+  },
+  "location": { "branch_id": null, "stock_branch_id": null },
+  "costing_since": "2026-12-09T03:00:00.000Z",
+  "opening_stock": 8400,
+  "closing_stock": 8340,
+  "items": [
+    {
+      "id": "6b1a40c96f2e0a0012aa0d01",
+      "at": "2026-12-10T15:00:00.000Z",
+      "type": "sale",
+      "in": 0,
+      "out": 60,
+      "stock": 8340,
+      "unit_cost": 1180,
+      "average_cost": 1180,
+      "entry": { "kind": "goods_receipt", "id": "6b1a40c96f2e0a0012aa0c01", "label": "Recepción N° 41" },
+      "exit": { "kind": "sale", "id": "6b1a40c96f2e0a0012aa0f10", "label": "Boleta electrónica N° 5021" },
+      "by": { "kind": "user", "name": "Camila Rojas", "source": null },
+      "note": null
+    }
+  ],
+  "total": 1,
+  "page": 1,
+  "limit": 100
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `product` | `object` | `id`, `name`, `sku`, and the `variant_id` and `variant_name` of the card (`null` without variant). |
+| `location.branch_id` | `string \| null` | Branch you asked for; `null` is the warehouse. |
+| `location.stock_branch_id` | `string \| null` | Branch that owns the stock — the source branch when you asked for a linked one; `null` is the warehouse. |
+| `costing_since` | `string \| null` | Since when the product is costed by lots (ISO 8601); `null` if not yet. |
+| `opening_stock` | `number` | Stock at the start of the range. |
+| `closing_stock` | `number` | Stock at the end of the range. |
+| `items[].id` | `string` | Id of the movement. |
+| `items[].at` | `string` | When it happened (ISO 8601). |
+| `items[].type` | `string` | Movement type, as in [stock movements](/dev/endpoints/ecommerce-stock-movements#movement-types). `opening` is the opening balance, with `in` and `out` at `0`. |
+| `items[].in` | `number` | Units that came in. |
+| `items[].out` | `number` | Units that went out. |
+| `items[].stock` | `number` | Stock at that location after the row. |
+| `items[].unit_cost` | `number \| null` | Net unit cost of the row. Only with `ecommerce:products:write`. |
+| `items[].average_cost` | `number \| null` | Net average cost after the row. Only with `ecommerce:products:write`. |
+| `items[].entry` | `object` | The lot of the row: `kind`, `id` and `label`. Never empty — see below. |
+| `items[].exit` | `object \| null` | `null` on an entry. On an exit, what took the units out: `kind`, `id` and a readable `label`, such as `Boleta electrónica N° 5021`, `Traslado N° 12` or `Ajuste de stock · Camila Rojas`. |
+| `items[].by` | `object \| null` | Who moved the stock: `kind` (`user`, `integration` or `system`), `name`, and `source` (the integration, such as `shopify`). |
+| `items[].note` | `string \| null` | Note left on the movement. |
+| `total` | `number` | Rows in the range. |
+| `page`, `limit` | `number` | Page returned and its size. |
+
+#### `entry.kind`
+
+| `kind` | Meaning |
+|---|---|
+| `goods_receipt`, `transfer`, `sale_return`, `opening`… | The source of the lot the row touched, with its document as `label`. |
+| `no_stock` | An exit with no lot left (stock went negative). `label` is `Sin stock`. |
+| `before_costing` | A row from before `costing_since`. `label` is `Antes del costeo`. |
+
+### 400 Bad Request
+
+`product_id` missing or not an `ObjectId`, a date not in `YYYY-MM-DD`, an unknown `timezone`, `limit` outside `1`–`200`, `format` not `json` or `csv`, or an unknown parameter.
+
+| `code` | Meaning |
+|---|---|
+| `DATE_RANGE_INCOMPLETE` | Only one of `from` and `to` was sent. They go together. |
+| `VARIANT_REQUIRED` | The product has more than one variant and `variant_id` was not sent. |
+
+### 401 Unauthorized
+
+Missing, invalid, revoked, or expired token.
+
+### 403 Forbidden
+
+| `code` | Meaning |
+|---|---|
+| `INSUFFICIENT_SCOPE` | The token does not have the `ecommerce:stock:read` scope. |
+| `BRANCH_OUT_OF_SCOPE` | `branch_id` is outside the branches the token's user can see. |
+
+### 404 Not Found
+
+No product with that id, it belongs to a different company, or `VARIANT_NOT_FOUND` — the variant is not one of the product's.
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.
+
+## Operational notes
+
+- **One location at a time.** The card follows the stock of one place. A transfer shows as an exit on the card of the origin and an entry on the card of the destination.
+- **An exit across lots is several rows.** When a sale takes units from two lots, the card shows one row per lot, each with its own `entry` and the same `exit`.
+- **`null` and a missing cost are different.** `null` means no cost: a lot without cost, or a row before costing (`entry.kind` is `before_costing`). A missing field means the token cannot see costs.
+- **For every product at once,** use [stock movements](/dev/endpoints/ecommerce-stock-movements). The card is for auditing one product's stock and cost.

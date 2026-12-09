@@ -17,6 +17,8 @@ GET https://api.keebai.com/v1/ecommerce/stock-movements
 
 `ecommerce:stock:read`
 
+`unit_cost` only comes back when the token also has `ecommerce:products:write`. Without it the field is left out.
+
 ## Headers
 
 | Header | Required | Value |
@@ -47,6 +49,8 @@ GET https://api.keebai.com/v1/ecommerce/stock-movements
 | `import` | An import. |
 | `sync` | A sync from a connected store. |
 | `transfer` | A transfer between the warehouse and branches, such as [`POST .../stock/transfer`](/dev/endpoints/ecommerce-stock-transfer). |
+| `sale_return` | A [sale return](/dev/ecommerce/returns) putting units back, or its annulment taking them out again. |
+| `history` | A row of a stock history loaded from another system. |
 
 ## Example request
 
@@ -107,6 +111,12 @@ movements = resp.json()["items"]
       "from_branch_id": "br_01",
       "to_branch_id": "br_02",
       "note": "Reposición fin de semana",
+      "unit_cost": 1120,
+      "lot_id": "6b1a40c96f2e0a0012aa0b01",
+      "stock_branch_id": "br_02",
+      "location_stock_after": 7,
+      "operation_id": "6b1a40c96f2e0a0012aa0e01",
+      "by": { "kind": "user", "name": "Camila Rojas", "source": null },
       "created_at": "2026-11-03T18:22:10.402Z"
     }
   ],
@@ -117,6 +127,20 @@ movements = resp.json()["items"]
 ```
 
 Each item is one movement. `type` is one of the values above, `quantity` is how much moved, and `stock_after` is the master stock left after it.
+
+Movements recorded since stock is costed by lots also carry:
+
+| Field | Type | Description |
+|---|---|---|
+| `unit_cost` | `number \| null` | Net unit cost of the units moved; `null` is no cost. Only with `ecommerce:products:write`. |
+| `lot_id` | `string \| null` | Lot the row touched; `null` is an exit with no lot left (stock went negative). |
+| `stock_branch_id` | `string \| null` | Branch that owns the stock moved; `null` is the warehouse. For a linked branch, its source branch. |
+| `location_stock_after` | `number` | Stock at that location after the movement. |
+| `operation_id` | `string` | Groups the rows of one operation: an exit that takes units from two lots leaves one row per lot. |
+| `by` | `object` | Who moved the stock: `kind` (`user`, `integration` or `system`), `name`, and `source` (the integration, such as `shopify`). |
+| `reference.line_key` | `string` | On a sale's exit, the sale line it belongs to. |
+
+Older movements do not have these fields. To follow one product at one location with its lots and costs, read its [stock card](/dev/endpoints/ecommerce-stock-card).
 
 ### 400 Bad Request
 

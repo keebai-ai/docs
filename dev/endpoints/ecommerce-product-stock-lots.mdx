@@ -1,0 +1,151 @@
+---
+title: "GET /v1/ecommerce/products/:id/stock-lots"
+sidebarTitle: "GET ecommerce/products/{id}/stock-lots"
+description: "Read a product's open stock lots per variant and location, in FIFO order, with their source document, FIFO cost and average cost."
+openapi: "GET /v1/ecommerce/products/{id}/stock-lots"
+---
+
+Returns the lots a product still has units in. Every entry of stock (a goods receipt, a transfer, a return, the opening balance) creates a lot, and every exit consumes the oldest lot first. For each variant and location you get its open lots in that order, what each one has left, and the cost figures that come out of them.
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/ecommerce/products/{id}/stock-lots
+```
+
+## Required scope
+
+`ecommerce:stock:read`
+
+Costs (`fifo_cost`, `average_cost`, a lot's `unit_cost`) only come back when the token also has `ecommerce:products:write`. Without it those fields are left out of the response, and quantities and labels stay.
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Path parameters
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `id` | `string` | Yes | `ObjectId` of the product. |
+
+## Query parameters
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `branch_id` | `string` | No | Only the lots of this location: a branch id, or `warehouse` for the warehouse. Without it, every location. |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl https://api.keebai.com/v1/ecommerce/products/65d3e4f5a6b7c8d9e0f1a2b3/stock-lots \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+```js JavaScript
+const response = await fetch(
+  `https://api.keebai.com/v1/ecommerce/products/${productId}/stock-lots`,
+  { headers: { Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}` } },
+);
+const { variants } = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.get(
+    f"https://api.keebai.com/v1/ecommerce/products/{product_id}/stock-lots",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    timeout=10,
+)
+resp.raise_for_status()
+variants = resp.json()["variants"]
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "product_id": "65d3e4f5a6b7c8d9e0f1a2b3",
+  "variants": [
+    {
+      "variant_id": "65d3e4f5a6b7c8d9e0f1a2c1",
+      "name": "Unidad",
+      "remaining": 30,
+      "fifo_cost": 1120,
+      "average_cost": 1150.5,
+      "locations": [
+        {
+          "stock_branch_id": null,
+          "remaining": 30,
+          "fifo_cost": 1120,
+          "average_cost": 1150.5,
+          "lots": [
+            {
+              "id": "6b1a40c96f2e0a0012aa0b01",
+              "received_at": "2026-12-01T13:00:00.000Z",
+              "label": "Factura electrónica N° 7315",
+              "source_kind": "goods_receipt",
+              "source_id": "6b1a40c96f2e0a0012aa0c01",
+              "quantity": 40,
+              "remaining": 30,
+              "unit_cost": 1120
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `product_id` | `string` | Same id you requested. |
+| `variants[].variant_id` | `string \| null` | `ObjectId` of the variant; `null` for a product without variants. |
+| `variants[].name` | `string` | Variant name. |
+| `variants[].remaining` | `number` | Units left in the open lots of the variant. |
+| `variants[].fifo_cost` | `number \| null` | Net unit cost of the oldest open lot that has a cost; `null` if none has. Only with `ecommerce:products:write`. |
+| `variants[].average_cost` | `number \| null` | Net cost averaged over the lots with a cost, weighted by what each has left. Only with `ecommerce:products:write`. |
+| `variants[].locations[].stock_branch_id` | `string \| null` | Branch that owns the stock; `null` is the warehouse. |
+| `variants[].locations[].remaining` | `number` | Units left at that location. |
+| `variants[].locations[].fifo_cost` | `number \| null` | Same as above, for that location. Only with `ecommerce:products:write`. |
+| `variants[].locations[].average_cost` | `number \| null` | Same as above, for that location. Only with `ecommerce:products:write`. |
+| `variants[].locations[].lots[].id` | `string` | Id of the lot. |
+| `variants[].locations[].lots[].received_at` | `string` | When the lot came in (ISO 8601). |
+| `variants[].locations[].lots[].label` | `string` | Readable source document, such as `Factura electrónica N° 7315` or `Recepción N° 41`. |
+| `variants[].locations[].lots[].source_kind` | `string` | What created the lot, such as `goods_receipt`, `transfer`, `sale_return` or `opening`. |
+| `variants[].locations[].lots[].source_id` | `string \| null` | Id of that source, when it has one. |
+| `variants[].locations[].lots[].quantity` | `number` | Units the lot came in with. |
+| `variants[].locations[].lots[].remaining` | `number` | Units it has left. |
+| `variants[].locations[].lots[].unit_cost` | `number \| null` | Net unit cost; `null` is a lot without cost. Only with `ecommerce:products:write`. |
+
+### 401 Unauthorized
+
+Missing, invalid, revoked, or expired token.
+
+### 403 Forbidden
+
+The token does not have the `ecommerce:stock:read` scope, or `branch_id` is outside the branches the token's user can see.
+
+### 404 Not Found
+
+No product with that id, or it belongs to a different company.
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.
+
+## Operational notes
+
+- **Only open lots.** A lot with nothing left does not appear. To see how a lot was consumed, read the [stock card](/dev/endpoints/ecommerce-stock-card).
+- **`null` and a missing cost are different.** `null` means the lot has no cost (it came in without one and the product had none). A missing field means the token cannot see costs.
+- **A linked branch has no lots of its own.** Its sales consume the lots of the branch whose stock it uses, so they show under that `stock_branch_id`. See [linking branches](/dev/endpoints/ecommerce-stock-branch-links).
