@@ -56,7 +56,7 @@ Minting `ecommerce:purchases:receive` takes `ecommerce.stock.purchase_receive` i
 | `lines[].product_id` | `string` | When `quantity` > 0, unless `pack_id` | Product the units go to. |
 | `lines[].variant_id` | `string` | No | Its variant. |
 | `lines[].pack_id` | `string` | No | A pack instead of a product: `quantity` counts packs and its products get packs × units. Never together with `product_id`/`variant_id`. |
-| `lines[].choices` | `object[]` | No | Only with `pack_id`: `{ product_id, variant_id }` for each product of the pack that has several variants. |
+| `lines[].choices` | `object[]` | No | Only with `pack_id`: `{ product_id, variant_id }` for each product of the pack that has several variants. A pack item that mixes variants takes one entry per variant with `quantity`: the units of that variant received in the whole line (packs × the item's units). |
 | `lines[].unit_cost` | `number` | No | Net unit cost, up to 4 decimals (of one pack, with `pack_id`). A document line defaults to the document's. |
 | `purchase_order_id` | `string` | No | Open purchase order of the same supplier; it becomes received. |
 | `save_maps` | `boolean` | No | Remember each line's code → product for this supplier. Defaults to `true`. |
@@ -309,6 +309,7 @@ Or the document is not in your received documents inbox.
 | `GOODS_RECEIPT_LINE_TARGET_INVALID` | A line sends `pack_id` together with `product_id` or `variant_id`. `index` is the line. |
 | `PACK_NOT_FOUND` | A `pack_id` is not an active pack of the company. `index` is the line. |
 | `PACK_CHOICE_INVALID` | A `choices` variant is not of that product of the pack. |
+| `PACK_MIXED_SPLIT_INVALID` | The `quantity` of the variants of a pack item that mixes variants do not add up to the units the line receives. `product_id` is that product and `expected` the units. |
 | `BRANCH_REQUIRED` | The company keeps stock per branch: send `branch_id`. |
 | `PURCHASE_ORDER_SUPPLIER_MISMATCH` | The purchase order is from another supplier. |
 

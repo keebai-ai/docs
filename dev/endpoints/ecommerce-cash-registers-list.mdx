@@ -1,0 +1,131 @@
+---
+title: "GET /v1/ecommerce/cash-registers"
+sidebarTitle: "GET ecommerce/cash-registers"
+description: "List the cash registers of a branch, with their open shift and last close."
+openapi: "GET /v1/ecommerce/cash-registers"
+---
+
+Returns the cash registers of a branch: the same list as **Sales › Cash register** and the register picker of the point of sale. Each register shows its open shift, if any, and its last close. The answer also names the branch's bank register, where the cash taken out at a close goes.
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/ecommerce/cash-registers
+```
+
+## Required scope
+
+`ecommerce:cash:read`
+
+Minting `ecommerce:cash:read` takes the **View cash closes** permission (`ecommerce.cash.session.view`) in your Keebai role, unless you are the company owner or a superuser. `ecommerce:sales:read` does not read cash registers or closes.
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Query parameters
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `branch_id` | `string` | Yes | Branch of the registers. |
+| `include_inactive` | `boolean` | No | `true` also lists deactivated registers. Defaults to active ones only. |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl "https://api.keebai.com/v1/ecommerce/cash-registers?branch_id=65d3e4f5a6b7c8d9e0f1c201" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+```js JavaScript
+const response = await fetch(
+  "https://api.keebai.com/v1/ecommerce/cash-registers?branch_id=65d3e4f5a6b7c8d9e0f1c201",
+  { headers: { Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}` } },
+);
+const { data, bank_register } = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.get(
+    "https://api.keebai.com/v1/ecommerce/cash-registers",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    params={"branch_id": "65d3e4f5a6b7c8d9e0f1c201"},
+    timeout=30,
+)
+resp.raise_for_status()
+registers = resp.json()["data"]
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "data": [
+    {
+      "id": "65d3e4f5a6b7c8d9e0f1d101",
+      "branch_id": "65d3e4f5a6b7c8d9e0f1c201",
+      "name": "Register 1",
+      "type": "cash",
+      "active": true,
+      "is_default": true,
+      "session": {
+        "id": "65d3e4f5a6b7c8d9e0f1e301",
+        "opened_at": "2026-12-09T12:00:00.000Z",
+        "opened_by": { "id": "65d3e4f5a6b7c8d9e0f1a901", "name": "Camila Rojas" },
+        "opening_mode": "manual",
+        "opening_amount": 50000
+      },
+      "last_close": {
+        "id": "65d3e4f5a6b7c8d9e0f1e300",
+        "number": 127,
+        "closed_at": "2026-12-08T22:04:00.000Z",
+        "closed_by": { "id": "65d3e4f5a6b7c8d9e0f1a902", "name": "Jorge Soto" },
+        "float_amount": 50000
+      }
+    },
+    {
+      "id": "65d3e4f5a6b7c8d9e0f1d102",
+      "branch_id": "65d3e4f5a6b7c8d9e0f1c201",
+      "name": "Register 2",
+      "type": "cash",
+      "active": true,
+      "is_default": false,
+      "session": null,
+      "last_close": null
+    }
+  ],
+  "bank_register": { "id": "65d3e4f5a6b7c8d9e0f1d109", "name": "Bank" }
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `data[].id` | `string` | Register id. Use it as `cash_register_id` in [cash closes](/dev/endpoints/ecommerce-cash-sessions-list) and the [current shift](/dev/endpoints/ecommerce-cash-session-current). |
+| `data[].branch_id` | `string` | Branch of the register. |
+| `data[].name` | `string` | Name shown in the point of sale. |
+| `data[].type` | `"cash"` | Always `cash`: only cash registers have shifts. |
+| `data[].active` | `boolean` | `false` for a deactivated register (listed only with `include_inactive=true`). |
+| `data[].is_default` | `boolean` | The branch's main register. Sales without a register picked go here. |
+| `data[].session` | `object \| null` | The open shift. `null` when nobody opened one. |
+| `data[].session.opening_mode` | `"manual"` \| `"auto"` | How the shift was opened: `manual` in the point of sale with its starting cash, `auto` without an explicit opening. |
+| `data[].session.opening_amount` | `number` | Starting cash (CLP). |
+| `data[].last_close` | `object \| null` | The register's last close. `null` when it was never closed. |
+| `data[].last_close.number` | `integer` | Close number, as on the receipt. |
+| `data[].last_close.float_amount` | `number` | Cash left in the register for the next shift (CLP). |
+| `bank_register` | `object \| null` | The branch's bank register, where the cash taken out at a close goes. |
+
+### Errors
+
+| Status | Code | When |
+|---|---|---|
+| 403 | `INSUFFICIENT_SCOPE` | The token lacks `ecommerce:cash:read`. |

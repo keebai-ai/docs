@@ -47,7 +47,7 @@ Minting `ecommerce:quotes:manage` takes `ecommerce.quotes.manage` in your Keebai
 | `items[].quantity` | `number` | Yes | ≥ 0. |
 | `items[].unit_price` | `number` | No | VAT-included unit price. A product or pack line without it resolves to its price in `price_list_id` (the price fixed there, else the list's rule over its own price) or its own price. |
 | `items[].discount_percentage` | `number` | No | `0`–`100`. |
-| `items[].choices` | `object[]` | No | Pack lines only: `{product_id, variant_id}` for each product of the pack sold in a variant picked at sale. Converting the quote without them fails with `PACK_CHOICE_REQUIRED` when the pack needs one. |
+| `items[].choices` | `object[]` | No | Pack lines only: `{product_id, variant_id}` for each product of the pack sold in a variant picked at sale. A pack item that mixes variants (for example a box of 12 sold as 5 lavender + 7 floral) takes one entry per variant with `quantity`: the units of that variant in the whole line (packs × the item's units). Converting the quote without them fails with `PACK_CHOICE_REQUIRED` when the pack needs one, and with `PACK_MIXED_SPLIT_INVALID` when the quantities do not add up. |
 | `items[].exempt` | `boolean` | No | Line exempt from VAT. |
 | `items[].comment` | `string` | No | Up to 500 characters. |
 | `valid_until` | `string` | No | `YYYY-MM-DD`. `quote` only; defaults to 7 days from today (America/Santiago). |

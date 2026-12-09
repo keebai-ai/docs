@@ -636,6 +636,15 @@
             ]
           },
           {
+            "group": "Cash closes",
+            "pages": [
+              "dev/endpoints/ecommerce-cash-registers-list",
+              "dev/endpoints/ecommerce-cash-sessions-list",
+              "dev/endpoints/ecommerce-cash-session-current",
+              "dev/endpoints/ecommerce-cash-session-get"
+            ]
+          },
+          {
             "group": "Quotes",
             "pages": [
               "dev/endpoints/ecommerce-quotes-list",
