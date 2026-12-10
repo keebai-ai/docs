@@ -1,0 +1,84 @@
+---
+title: "POST /v1/ecommerce/listings/bulk"
+sidebarTitle: "POST ecommerce/listings/bulk"
+description: "Apply sync_now, pause, resume or unlink over up to 200 channel links in one call. Returns per-id done and failed."
+openapi: "POST /v1/ecommerce/listings/bulk"
+---
+
+Runs one action over many [channel links](/dev/endpoints/ecommerce-listings) at once. Each id is processed on its own: a failed id does not stop the others. Answers `200 OK` with a per-id breakdown.
+
+## Endpoint
+
+```
+POST https://api.keebai.com/v1/ecommerce/listings/bulk
+```
+
+## Required scope
+
+`ecommerce:products:write`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+| `Content-Type` | Yes | `application/json` |
+
+## Body
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `action` | `sync_now \| pause \| resume \| unlink` | Yes | What to do with each listing. |
+| `listing_ids` | `string[]` | Yes | From 1 to 200 listing ids. |
+
+| `action` | Effect |
+|---|---|
+| `sync_now` | Re-sends stock and price to the channel right away. |
+| `pause` / `resume` | Pauses or resumes the push without breaking the link. |
+| `unlink` | Sends the listing back to the Sin vincular tray and marks `unlinked_by_user_at` so `auto_link_by_sku` does not relink it. |
+
+## Example request
+
+```bash curl
+curl -X POST https://api.keebai.com/v1/ecommerce/listings/bulk \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "action": "sync_now",
+    "listing_ids": [
+      "66d3e4f5a6b7c8d9e0f1a001",
+      "66d3e4f5a6b7c8d9e0f1a002"
+    ]
+  }'
+```
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "done": ["66d3e4f5a6b7c8d9e0f1a001"],
+  "failed": [
+    { "listing_id": "66d3e4f5a6b7c8d9e0f1a002", "error": "LISTING_CLOSED" }
+  ]
+}
+```
+
+| `failed[].error` | Meaning |
+|---|---|
+| `LISTING_NOT_LINKED` | The listing is in the Sin vincular tray; link it first. |
+| `LISTING_UNPUBLISHED` | The listing is unpublished from Keebai. |
+| `LISTING_CLOSED` | The channel marks the publication `closed`; create a new one or [carry the link](/dev/ecommerce/channel-links#carrying-the-link-to-a-new-product-inherit_closed_links). |
+
+### 400 Bad Request
+
+The body does not match the schema: no `listing_ids`, more than 200, an invalid `action`, or an unknown field.
+
+### 403 Forbidden
+
+The token does not have `ecommerce:products:write`.
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.

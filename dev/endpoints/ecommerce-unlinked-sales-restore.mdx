@@ -1,0 +1,53 @@
+---
+title: "POST /v1/ecommerce/unlinked-sales/restore"
+sidebarTitle: "POST ecommerce/unlinked-sales/restore"
+description: "Send ignored groups or rows back to pending so they can be resolved."
+openapi: "POST /v1/ecommerce/unlinked-sales/restore"
+---
+
+Reverse of [`POST /v1/ecommerce/unlinked-sales/ignore`](/dev/endpoints/ecommerce-unlinked-sales-ignore). Sends `ignored` rows or groups back to `pending`. Same body shape, same limit of 200 entries between `group_keys` and `ids`. Rows already deducted come back in `failed` with `UNLINKED_LINE_DEDUCTED`.
+
+## Endpoint
+
+```
+POST https://api.keebai.com/v1/ecommerce/unlinked-sales/restore
+```
+
+## Required scope
+
+`ecommerce:products:write`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+| `Content-Type` | Yes | `application/json` |
+
+## Body
+
+| Field | Type | Description |
+|---|---|---|
+| `group_keys` | `string[]` | Up to 200 group keys. |
+| `ids` | `string[]` | Up to 200 line ids. |
+
+## Example request
+
+```bash curl
+curl -X POST https://api.keebai.com/v1/ecommerce/unlinked-sales/restore \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "ids": ["66d3e4f5a6b7c8d9e0f1a301"]
+  }'
+```
+
+## Response
+
+### 200 OK
+
+Same shape as [`ignore`](/dev/endpoints/ecommerce-unlinked-sales-ignore): `updated` and `failed[]`.
+
+### 400 / 403 / 502
+
+Same as [`ignore`](/dev/endpoints/ecommerce-unlinked-sales-ignore).

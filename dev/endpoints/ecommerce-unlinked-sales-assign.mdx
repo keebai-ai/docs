@@ -1,0 +1,107 @@
+---
+title: "POST /v1/ecommerce/unlinked-sales/assign"
+sidebarTitle: "POST ecommerce/unlinked-sales/assign"
+description: "Assign a Keebai product to a group of unlinked channel sales. Resolves every pending row and, when the group has a listing, links it."
+openapi: "POST /v1/ecommerce/unlinked-sales/assign"
+---
+
+Resolves a whole [unlinked-sales group](/dev/endpoints/ecommerce-unlinked-sales) by assigning it a Keebai product. The call works in two modes:
+
+1. **With a listing** — the group has a `listing_id`: Keebai links that listing first (same rule as [`POST /v1/ecommerce/listings/{id}/link`](/dev/endpoints/ecommerce-listing-link)) and then resolves the pending rows.
+2. **Without a listing** (Astroselling orders): Keebai only resolves the rows against the Keebai product.
+
+What the rows do depends on `stock_authority` of the integration:
+
+| `stock_authority` | What happens to pending rows |
+|---|---|
+| `null` or `channel` | Keebai **adopts** the units: rows become `synced/adopted`. |
+| `keebai` | Rows after the cutoff deduct **FIFO** (`synced/deducted`); rows before it become `before_count`; ML Full rows stay `ignored/fulfillment`. |
+
+Needs `ecommerce:stock:write` (maps to `ecommerce.stock.master_adjust`).
+
+## Endpoint
+
+```
+POST https://api.keebai.com/v1/ecommerce/unlinked-sales/assign
+```
+
+## Required scope
+
+`ecommerce:stock:write`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+| `Content-Type` | Yes | `application/json` |
+
+## Body
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `group_key` | `string` | Yes | Opaque group key from `GET /v1/ecommerce/unlinked-sales`. |
+| `product_id` | `string` | Yes | `ObjectId` of the Keebai product to assign. |
+| `variant_id` | `string` | No | Variant of the product when it has variants. |
+
+## Example request
+
+```bash curl
+curl -X POST https://api.keebai.com/v1/ecommerce/unlinked-sales/assign \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "group_key": "aW50LWFiYy1wLTEyMy1u",
+    "product_id": "66d3e4f5a6b7c8d9e0f1a011"
+  }'
+```
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "listing_id": "66d3e4f5a6b7c8d9e0f1a001",
+  "deducted": 3,
+  "adopted": 0,
+  "before_count": 2,
+  "skipped": 1,
+  "stock_authority": "keebai"
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `listing_id` | `string \| null` | The listing when there was one (null for Astroselling). |
+| `deducted` | `integer` | Units deducted by FIFO. |
+| `adopted` | `integer` | Units adopted by the channel (no deduction). |
+| `before_count` | `integer` | Units before the `stock_authority` cutoff; not deducted. |
+| `skipped` | `integer` | Units left alone (ML Full, …). |
+| `stock_authority` | `keebai \| channel \| null` | Rule that applied at the moment of the call. |
+
+### 404 Not Found
+
+| `code` | Meaning |
+|---|---|
+| `PRODUCT_NOT_FOUND` | No product with that id for the company, or the variant does not match. |
+
+### 409 Conflict
+
+| `code` | Meaning |
+|---|---|
+| `LISTING_STORE_ALREADY_HAS_PRODUCT` | Another listing in the same store is already linked to that product. |
+
+### 422 Unprocessable Entity
+
+| `code` | Meaning |
+|---|---|
+| `PRODUCT_NOT_STOCK_MANAGED` | `stock_authority: keebai` requires a stock-managed product. |
+
+### 403 Forbidden
+
+The token does not have `ecommerce:stock:write`.
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR`.

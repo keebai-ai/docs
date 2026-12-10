@@ -1,0 +1,81 @@
+---
+title: "PUT /v1/ecommerce/integrations/:id/link-settings"
+sidebarTitle: "PUT ecommerce/integrations/:id/link-settings"
+description: "Update the Integrator settings of one integration: stock_authority (and its cutoff), auto_link_by_sku, inherit_closed_links, and the defaults each new link takes."
+openapi: "PUT /v1/ecommerce/integrations/{id}/link-settings"
+---
+
+Updates the Integrator settings of one integration. **Only the fields sent change**; the rest stay as they were. Explicit `null` is meaningful — `stock_authority: null` turns the keebai/channel rule off, a `null` bound removes a floor/ceiling, `default_price_list_id: null` clears the list.
+
+Switching `stock_authority` to `keebai` also needs the token to carry `ecommerce:stock:write`. Without it ms-ecommerce answers `403 STOCK_AUTHORITY_FORBIDDEN`.
+
+Omit `stock_authority_cutoff_at` when turning `keebai` on and Keebai uses "now". A cutoff in the future is `400 STOCK_AUTHORITY_CUTOFF_IN_FUTURE`.
+
+## Endpoint
+
+```
+PUT https://api.keebai.com/v1/ecommerce/integrations/{id}/link-settings
+```
+
+## Required scope
+
+`ecommerce:products:write` — and also `ecommerce:stock:write` whenever the request moves `stock_authority` to `keebai`.
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+| `Content-Type` | Yes | `application/json` |
+
+## Path parameters
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `id` | `string` | Yes | `ObjectId` of the integration. |
+
+## Body
+
+Every field is optional; only the ones sent are written. See the full list of fields in [`GET /v1/ecommerce/integrations/{id}/link-settings`](/dev/endpoints/ecommerce-integration-link-settings).
+
+## Example request
+
+```bash curl
+curl -X PUT https://api.keebai.com/v1/ecommerce/integrations/65d3e4f5a6b7c8d9e0f1a2b3/link-settings \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "stock_authority": "keebai",
+    "stock_authority_cutoff_at": "2026-12-01T12:00:00.000Z",
+    "inherit_closed_links": true,
+    "auto_link_by_sku": true
+  }'
+```
+
+## Response
+
+### 200 OK
+
+Returns the full settings in the same shape as the `GET`.
+
+### 400 Bad Request
+
+| `code` | Meaning |
+|---|---|
+| `STOCK_AUTHORITY_INVALID` | `stock_authority` is not one of `keebai`, `channel`, or `null`. |
+| `STOCK_AUTHORITY_CUTOFF_IN_FUTURE` | `stock_authority_cutoff_at` is in the future. |
+
+### 403 Forbidden
+
+| `code` | Meaning |
+|---|---|
+| `INSUFFICIENT_SCOPE` | The token does not have `ecommerce:products:write`. |
+| `STOCK_AUTHORITY_FORBIDDEN` | Setting `stock_authority: "keebai"` without `ecommerce:stock:write`. |
+
+### 404 Not Found
+
+`INTEGRATION_NOT_FOUND` — no integration with that id in the company.
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR`.

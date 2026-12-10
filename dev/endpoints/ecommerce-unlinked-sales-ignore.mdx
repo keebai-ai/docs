@@ -1,0 +1,74 @@
+---
+title: "POST /v1/ecommerce/unlinked-sales/ignore"
+sidebarTitle: "POST ecommerce/unlinked-sales/ignore"
+description: "Mark whole groups or individual rows of unlinked channel sales as ignored. Up to 200 in one call."
+openapi: "POST /v1/ecommerce/unlinked-sales/ignore"
+---
+
+Marks either whole groups (`group_keys`) or individual rows (`ids`) as ignored. A row already deducted (`synced/deducted`) can no longer be ignored and comes back in `failed` with `UNLINKED_LINE_DEDUCTED`.
+
+Send at least one of the two arrays, up to **200 entries between them**.
+
+## Endpoint
+
+```
+POST https://api.keebai.com/v1/ecommerce/unlinked-sales/ignore
+```
+
+## Required scope
+
+`ecommerce:products:write`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+| `Content-Type` | Yes | `application/json` |
+
+## Body
+
+| Field | Type | Description |
+|---|---|---|
+| `group_keys` | `string[]` | Up to 200 group keys. |
+| `ids` | `string[]` | Up to 200 line ids (`ObjectId`). |
+
+## Example request
+
+```bash curl
+curl -X POST https://api.keebai.com/v1/ecommerce/unlinked-sales/ignore \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "group_keys": ["aW50LWFiYy1wLTEyMy1u"]
+  }'
+```
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "updated": 4,
+  "failed": [
+    {
+      "id": "66d3e4f5a6b7c8d9e0f1a301",
+      "group_key": null,
+      "error": "UNLINKED_LINE_DEDUCTED"
+    }
+  ]
+}
+```
+
+### 400 Bad Request
+
+The body is empty or carries more than 200 entries.
+
+### 403 Forbidden
+
+The token does not have `ecommerce:products:write`.
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR`.

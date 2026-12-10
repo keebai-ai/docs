@@ -1,0 +1,81 @@
+---
+title: "GET /v1/ecommerce/integrations/:id/link-settings"
+sidebarTitle: "GET ecommerce/integrations/:id/link-settings"
+description: "Read the link defaults of one integration: auto_link_by_sku, stock_authority, inherit_closed_links, and the defaults each new link takes."
+openapi: "GET /v1/ecommerce/integrations/{id}/link-settings"
+---
+
+Returns the Integrator settings of one integration: whether to [auto-link by SKU](/dev/ecommerce/channel-links#link-automatically-by-sku), who owns stock (`stock_authority`, with its cutoff), whether to [carry the link](/dev/ecommerce/channel-links#carrying-the-link-to-a-new-product-inherit_closed_links) to a new product that replaces a `CLOSED` one, and the defaults each new link takes (sync flags, buffers, price mode, price list).
+
+Update them with [`PUT /v1/ecommerce/integrations/:id/link-settings`](/dev/endpoints/ecommerce-integration-link-settings-update).
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/ecommerce/integrations/{id}/link-settings
+```
+
+## Required scope
+
+`ecommerce:products:read`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Path parameters
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `id` | `string` | Yes | `ObjectId` of the integration. |
+
+## Example request
+
+```bash curl
+curl https://api.keebai.com/v1/ecommerce/integrations/65d3e4f5a6b7c8d9e0f1a2b3/link-settings \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "auto_link_by_sku": true,
+  "stock_authority": "keebai",
+  "stock_authority_cutoff_at": "2026-12-01T12:00:00.000Z",
+  "inherit_closed_links": true,
+  "default_sync_stock": true,
+  "default_stock_buffer": 0,
+  "default_stock_min": 0,
+  "default_stock_max": null,
+  "default_sync_price": true,
+  "default_price_mode": "same",
+  "default_markup_percent": null,
+  "default_markup_amount": null,
+  "default_price_list_id": null
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `auto_link_by_sku` | `boolean` | New channel products with a matching SKU are linked automatically. |
+| `stock_authority` | `keebai \| channel \| null` | Who owns stock. `null` = previous behavior. |
+| `stock_authority_cutoff_at` | `string(ISO) \| null` | Cutoff from which `keebai` starts deducting. |
+| `inherit_closed_links` | `boolean` | Carry the link to a new product with the same SKU when the old one is `CLOSED`. |
+| `default_sync_stock` / `default_sync_price` | `boolean` | Whether new links push stock / price. |
+| `default_stock_buffer` | `integer` | Units subtracted from what the channel sees. |
+| `default_stock_min` / `default_stock_max` | `integer \| null` | Min and max the channel shows. |
+| `default_price_mode` | `same \| markup \| fixed \| price_list` | How the channel price is computed. |
+| `default_markup_percent` / `default_markup_amount` / `default_price_list_id` | `number \| null` / `string \| null` | Parameters of the price mode. |
+
+### 401 / 403 / 404
+
+Standard errors; `404 INTEGRATION_NOT_FOUND` when there is no integration with that id for the company.
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR`.

@@ -734,6 +734,27 @@
             ]
           },
           {
+            "group": "Channels",
+            "pages": [
+              "dev/ecommerce/channel-links",
+              "dev/endpoints/ecommerce-integrator-channels",
+              "dev/endpoints/ecommerce-listings",
+              "dev/endpoints/ecommerce-listings-bulk",
+              "dev/endpoints/ecommerce-listing-activity",
+              "dev/endpoints/ecommerce-listing-sync",
+              "dev/endpoints/ecommerce-listing-link",
+              "dev/endpoints/ecommerce-listing-unlink",
+              "dev/endpoints/ecommerce-integration-link-settings",
+              "dev/endpoints/ecommerce-integration-link-settings-update",
+              "dev/endpoints/ecommerce-unlinked-sales",
+              "dev/endpoints/ecommerce-unlinked-sales-lines",
+              "dev/endpoints/ecommerce-unlinked-sales-ignore",
+              "dev/endpoints/ecommerce-unlinked-sales-restore",
+              "dev/endpoints/ecommerce-unlinked-sales-assign",
+              "dev/endpoints/ecommerce-unlinked-sales-settle"
+            ]
+          },
+          {
             "group": "Returns",
             "pages": [
               "dev/ecommerce/returns",

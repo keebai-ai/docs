@@ -1,0 +1,94 @@
+---
+title: "GET /v1/ecommerce/integrator/channels"
+sidebarTitle: "GET ecommerce/integrator/channels"
+description: "One row per integration with origin products, links, Sin vincular tray, pending units, stock_authority and auto_link_by_sku."
+openapi: "GET /v1/ecommerce/integrator/channels"
+---
+
+Reads the summary of every channel for the Integrator panel: origin products (`origin_products`), active links (`listings`), listings waiting in Sin vincular (`unlinked_tray`), units still pending in unlinked sales (`pending_unlinked_units`), who owns stock (`stock_authority`), whether new publications are auto-linked by SKU (`auto_link_by_sku`) and the actions the backend offers for that channel (`capabilities`).
+
+For a real integration, `origin_products` counts the products that have a publication marked `is_origin` on that integration.
+
+When the company has products created in Keebai (a product active with no `is_origin` publication on any channel), the response **starts with a Keebai row** (`integration_id: null`, `provider: "keebai"`, `store_name: "Keebai"`) with its own counts: `origin_products` is those Keebai-owned products, `listings` the LINKED publications of those products on any channel, `unlinked_tray` and `pending_unlinked_units` are always 0, and `stock_authority` is `null`. The Keebai row is omitted when `origin_products` is 0.
+
+`capabilities` lists what the UI should offer for that row. `link`, `publish`, `sku_sync` and `import_csv` are always set, including on the Keebai row; `settings` (link settings) and `refresh` (channel-wide sync) only appear on real integrations.
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/ecommerce/integrator/channels
+```
+
+## Required scope
+
+`ecommerce:products:read`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Example request
+
+```bash curl
+curl https://api.keebai.com/v1/ecommerce/integrator/channels \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "items": [
+    {
+      "integration_id": null,
+      "provider": "keebai",
+      "marketplace": null,
+      "store_name": "Keebai",
+      "origin_products": 48,
+      "listings": 0,
+      "unlinked_tray": 0,
+      "pending_unlinked_units": 0,
+      "stock_authority": null,
+      "auto_link_by_sku": false,
+      "capabilities": ["link", "publish", "sku_sync", "import_csv"]
+    },
+    {
+      "integration_id": "65d3e4f5a6b7c8d9e0f1a2b3",
+      "provider": "mercado_libre",
+      "marketplace": "chile",
+      "store_name": "Aurora ML",
+      "origin_products": 30,
+      "listings": 42,
+      "unlinked_tray": 2,
+      "pending_unlinked_units": 9,
+      "stock_authority": "channel",
+      "auto_link_by_sku": true,
+      "capabilities": ["link", "publish", "sku_sync", "import_csv", "settings", "refresh"]
+    }
+  ]
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `items[].integration_id` | `string \| null` | `null` on the Keebai row. |
+| `items[].provider` | `string` | `keebai` on the Keebai row; the channel's provider key (e.g. `shopify`, `mercado_libre`, `woo`, `jumpseller`) on the others. |
+| `items[].origin_products` | `integer` | See above. |
+| `items[].listings` | `integer` | Active links. The Keebai row counts LINKED publications of Keebai-owned products on any channel. |
+| `items[].unlinked_tray` | `integer` | Listings waiting in Sin vincular. `0` on the Keebai row. |
+| `items[].pending_unlinked_units` | `integer` | Units still pending in [unlinked sales](/dev/endpoints/ecommerce-unlinked-sales). `0` on the Keebai row. |
+| `items[].stock_authority` | `keebai \| channel \| null` | Rule in force. `null` on the Keebai row. |
+| `items[].auto_link_by_sku` | `boolean` | `false` on the Keebai row. |
+| `items[].capabilities` | `string[]` | Actions the UI should offer. `link`, `publish`, `sku_sync`, `import_csv` always; `settings` and `refresh` only on real integrations. |
+
+### 401 / 403
+
+Standard errors.
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR`.

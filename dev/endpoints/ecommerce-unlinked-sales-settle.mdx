@@ -1,0 +1,75 @@
+---
+title: "POST /v1/ecommerce/unlinked-sales/settle"
+sidebarTitle: "POST ecommerce/unlinked-sales/settle"
+description: "Over an already linked listing: deduct the pending rows FIFO, or mark them synced without touching stock."
+openapi: "POST /v1/ecommerce/unlinked-sales/settle"
+---
+
+Takes an already linked listing and settles its pending [unlinked-sale rows](/dev/endpoints/ecommerce-unlinked-sales). Use it after linking a listing when `stock_authority` was off, to close the old pending rows explicitly.
+
+| `mode` | Effect |
+|---|---|
+| `deduct` | Runs FIFO over the pending rows: `deducted` returns how many left stock, `before_count` rows that fell before the `stock_authority` cutoff, `skipped` the rest (ML Full). |
+| `mark_synced` | Marks every pending row as `synced` without touching stock. |
+
+Needs `ecommerce:stock:write` (maps to `ecommerce.stock.master_adjust`).
+
+## Endpoint
+
+```
+POST https://api.keebai.com/v1/ecommerce/unlinked-sales/settle
+```
+
+## Required scope
+
+`ecommerce:stock:write`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+| `Content-Type` | Yes | `application/json` |
+
+## Body
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `listing_id` | `string` | Yes | `ObjectId` of the already linked listing. |
+| `mode` | `deduct \| mark_synced` | Yes | What to do with the pending rows. |
+
+## Example request
+
+```bash curl
+curl -X POST https://api.keebai.com/v1/ecommerce/unlinked-sales/settle \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "listing_id": "66d3e4f5a6b7c8d9e0f1a001",
+    "mode": "deduct"
+  }'
+```
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "deducted": 4,
+  "before_count": 2,
+  "skipped": 0
+}
+```
+
+### 400 Bad Request
+
+The body does not match the schema.
+
+### 403 Forbidden
+
+The token does not have `ecommerce:stock:write`.
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR`.

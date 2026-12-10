@@ -1,0 +1,104 @@
+---
+title: "Channel links"
+sidebarTitle: "Channel links"
+description: "Links each channel listing to a Keebai product, decides who owns stock, and resolves channel sales that landed without a link."
+---
+
+The **Integrator** keeps your Keebai catalog and your stores in sync. Every product you publish on a channel (Shopify, Mercado Libre, WooCommerce, Jumpseller, …) becomes a **listing** linked to a Keebai product; from then on, Keebai pushes price and stock to the channel, and channel sales count against the Keebai product.
+
+Two things still go wrong on their own:
+
+- A channel sells something Keebai does not recognise — a listing in the Sin vincular tray, or an order with no listing at all (Astroselling, custom).
+- You closed and recreated a product on the channel; the listing is CLOSED and a new one appears. If the SKU is the same, Keebai can carry the link to the new one.
+
+This guide covers how the Integrator handles both, and the API that drives it.
+
+## What is a link
+
+A **link** (a *listing* in the API) is the row that ties one channel publication to one Keebai product (or variant, or pack). It carries:
+
+- The channel it belongs to (`integration_id`, `provider`, `store_name`).
+- The status in Keebai (`status`: `pending`, `linked`, `unlinked`, `ignored`) and in the channel (`channel_status`: `active`, `paused`, `closed`).
+- What the API pushes out: whether to sync price (`sync_price`), whether to sync stock (`sync_stock`), and the `channel_price` the last push sent.
+- Health: a derived `state` (`ok`, `warning`, `failure`), its `reasons`, and the last push attempt (`last_push_at`, `last_push_result`, `last_push_error`).
+
+Each listing is created when Keebai imports the channel's catalog. Linking a listing to a Keebai product is what tells Keebai "this is the same thing — count sales here, push stock there".
+
+## Who owns stock: `stock_authority`
+
+Per integration, you pick who the authority on stock is:
+
+| Value | Meaning |
+|---|---|
+| `null` (default) | Previous behavior: the channel reports stock, Keebai mirrors it. The number the channel knows is what you see in `channel_price` / stock views for that listing. Linking a product **adopts** the channel's number. |
+| `channel` | Same as `null` for day-to-day: the channel is the source of truth for stock. |
+| `keebai` | Keebai is the source of truth: when a channel sale arrives, Keebai **deducts** it from the Keebai stock by FIFO. Sales before `stock_authority_cutoff_at` are marked `before_count` (not deducted twice). Mercado Libre Full sales are left `ignored` because they go out of the channel's own warehouse. |
+
+`stock_authority_cutoff_at` is the moment from which `keebai` starts deducting. Without it, Keebai uses "now" when you turn `keebai` on, so you never double-deduct history that the channel already reported.
+
+Switching to `stock_authority: keebai` also requires the token to have `ecommerce:stock:write` (and the role permission behind it). Without it the request is `403 STOCK_AUTHORITY_FORBIDDEN`.
+
+## Unlinked channel sales
+
+When a channel reports a sale for a product Keebai cannot recognise (a CUSTOM listing without a Keebai product, a listing in the Sin vincular tray, or an Astroselling order with no listing at all), Keebai stores **one row per order line** (not per unit) in a parallel table: an **unlinked sale**. Each row carries the channel reference, the sale, the quantity on the line, and its status (`pending`, `synced`, `ignored`).
+
+Every tenant now gets these rows, so you can see them even if nothing is configured yet — they just stay `pending` and nothing is deducted until you resolve them.
+
+Rows are grouped by publication (`group_key`, opaque, returned by [`GET /v1/ecommerce/unlinked-sales`](/dev/endpoints/ecommerce-unlinked-sales)). A group groups every sale that targets the same channel product + variant.
+
+Three ways to resolve a group:
+
+1. **Link the listing** with [`POST /v1/ecommerce/listings/{id}/link`](/dev/endpoints/ecommerce-listing-link). The rows of that listing resolve by the rule that applies to the integration: with `stock_authority: null` or `channel` rows become `synced/adopted`; with `keebai`, rows after the cutoff become `synced/deducted`, rows before the cutoff are left `before_count` and Mercado Libre Full rows stay `ignored/fulfillment`.
+2. **Assign a Keebai product to the group** with [`POST /v1/ecommerce/unlinked-sales/assign`](/dev/endpoints/ecommerce-unlinked-sales-assign). Works for both cases: if the group has a listing, the call links it first; if not (Astroselling), it still resolves every pending row.
+3. **Ignore them** with [`POST /v1/ecommerce/unlinked-sales/ignore`](/dev/endpoints/ecommerce-unlinked-sales-ignore) when the sale is not something you count in Keebai (a sample, a damaged return). [`/restore`](/dev/endpoints/ecommerce-unlinked-sales-restore) sends them back to `pending`.
+
+A separate helper, [`POST /v1/ecommerce/unlinked-sales/settle`](/dev/endpoints/ecommerce-unlinked-sales-settle), takes an already linked listing and runs `deduct` (FIFO) or `mark_synced` (flip the status, no stock movement) over its pending rows. Use it when a listing was linked before the `keebai` rule was turned on and you want to close the old pending rows explicitly.
+
+A row that has already been deducted cannot go back: `ignore`/`restore` return it in `failed` with `UNLINKED_LINE_DEDUCTED`.
+
+## Carrying the link to a new product (`inherit_closed_links`)
+
+When a channel closes a product and the merchant creates a new one with the same SKU, Keebai can carry the existing link to the new listing, as long as:
+
+- The old listing is `CLOSED` in that integration, and the new one has the same SKU.
+- The old link was not manually unlinked (`unlinked_by_user_at` is empty).
+- There is **exactly one** antecedent: more than one and the heuristic refuses the carry to avoid picking wrong.
+
+`inherit_closed_links` is off by default. Turn it on from [`PUT /v1/ecommerce/integrations/{id}/link-settings`](/dev/endpoints/ecommerce-integration-link-settings-update).
+
+## Link automatically by SKU
+
+`auto_link_by_sku` turns on an alternative heuristic: when the channel reports a new product whose SKU matches a Keebai product's or variant's SKU, Keebai links them straight away with the defaults (`default_sync_stock`, `default_sync_price`, buffers, …). It never relinks a listing the merchant unlinked by hand.
+
+Without `auto_link_by_sku`, matching listings stay in the Sin vincular tray with a `suggestion` pointing at the Keebai match; a human confirms the link.
+
+## Channel-link lifecycle at a glance
+
+| Action | Call |
+|---|---|
+| See every link with its state and KPIs | [`GET /v1/ecommerce/listings`](/dev/endpoints/ecommerce-listings) |
+| Resend one listing to the channel now | [`POST /v1/ecommerce/listings/{id}/sync`](/dev/endpoints/ecommerce-listing-sync) |
+| Pause, resume, sync or unlink many at once | [`POST /v1/ecommerce/listings/bulk`](/dev/endpoints/ecommerce-listings-bulk) |
+| See what happened on one listing | [`GET /v1/ecommerce/listings/{id}/activity`](/dev/endpoints/ecommerce-listing-activity) |
+| Link a listing from the Sin vincular tray | [`POST /v1/ecommerce/listings/{id}/link`](/dev/endpoints/ecommerce-listing-link) |
+| Unlink a listing | [`POST /v1/ecommerce/listings/{id}/unlink`](/dev/endpoints/ecommerce-listing-unlink) |
+| Read / update the integration defaults | [`GET`](/dev/endpoints/ecommerce-integration-link-settings) and [`PUT /v1/ecommerce/integrations/{id}/link-settings`](/dev/endpoints/ecommerce-integration-link-settings-update) |
+| See channel sales with no link yet | [`GET /v1/ecommerce/unlinked-sales`](/dev/endpoints/ecommerce-unlinked-sales) and [`.../lines`](/dev/endpoints/ecommerce-unlinked-sales-lines) |
+| Ignore / restore groups | [`POST .../ignore`](/dev/endpoints/ecommerce-unlinked-sales-ignore), [`POST .../restore`](/dev/endpoints/ecommerce-unlinked-sales-restore) |
+| Assign a Keebai product to a group | [`POST .../assign`](/dev/endpoints/ecommerce-unlinked-sales-assign) |
+| Settle pending rows of a listing | [`POST .../settle`](/dev/endpoints/ecommerce-unlinked-sales-settle) |
+| Channels summary panel | [`GET /v1/ecommerce/integrator/channels`](/dev/endpoints/ecommerce-integrator-channels) |
+
+## Scopes
+
+| Scope | Grants |
+|---|---|
+| `ecommerce:products:read` | Read every Integrator endpoint (`GET listings`, `GET listings/{id}/activity`, link-settings `GET`, `GET unlinked-sales`, `GET unlinked-sales/lines`, `GET integrator/channels`). |
+| `ecommerce:products:write` | Bulk, sync, link, unlink, PUT link-settings, ignore and restore. |
+| `ecommerce:stock:write` | `assign` and `settle` (they move stock under `stock_authority: keebai`). Also required when turning `stock_authority` to `keebai` through link-settings; without it ms-ecommerce answers `403 STOCK_AUTHORITY_FORBIDDEN`. |
+
+Minting a token with these scopes requires the matching Keebai role permissions. See [scopes](/dev/scopes).
+
+## MCP tools
+
+The same operations are exposed to assistants as MCP tools: `keebai_ecommerce_listings_list`, `keebai_ecommerce_listings_bulk`, `keebai_ecommerce_listing_activity`, `keebai_ecommerce_listing_sync`, `keebai_ecommerce_listing_link`, `keebai_ecommerce_listing_unlink`, `keebai_ecommerce_integration_link_settings_get`, `keebai_ecommerce_integration_link_settings_update`, `keebai_ecommerce_unlinked_sales_list`, `keebai_ecommerce_unlinked_sale_lines_list`, `keebai_ecommerce_unlinked_sales_ignore`, `keebai_ecommerce_unlinked_sales_restore`, `keebai_ecommerce_unlinked_sales_assign`, `keebai_ecommerce_unlinked_sales_settle`, `keebai_ecommerce_integrator_channels` ([tools](/dev/mcp/tools)).

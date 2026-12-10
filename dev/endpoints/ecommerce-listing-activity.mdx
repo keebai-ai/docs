@@ -1,0 +1,101 @@
+---
+title: "GET /v1/ecommerce/listings/:id/activity"
+sidebarTitle: "GET ecommerce/listings/:id/activity"
+description: "Audit log of what happened on one channel link: pushes, links, pauses, deductions, with the result and the reason."
+openapi: "GET /v1/ecommerce/listings/{id}/activity"
+---
+
+Reads the events of one link, newest first, cursor paginated. Keebai keeps **90 days** of activity (TTL), so very old links will not have an audit trail.
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/ecommerce/listings/{id}/activity
+```
+
+## Required scope
+
+`ecommerce:products:read`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Path parameters
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `id` | `string` | Yes | `ObjectId` of the listing. |
+
+## Query parameters
+
+| Field | Type | Description |
+|---|---|---|
+| `cursor` | `string` | Cursor from the previous page. |
+
+## Example request
+
+```bash curl
+curl -G https://api.keebai.com/v1/ecommerce/listings/66d3e4f5a6b7c8d9e0f1a001/activity \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "items": [
+    {
+      "at": "2026-12-09T13:00:00.000Z",
+      "kind": "stock",
+      "reason": "CHANNEL",
+      "origin": "channel",
+      "requested_by": null,
+      "sent_quantity": 12,
+      "channel_before": 10,
+      "channel_after": 12,
+      "sent_price": null,
+      "result": "ok",
+      "error_code": null,
+      "error_message": null
+    },
+    {
+      "at": "2026-12-08T13:00:00.000Z",
+      "kind": "link",
+      "reason": "MANUAL",
+      "origin": "portal",
+      "requested_by": "Camila Rojas",
+      "sent_quantity": null,
+      "channel_before": null,
+      "channel_after": null,
+      "sent_price": null,
+      "result": "ok",
+      "error_code": null,
+      "error_message": null
+    }
+  ],
+  "next_cursor": null
+}
+```
+
+| `items[].kind` | Meaning |
+|---|---|
+| `stock` | A stock number was pushed to the channel. |
+| `price` | A price was pushed to the channel. |
+| `link` / `unlink` | The listing was linked / unlinked. |
+| `rebase` | `stock_authority: keebai` rebased `known_qty` without adopting the channel's number. |
+| `deduct` | Unlinked-sale rows were deducted FIFO. |
+| `pause` / `resume` | The push was paused / resumed from Keebai. |
+| `inherit` | The link was carried from a `CLOSED` antecedent ([`inherit_closed_links`](/dev/ecommerce/channel-links#carrying-the-link-to-a-new-product-inherit_closed_links)). |
+
+### 401 / 403 / 404
+
+Standard errors. `404` when there is no listing with that id for the company.
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.

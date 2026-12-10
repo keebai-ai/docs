@@ -1,0 +1,51 @@
+---
+title: "POST /v1/ecommerce/listings/:id/unlink"
+sidebarTitle: "POST ecommerce/listings/:id/unlink"
+description: "Send a channel listing back to the Sin vincular tray."
+openapi: "POST /v1/ecommerce/listings/{id}/unlink"
+---
+
+Unlinks a listing from its Keebai product and marks `unlinked_by_user_at` so [`auto_link_by_sku`](/dev/ecommerce/channel-links#link-automatically-by-sku) does not relink it. The listing goes back to the Sin vincular tray; its channel keeps publishing it unless you also pause it.
+
+## Endpoint
+
+```
+POST https://api.keebai.com/v1/ecommerce/listings/{id}/unlink
+```
+
+## Required scope
+
+`ecommerce:products:write`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Path parameters
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `id` | `string` | Yes | `ObjectId` of the listing. |
+
+## Example request
+
+```bash curl
+curl -X POST https://api.keebai.com/v1/ecommerce/listings/66d3e4f5a6b7c8d9e0f1a001/unlink \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+## Response
+
+### 204 No Content
+
+The listing is back in the Sin vincular tray.
+
+### 401 / 403 / 404
+
+Standard errors.
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR`.

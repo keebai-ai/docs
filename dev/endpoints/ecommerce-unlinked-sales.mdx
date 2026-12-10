@@ -1,0 +1,107 @@
+---
+title: "GET /v1/ecommerce/unlinked-sales"
+sidebarTitle: "GET ecommerce/unlinked-sales"
+description: "Channel sales that landed without a link to a Keebai product, grouped by publication. KPIs over the filtered set."
+openapi: "GET /v1/ecommerce/unlinked-sales"
+---
+
+Lists [unlinked channel sales](/dev/ecommerce/channel-links#unlinked-channel-sales) grouped by publication. Each row carries units, sales count, amount, the first and last `sold_at`, the breakdown by status and, when Keebai can guess it from SKU or external codes, a `suggestion` pointing to a candidate Keebai product.
+
+Cursor paginated. `kpis` are over the filtered set but **always ignore the `status` filter** — so you still see how many pending units exist while browsing `synced` rows.
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/ecommerce/unlinked-sales
+```
+
+## Required scope
+
+`ecommerce:products:read`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Query parameters
+
+| Field | Type | Description |
+|---|---|---|
+| `integration_id` | `string` | `ObjectId` of one integration. |
+| `status` | `pending \| synced \| ignored` | Default `pending`. |
+| `from` / `to` | `string(YYYY-MM-DD)` | Date range on `sold_at` (America/Santiago). |
+| `search` | `string` | Free text over the publication title or SKU. |
+| `cursor` | `string` | Cursor from the previous page. |
+| `limit` | `integer` | Rows per page (1–100). |
+
+## Example request
+
+```bash curl
+curl -G https://api.keebai.com/v1/ecommerce/unlinked-sales \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  --data-urlencode "status=pending" \
+  --data-urlencode "from=2026-11-01" \
+  --data-urlencode "to=2026-12-10"
+```
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "items": [
+    {
+      "group_key": "aW50LWFiYy1wLTEyMy1u",
+      "integration_id": "65d3e4f5a6b7c8d9e0f1a2b3",
+      "provider": "mercado_libre",
+      "store_name": "Aurora ML",
+      "listing_id": "66d3e4f5a6b7c8d9e0f1a001",
+      "listing_status": "unlinked",
+      "external_product_id": "MLC777",
+      "external_variant_id": null,
+      "sku": "CG500",
+      "title": "Cloro gel 500 ml",
+      "suggestion": {
+        "product_id": "66d3e4f5a6b7c8d9e0f1a011",
+        "variant_id": null,
+        "name": "Cloro gel 500 ml",
+        "sku": "CG500"
+      },
+      "units": 6,
+      "sales": 4,
+      "amount": 23940,
+      "first_sold_at": "2026-11-18T13:45:00.000Z",
+      "last_sold_at": "2026-12-09T20:30:00.000Z",
+      "by_status": { "pending": 6, "synced": 0, "ignored": 0 }
+    }
+  ],
+  "kpis": {
+    "pending_units": 24,
+    "pending_sales": 14,
+    "pending_groups": 5,
+    "pending_amount": 94500,
+    "synced_units": 92,
+    "ignored_units": 3
+  },
+  "next_cursor": null
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `items[].group_key` | `string` | Opaque group id — pass it to `assign`, `ignore`, `restore` and [`.../lines`](/dev/endpoints/ecommerce-unlinked-sales-lines). |
+| `items[].listing_id` | `string \| null` | The listing when there is one (Astroselling orders have none). |
+| `items[].suggestion` | `object \| null` | Candidate Keebai product by SKU or external code match. |
+| `items[].by_status` | `object` | Units per status inside the group. |
+| `kpis` | `object` | Over the filtered set; ignore `status`. |
+
+### 401 / 403
+
+Standard errors.
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR`.

@@ -1,0 +1,123 @@
+---
+title: "GET /v1/ecommerce/listings"
+sidebarTitle: "GET ecommerce/listings"
+description: "List channel-to-product links with their state, the last push, pending unlinked units and KPIs over the filtered set."
+openapi: "GET /v1/ecommerce/listings"
+---
+
+Lists the **channel links** of the company (one listing per publication) with everything you need to tell apart the ones in order, the ones with a warning (no stock being pushed, paused, no price), and the ones failing the last push.
+
+Cursor paginated and filterable per integration, derived `state`, `sync_price` / `sync_stock`, `paused`, or free-text over the Keebai product's name and SKU. KPIs are over the filtered set (not only the current page).
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/ecommerce/listings
+```
+
+## Required scope
+
+`ecommerce:products:read`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Query parameters
+
+| Field | Type | Description |
+|---|---|---|
+| `integration_id` | `string` | `ObjectId` of one integration. |
+| `state` | `ok \| warning \| failure` | Derived health of the link. |
+| `paused` | `boolean` | Only paused listings (`true`), only active (`false`). |
+| `sync_price` | `boolean` | Only listings whose price syncs (`true`) or does not (`false`). |
+| `sync_stock` | `boolean` | Same for stock. |
+| `search` | `string` | Free text over the Keebai product's name / SKU (≤ 200 chars). |
+| `cursor` | `string` | Cursor from the previous page. |
+| `limit` | `integer` | Rows per page (1–100). |
+
+## Example request
+
+```bash curl
+curl -G https://api.keebai.com/v1/ecommerce/listings \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  --data-urlencode "state=warning" \
+  --data-urlencode "integration_id=65d3e4f5a6b7c8d9e0f1a2b3" \
+  --data-urlencode "limit=25"
+```
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "items": [
+    {
+      "_id": "66d3e4f5a6b7c8d9e0f1a001",
+      "integration_id": "65d3e4f5a6b7c8d9e0f1a2b3",
+      "provider": "mercado_libre",
+      "store_name": "Aurora ML",
+      "status": "linked",
+      "channel_status": "active",
+      "is_origin": false,
+      "permalink": "https://articulo.mercadolibre.cl/MLC-123",
+      "channel_price": 12990,
+      "external_product_id": "MLC123",
+      "external_variant_id": null,
+      "state": "warning",
+      "reasons": ["NO_STOCK", "PAUSED"],
+      "paused_at": "2026-12-01T13:00:00.000Z",
+      "last_push_at": "2026-12-10T10:00:00.000Z",
+      "last_push_result": "failed",
+      "last_push_error": "STOCK_CONFLICT",
+      "pending_unlinked_units": 4,
+      "sync_price": true,
+      "sync_stock": false,
+      "product": {
+        "product_id": "66d3e4f5a6b7c8d9e0f1a010",
+        "variant_id": null,
+        "name": "Cloro gel 900 ml",
+        "variant_name": null,
+        "sku": "CG900"
+      }
+    }
+  ],
+  "kpis": {
+    "origin_products": 128,
+    "origin_variants": 180,
+    "linked": 160,
+    "ok": 120,
+    "warning": 30,
+    "failure": 10,
+    "paused": 5,
+    "unlinked_tray": 12,
+    "pending_unlinked_units": 24
+  },
+  "next_cursor": "eyJsYXN0SWQiOiI2NmQzZTQuLi4ifQ"
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `items[]._id` | `string` | Listing id. |
+| `items[].integration_id` | `string` | The channel this listing belongs to. |
+| `items[].state` | `ok \| warning \| failure` | Derived from the listing's status and the last push. |
+| `items[].reasons[]` | `string[]` | Codes that explain the `state`. The set is defined by ms-ecommerce and can grow; the UI should tolerate new values. |
+| `items[].pending_unlinked_units` | `integer` | Unlinked-sale units still pending for this listing. |
+| `kpis` | `object` | Counts over every page of the filtered set. |
+| `next_cursor` | `string \| null` | Cursor for the next page (`null` on the last). |
+
+### 401 Unauthorized
+
+Missing, invalid, revoked, or expired token.
+
+### 403 Forbidden
+
+The token does not have `ecommerce:products:read`.
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.

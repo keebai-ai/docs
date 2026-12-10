@@ -1,0 +1,67 @@
+---
+title: "POST /v1/ecommerce/listings/:id/sync"
+sidebarTitle: "POST ecommerce/listings/:id/sync"
+description: "Resend one listing's stock and price to the channel right away. Shortcut for listings/bulk with a single id."
+openapi: "POST /v1/ecommerce/listings/{id}/sync"
+---
+
+Forwards to [`POST /v1/ecommerce/listings/bulk`](/dev/endpoints/ecommerce-listings-bulk) with `action: "sync_now"` and a one-element array. The response keeps the same envelope: on a failure the error code comes back in `failed[0].error` (`LISTING_NOT_LINKED`, `LISTING_UNPUBLISHED`, `LISTING_CLOSED`); on success, `done` holds the listing id.
+
+## Endpoint
+
+```
+POST https://api.keebai.com/v1/ecommerce/listings/{id}/sync
+```
+
+## Required scope
+
+`ecommerce:products:write`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Path parameters
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `id` | `string` | Yes | `ObjectId` of the listing. |
+
+## Example request
+
+```bash curl
+curl -X POST https://api.keebai.com/v1/ecommerce/listings/66d3e4f5a6b7c8d9e0f1a001/sync \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "done": ["66d3e4f5a6b7c8d9e0f1a001"],
+  "failed": []
+}
+```
+
+On a failure, the body is a bulk-shaped error row:
+
+```json
+{
+  "done": [],
+  "failed": [
+    { "listing_id": "66d3e4f5a6b7c8d9e0f1a001", "error": "LISTING_UNPUBLISHED" }
+  ]
+}
+```
+
+### 401 / 403
+
+Standard errors.
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR`.

@@ -1,0 +1,79 @@
+---
+title: "GET /v1/ecommerce/unlinked-sales/lines"
+sidebarTitle: "GET ecommerce/unlinked-sales/lines"
+description: "Individual rows inside one unlinked-sales group (one per sold unit), with their sale, quantity, status and resolution."
+openapi: "GET /v1/ecommerce/unlinked-sales/lines"
+---
+
+Reads the lines that make up one group from [`GET /v1/ecommerce/unlinked-sales`](/dev/endpoints/ecommerce-unlinked-sales). **One row per order line** on a sale: its `quantity`, `sold_at`, branch, status (`pending`, `synced`, `ignored`) and, when the row has been resolved, the resolution it took (`adopted`, `deducted`, `before_count`, `fulfillment`).
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/ecommerce/unlinked-sales/lines
+```
+
+## Required scope
+
+`ecommerce:products:read`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Query parameters
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `group_key` | `string` | Yes | Opaque group key from [`GET /v1/ecommerce/unlinked-sales`](/dev/endpoints/ecommerce-unlinked-sales). |
+| `status` | `pending \| synced \| ignored` | No | Default: every status. |
+| `from` / `to` | `string(YYYY-MM-DD)` | No | Date range on `sold_at` (America/Santiago). |
+| `cursor` | `string` | No | Cursor from the previous page. |
+
+## Example request
+
+```bash curl
+curl -G https://api.keebai.com/v1/ecommerce/unlinked-sales/lines \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  --data-urlencode "group_key=aW50LWFiYy1wLTEyMy1u"
+```
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "items": [
+    {
+      "_id": "66d3e4f5a6b7c8d9e0f1a301",
+      "sale_id": "66d3e4f5a6b7c8d9e0f1b001",
+      "sale_number": 1234,
+      "order_number": "AU-20261209-01",
+      "sold_at": "2026-12-09T20:30:00.000Z",
+      "quantity": 2,
+      "unit_price": 3990,
+      "branch_id": "66d3e4f5a6b7c8d9e0f1c001",
+      "status": "pending",
+      "resolution": null,
+      "deducted_qty": 0,
+      "resolved_at": null
+    }
+  ],
+  "next_cursor": null
+}
+```
+
+### 400 Bad Request
+
+`UNLINKED_GROUP_REQUIRED` — `group_key` is missing.
+
+### 401 / 403
+
+Standard errors.
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR`.
