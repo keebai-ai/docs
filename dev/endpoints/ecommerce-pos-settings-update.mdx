@@ -7,7 +7,9 @@ openapi: "PUT /v1/ecommerce/pos-settings/branches/{branchId}"
 
 Saves the Point of Sale of one branch, the same setting as **Inventario › Sucursales › Punto de venta**. Only the fields you send replace what the branch stores: `users` and `allowed_documents` go in whole, so send the full list each time; `quick` is merged field by field.
 
-The guía de despacho is never a POS document. `default_document` and `allowed_documents` only accept the four sale documents: `boleta`, `boleta_exenta`, `factura` and `factura_exenta`. The default must be inside the allowed documents — counting what the branch already stores for the field you do not send — or the call answers `422 DEFAULT_DOCUMENT_NOT_ALLOWED`. Send `default_document: null` to remove the branch's document rule: the POS opens with `boleta` again and automatic issuing keeps the company default.
+The guía de despacho is never a POS document. `default_document` and `allowed_documents` only accept the four sale documents: `boleta`, `boleta_exenta`, `factura` and `factura_exenta`. The default must be inside the allowed documents — counting what the branch already stores for the field you do not send — or the call answers `422 DEFAULT_DOCUMENT_NOT_ALLOWED`. Send `default_document: null` to remove the branch's document rule: the POS and automatic issuing use `boleta` again.
+
+`auto_issue` is **Emitir al pagar**: with it on, a paid sale of the branch's quick POS issues the document the cashier picked by itself. See [automatic issuing](/dev/ecommerce/auto-issue).
 
 `allow_negative_stock` is **Permitir vender sin stock**. With it on, a sale at the branch (POS, staff sale or checkout) is never refused for lack of stock there, and the branch's stock may go below 0; the next reception covers the shortfall first. A negative stock is never published as available to your sales channels: they receive 0. Adjustments, transfers, receptions and dispatches keep their own stock check whatever the switch says.
 
@@ -51,6 +53,7 @@ Every field is optional. Only the ones you send are replaced.
 | `default_document` | `string \| null` | `boleta`, `boleta_exenta`, `factura` or `factura_exenta`. `null` removes the branch's document rule. |
 | `allowed_documents` | `string[]` | Subset of the four. Empty = all of them. |
 | `allow_negative_stock` | `boolean` | "Permitir vender sin stock". `true` lets a sale at this branch leave its stock below 0 (the next reception covers it); `false` refuses a sale short of stock, as before. Only sales read it. |
+| `auto_issue` | `boolean` | "Emitir al pagar" at this branch's point of sale. Off by default. |
 
 ## Example request
 

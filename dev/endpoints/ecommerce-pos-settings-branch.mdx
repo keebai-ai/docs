@@ -7,7 +7,7 @@ openapi: "GET /v1/ecommerce/pos-settings/branches/{branchId}"
 
 Returns the Point of Sale of one branch, as configured in **Inventario › Sucursales › Punto de venta**.
 
-A branch that was never configured answers the classic POS: `layout: "classic"`, no user overrides, no `quick`, no `default_document`, an empty `allowed_documents` and `allow_negative_stock: false` — it opens with **Boleta electrónica** (`boleta`) and offers every sale document.
+A branch that was never configured answers the classic POS: `layout: "classic"`, no user overrides, no `quick`, no `default_document`, an empty `allowed_documents`, `allow_negative_stock: false` and `auto_issue: false` — it opens with **Boleta electrónica** (`boleta`) and offers every sale document.
 
 ## Endpoint
 
@@ -81,6 +81,7 @@ settings = resp.json()
   "default_document": "factura",
   "allowed_documents": ["factura", "factura_exenta"],
   "allow_negative_stock": false,
+  "auto_issue": false,
   "updated_at": "2026-12-08T12:00:00.000Z"
 }
 ```
@@ -93,7 +94,8 @@ A branch never configured:
   "layout": "classic",
   "users": [],
   "allowed_documents": [],
-  "allow_negative_stock": false
+  "allow_negative_stock": false,
+  "auto_issue": false
 }
 ```
 

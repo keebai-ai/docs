@@ -4,35 +4,28 @@ sidebarTitle: "Automatic issuing"
 description: "Make every paid sale issue its boleta or factura on its own, see the ones that failed, and retry them."
 ---
 
-With **automatic issuing** on, every sale that becomes paid issues its tax document by itself: a boleta by default, or a factura when the customer has a saved receiver. Nobody has to press **Emitir** in the portal or call [`POST /v1/ecommerce/sales/{id}/dte`](/dev/endpoints/ecommerce-sale-dte-issue).
+With **automatic issuing** on, every sale that becomes paid issues its tax document by itself. Nobody has to press **Emitir** in the portal or call [`POST /v1/ecommerce/sales/{id}/dte`](/dev/endpoints/ecommerce-sale-dte-issue).
 
-It is off until you turn it on. Companies that never configure it keep issuing by hand, exactly as before.
+It's off until you turn it on, and you turn it on where each sale comes from. Companies that never configure it keep issuing by hand, exactly as before.
 
 ## Settings
 
-Read them with [`GET /v1/ecommerce/invoicing/settings`](/dev/endpoints/ecommerce-invoicing-settings) and change them with [`PUT /v1/ecommerce/invoicing/settings`](/dev/endpoints/ecommerce-invoicing-settings-update):
+| Where the sale comes from | Switch | Where you set it |
+|---|---|---|
+| Point of sale (the quick POS; the classic register is never issued automatically) | `auto_issue` of the sale's branch | [`PUT /v1/ecommerce/pos-settings/branches/{branch_id}`](/dev/endpoints/ecommerce-pos-settings-update). In the portal: Inventario › Sucursales › Punto de venta |
+| Payment links and online checkout | `online_auto_issue` | [`PUT /v1/ecommerce/invoicing/settings`](/dev/endpoints/ecommerce-invoicing-settings-update). In the portal: Ajustes de ventas › Proveedores de pago |
+| Sales closed by the AI agent | `agent_auto_issue` | Same route. In the portal: Ajustes de ventas › Proveedores de pago |
+| Sales imported from a store or marketplace (Shopify, Mercado Libre…) | `external_auto_issue` | Same route. API only |
 
-```json
-{
-  "auto_issue": {
-    "enabled": true,
-    "channels": ["pos", "online", "agent"],
-    "default_document_type": "boleta",
-    "invoice_when_receiver": true,
-    "skip_dispatch_sales": true
-  }
-}
-```
+Internal sales are never issued automatically.
 
-| Field | Meaning |
-|---|---|
-| `enabled` | Turns automatic issuing on or off. |
-| `channels` | Which sales issue: `pos` (the quick point of sale; the classic register is never issued automatically), `online` (payment links and checkout), `external` (sales imported from a store or marketplace such as Shopify or Mercado Libre; off by default), `agent` (sales closed by the AI agent). Internal sales are never issued automatically. |
-| `default_document_type` | `boleta` or `boleta_exenta`. The factura comes from `invoice_when_receiver`. |
-| `invoice_when_receiver` | Issue a `factura` instead when the customer has a saved receiver (RUT, legal name, activity). |
-| `skip_dispatch_sales` | Do not invoice sales marked for dispatch to a customer with RUT when they are paid: they are invoiced with their [dispatch guides](/dev/ecommerce/dispatch-guides#invoicing-guides). |
+**Which document.** A point-of-sale sale issues the document the cashier picked. Any other sale issues:
 
-When every line is exempt, the document becomes the exempt one (`boleta_exenta` or `factura_exenta`) automatically.
+- a `factura` when the customer has a saved receiver (RUT, legal name, activity) and `invoice_when_receiver` is on;
+- otherwise, the `default_document` of the sale's branch;
+- a boleta when the branch has no rule.
+
+When every line is exempt, the document becomes the exempt one (`boleta_exenta` or `factura_exenta`) automatically. With `skip_dispatch_sales` on, a sale marked for dispatch to a customer with RUT isn't invoiced when it's paid: it's invoiced with its [dispatch guides](/dev/ecommerce/dispatch-guides#invoicing-guides). Both options are on by default.
 
 ## Which sales issue
 

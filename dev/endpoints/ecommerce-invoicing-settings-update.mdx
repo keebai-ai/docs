@@ -1,11 +1,13 @@
 ---
 title: "PUT /v1/ecommerce/invoicing/settings"
 sidebarTitle: "PUT ecommerce/invoicing/settings"
-description: "Turn automatic issuing on or off and configure dispatch guides: on/off switch, default document and valuation."
+description: "Turn automatic issuing on or off for online payments, agent sales and imported sales, and configure dispatch guides."
 openapi: "PUT /v1/ecommerce/invoicing/settings"
 ---
 
-Changes the company's invoicing settings. Only the fields you send change: send `auto_issue` alone to touch [automatic issuing](/dev/ecommerce/auto-issue) and leave the guide settings as they are.
+Changes the company's invoicing settings. Only the fields you send change. Send only the automatic issuing fields to change [automatic issuing](/dev/ecommerce/auto-issue) and leave the guide settings as they are.
+
+The point of sale and the default document are set per branch, in [`PUT /v1/ecommerce/pos-settings/branches/{branch_id}`](/dev/endpoints/ecommerce-pos-settings-update) (`auto_issue`, `default_document`). The old `auto_issue` object was removed and now answers `400`.
 
 ## Endpoint
 
@@ -32,11 +34,11 @@ PUT https://api.keebai.com/v1/ecommerce/invoicing/settings
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `auto_issue.enabled` | `boolean` | No | Every paid sale issues its document by itself. |
-| `auto_issue.channels` | `string[]` | No | Up to 4 of `pos`, `online`, `external`, `agent`. Internal sales are never issued automatically. |
-| `auto_issue.default_document_type` | `string` | No | `boleta` or `boleta_exenta`. The factura comes from `invoice_when_receiver`. |
-| `auto_issue.invoice_when_receiver` | `boolean` | No | Issue a `factura` instead of a boleta when the customer has a saved receiver. |
-| `auto_issue.skip_dispatch_sales` | `boolean` | No | Do not auto-issue for sales to a customer with RUT marked "to dispatch": they are invoiced with their guides. |
+| `online_auto_issue` | `boolean` | No | Sales paid with a payment link or at the online checkout issue their document by themselves. Off by default. |
+| `agent_auto_issue` | `boolean` | No | Sales closed by the AI agent issue their document by themselves. Off by default. |
+| `external_auto_issue` | `boolean` | No | Sales imported from a store or marketplace issue their document by themselves. Off by default. |
+| `invoice_when_receiver` | `boolean` | No | For a sale without a document picked at the register, issue a `factura` instead of a boleta when the customer has a saved receiver. On by default. |
+| `skip_dispatch_sales` | `boolean` | No | For a sale without a document picked at the register, don't auto-issue sales marked for dispatch to a customer with RUT: they're invoiced with their guides. On by default. |
 | `guides.enabled` | `boolean` | No | Turns dispatch guides on or off for the company. Off by default. |
 | `guides.valued_by_default` | `boolean` | No | Loose guides go out with prices when the call does not send `valued`. |
 
@@ -49,12 +51,8 @@ curl -X PUT "https://api.keebai.com/v1/ecommerce/invoicing/settings" \
   -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
   -H "Content-Type: application/json" \
   -d '{
-    "auto_issue": {
-      "enabled": true,
-      "channels": ["pos", "online", "agent"],
-      "default_document_type": "boleta",
-      "invoice_when_receiver": true
-    },
+    "online_auto_issue": true,
+    "agent_auto_issue": true,
     "guides": {
       "enabled": true,
       "valued_by_default": true
@@ -70,12 +68,8 @@ const response = await fetch("https://api.keebai.com/v1/ecommerce/invoicing/sett
     "Content-Type": "application/json",
   },
   body: JSON.stringify({
-    auto_issue: {
-      enabled: true,
-      channels: ["pos", "online", "agent"],
-      default_document_type: "boleta",
-      invoice_when_receiver: true,
-    },
+    online_auto_issue: true,
+    agent_auto_issue: true,
     guides: {
       enabled: true,
       valued_by_default: true,
@@ -92,12 +86,8 @@ resp = requests.put(
     "https://api.keebai.com/v1/ecommerce/invoicing/settings",
     headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
     json={
-        "auto_issue": {
-            "enabled": True,
-            "channels": ["pos", "online", "agent"],
-            "default_document_type": "boleta",
-            "invoice_when_receiver": True,
-        },
+        "online_auto_issue": True,
+        "agent_auto_issue": True,
         "guides": {
             "enabled": True,
             "valued_by_default": True,
@@ -119,13 +109,11 @@ The saved settings, in the same shape as [`GET /v1/ecommerce/invoicing/settings`
 
 ```json
 {
-  "auto_issue": {
-    "enabled": true,
-    "channels": ["pos", "online", "agent"],
-    "default_document_type": "boleta",
-    "invoice_when_receiver": true,
-    "skip_dispatch_sales": true
-  },
+  "online_auto_issue": true,
+  "agent_auto_issue": true,
+  "external_auto_issue": false,
+  "invoice_when_receiver": true,
+  "skip_dispatch_sales": true,
   "guides": {
     "enabled": true,
     "valued_by_default": true
@@ -135,7 +123,7 @@ The saved settings, in the same shape as [`GET /v1/ecommerce/invoicing/settings`
 
 ### 400 Bad Request
 
-The body does not match the schema, or `DEFAULT_DOCUMENT_INVALID` (`default_document_type` is not `boleta` or `boleta_exenta`).
+The body does not match the schema, including the removed `auto_issue` object.
 
 ### 401 Unauthorized
 

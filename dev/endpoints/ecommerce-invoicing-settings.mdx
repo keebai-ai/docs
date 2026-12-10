@@ -1,11 +1,11 @@
 ---
 title: "GET /v1/ecommerce/invoicing/settings"
 sidebarTitle: "GET ecommerce/invoicing/settings"
-description: "Read the automatic issuing of boletas and facturas and the dispatch guide switch: on/off, defaults and valuation."
+description: "Read automatic issuing for online payments, agent sales and imported sales, and the dispatch guide settings."
 openapi: "GET /v1/ecommerce/invoicing/settings"
 ---
 
-Returns the company's invoicing settings: [automatic issuing](/dev/ecommerce/auto-issue) (`auto_issue`) and [dispatch guides](/dev/ecommerce/dispatch-guides) (`guides`). A company that never configured them reads as automatic issuing and dispatch guides off.
+Returns the company's invoicing settings: [automatic issuing](/dev/ecommerce/auto-issue) for the channels without a branch, and [dispatch guides](/dev/ecommerce/dispatch-guides) (`guides`). A company that never configured them reads as automatic issuing and dispatch guides off. The point of sale's automatic issuing and the default document are per branch: see [`GET /v1/ecommerce/pos-settings`](/dev/endpoints/ecommerce-pos-settings).
 
 For the plates, drivers and carriers to autocomplete a guide's transport, use [`GET /v1/ecommerce/dispatch-guides/transport-suggestions`](/dev/endpoints/ecommerce-dispatch-guides-list): it answers from the company's own guides of the last 180 days, so nothing has to be maintained by hand.
 
@@ -61,23 +61,21 @@ settings = resp.json()
 
 | Field | Meaning |
 |---|---|
-| `auto_issue.enabled` | Every paid sale issues its document by itself. |
-| `auto_issue.channels` | Channels that trigger it: `pos`, `online`, `external`, `agent`. |
-| `auto_issue.default_document_type` | `boleta` or `boleta_exenta`. The factura comes from `invoice_when_receiver`. |
-| `auto_issue.invoice_when_receiver` | Issue a `factura` instead of a boleta when the customer has a saved receiver. |
-| `auto_issue.skip_dispatch_sales` | Do not auto-issue for sales to a customer with RUT marked "to dispatch": they are invoiced with their guides. |
+| `online_auto_issue` | Sales paid with a payment link or at the online checkout issue their document by themselves. |
+| `agent_auto_issue` | Sales closed by the AI agent issue their document by themselves. |
+| `external_auto_issue` | Sales imported from a store or marketplace issue their document by themselves. |
+| `invoice_when_receiver` | For a sale without a document picked at the register, issue a `factura` instead of a boleta when the customer has a saved receiver. |
+| `skip_dispatch_sales` | For a sale without a document picked at the register, don't auto-issue sales marked for dispatch to a customer with RUT: they're invoiced with their guides. |
 | `guides.enabled` | Whether dispatch guides are on for the company. Off, every dispatch write answers `403 DISPATCH_DISABLED`. |
 | `guides.valued_by_default` | Whether loose guides go out with prices when the call does not send `valued`. |
 
 ```json
 {
-  "auto_issue": {
-    "enabled": true,
-    "channels": ["pos", "online", "agent"],
-    "default_document_type": "boleta",
-    "invoice_when_receiver": true,
-    "skip_dispatch_sales": true
-  },
+  "online_auto_issue": true,
+  "agent_auto_issue": false,
+  "external_auto_issue": false,
+  "invoice_when_receiver": true,
+  "skip_dispatch_sales": true,
   "guides": {
     "enabled": true,
     "valued_by_default": true
