@@ -116,7 +116,7 @@ The branch as [`GET /v1/ecommerce/pos-settings/branches/{branchId}`](/dev/endpoi
 
 ### 400 Bad Request
 
-The body carries a field the schema does not accept, or a value is invalid — `layout`, `quick.results`, a document outside the four, an id that is not an ObjectId, `allowed_documents` with more than four entries.
+The body carries a field the schema does not accept, or a value is invalid — `layout`, `quick.results`, a document outside the four, an id that is not an ObjectId (`BRANCH_NOT_FOUND` when it is the `branchId` in the path), `allowed_documents` with more than four entries.
 
 ### 401 Unauthorized
 
