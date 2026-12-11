@@ -40,6 +40,8 @@ GET https://api.keebai.com/v1/crm/tickets
 | `completed` | `string` | No | `true` returns only closed tickets, `false` only open ones. Omit for both. |
 | `date_from` | `string` | No | Created on or after this date (`YYYY-MM-DD`). |
 | `date_to` | `string` | No | Created on or before this date (`YYYY-MM-DD`). |
+| `sort_by` | `string` | No | One of `created_at`, `updated_at`, `message_date`, `amount`, `assignee`, `category`, `client`, `closed_at`, `priority`, `resolution`, `stage`, `stage_entered_at`, or `custom_fields.<key>` for a ticket custom field. Defaults to `updated_at`. |
+| `sort_direction` | `string` | No | `asc` or `desc`. Defaults to `desc`. |
 | `limit` | `integer` | No | Page size, `1`–`200`. Defaults to 50. |
 | `offset` | `integer` | No | Records to skip. Defaults to 0. |
 
@@ -132,7 +134,7 @@ tickets = resp.json()["data"]
 
 ### 400 Bad Request
 
-`limit` above 200, negative `offset`, or an unknown query parameter.
+`limit` above 200, negative `offset`, an unsupported `sort_by` or `sort_direction`, or an unknown query parameter.
 
 ### 401 Unauthorized
 
@@ -145,5 +147,6 @@ The token does not have the `crm:tickets:read` scope.
 ## Operational notes
 
 - **`completed` is a string, not a boolean.** Send the literal `"true"` or `"false"`; omitting it returns open and closed tickets together.
+- **Sorting by a column puts empty values last** in both directions. `priority` sorts by urgency and `stage` by the order of the stage in its pipeline. `created_at`, `updated_at`, and `message_date` sort by date only.
 - **Stage and tag ids are opaque.** There is no public endpoint for listing pipelines and stages yet — read those ids from the portal, or capture them from [outbound webhook](/dev/webhooks/overview) payloads.
 - To poll for changes, filter by `date_from` on a rolling window rather than paging the entire company on every run.
