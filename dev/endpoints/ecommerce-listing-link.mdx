@@ -46,6 +46,7 @@ POST https://api.keebai.com/v1/ecommerce/listings/{id}/link
 | `product_id` | `string` | Keebai product to link. |
 | `variant_id` | `string` | Variant of that product, when it has variants. Only with `product_id`. |
 | `pack_id` | `string` | Pack to link. |
+| `origin` | `string` | Which side leads: `listing` (this listing; the target takes its stock and content) or `target` (what you link to; this listing takes its stock). Omit it to keep the store's rule. |
 
 ## Example request
 
