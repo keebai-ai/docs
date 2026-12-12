@@ -45,7 +45,7 @@ Scope: `scheduling:availability:read`.
 |---|---|---|---|
 | `service_id` | `string` | Yes | The first service of the chain. |
 | `chain_service_ids` | `string` | Yes | The other services, in order, comma-separated (up to 9). |
-| `branch_id` | `string` | Yes | The branch. Without it: `400 BRANCH_ID_REQUIRED`. |
+| `branch_id` | `string` | No | The branch. Omitted, the only branch of `service_id` is used; a service in several branches answers `400 BRANCH_ID_REQUIRED`. |
 | `date_from` / `date_to` | `string` | Yes | `YYYY-MM-DD`, both included. Without them: `400 DATE_RANGE_REQUIRED`. |
 | `chain_professional_ids` | `string` | No | One professional per position, comma-separated, counting `service_id` as the first position. An empty position means first available: `,66c2...` pins only the second service. |
 | `professional_id` | `string` | No | The professional of the first service, when `chain_professional_ids` leaves that position empty. |
