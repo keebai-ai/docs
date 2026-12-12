@@ -110,7 +110,7 @@ product = resp.json()["product"]
 | Field | Type | Description |
 |---|---|---|
 | `listings[].integration_id` | `string` | The store. |
-| `listings[].status` | `pending \| linked \| unlinked \| ignored` | Link status in Keebai. |
+| `listings[].status` | `pending \| linked \| unlinked \| retired` | Link status in Keebai. |
 | `listings[].channel_status` | `active \| paused \| closed` | Status in the store. |
 | `listings[].unit_id` | `string` | The unit the listing sells (what is sold and stocked). Listings of other stores with the same `unit_id` sell the same thing. |
 | `listings[].pull_content` | `boolean` | `true` when the product's content (photos, attributes, brand, active state) is pulled from this listing. |
