@@ -746,6 +746,8 @@
               "dev/endpoints/ecommerce-listing-unlink",
               "dev/endpoints/ecommerce-integration-link-settings",
               "dev/endpoints/ecommerce-integration-link-settings-update",
+              "dev/endpoints/ecommerce-integration-channel-products",
+              "dev/endpoints/ecommerce-integration-gift-card-templates-update",
               "dev/endpoints/ecommerce-unlinked-sales",
               "dev/endpoints/ecommerce-unlinked-sales-lines",
               "dev/endpoints/ecommerce-unlinked-sales-ignore",

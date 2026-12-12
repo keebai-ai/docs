@@ -1,13 +1,18 @@
 ---
 title: "POST /v1/ecommerce/listings/:id/link"
 sidebarTitle: "POST ecommerce/listings/:id/link"
-description: "Link a channel publication to a Keebai product, variant, or pack."
+description: "Link a channel publication to another store's listing, a unit, a Keebai product or variant, or a pack."
 openapi: "POST /v1/ecommerce/listings/{id}/link"
 ---
 
-Links a listing in the Sin vincular tray to a Keebai product (and optionally a variant), or to a pack. Uses the integration's defaults from [`GET /v1/ecommerce/integrations/{id}/link-settings`](/dev/endpoints/ecommerce-integration-link-settings) unless they are changed later.
+Links a listing in the Sin vincular tray to the **unit** it sells (what is sold and stocked: one per variant, or one per product without variants). Uses the integration's defaults from [`GET /v1/ecommerce/integrations/{id}/link-settings`](/dev/endpoints/ecommerce-integration-link-settings) unless they are changed later.
 
-Either `product_id` (optionally with `variant_id`) **or** `pack_id` must be set, never both.
+Send exactly one target:
+
+- `listing_id`: another store's listing. Both listings end up sharing one unit: the one either already has, or a new unit without a Keebai product when neither had one.
+- `unit_id`: a unit, with or without a Keebai product (for example the `unit_id` of a [suggestion](/dev/endpoints/ecommerce-unlinked-sales)).
+- `product_id`, optionally with `variant_id`: the unit of that Keebai product or variant.
+- `pack_id`: a pack.
 
 ## Endpoint
 
@@ -36,9 +41,11 @@ POST https://api.keebai.com/v1/ecommerce/listings/{id}/link
 
 | Field | Type | Description |
 |---|---|---|
+| `listing_id` | `string` | Another store's listing; the result shares its unit. |
+| `unit_id` | `string` | Unit to link. |
 | `product_id` | `string` | Keebai product to link. |
-| `variant_id` | `string` | Variant of that product, when it has variants. |
-| `pack_id` | `string` | Pack to link; sent alone, without `product_id`/`variant_id`. |
+| `variant_id` | `string` | Variant of that product, when it has variants. Only with `product_id`. |
+| `pack_id` | `string` | Pack to link. |
 
 ## Example request
 
@@ -47,8 +54,7 @@ curl -X POST https://api.keebai.com/v1/ecommerce/listings/66d3e4f5a6b7c8d9e0f1a0
   -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
   -H "Content-Type: application/json" \
   -d '{
-    "product_id": "66d3e4f5a6b7c8d9e0f1a010",
-    "variant_id": "66d3e4f5a6b7c8d9e0f1a020"
+    "listing_id": "66d3e4f5a6b7c8d9e0f1a002"
   }'
 ```
 
@@ -56,14 +62,34 @@ curl -X POST https://api.keebai.com/v1/ecommerce/listings/66d3e4f5a6b7c8d9e0f1a0
 
 ### 200 OK
 
-Returns the updated listing. Pending unlinked-sale rows for its channel key resolve in the same transaction:
+```json
+{
+  "_id": "66d3e4f5a6b7c8d9e0f1a001",
+  "status": "linked",
+  "unit_id": "66d3e4f5a6b7c8d9e0f1a020",
+  "pack_id": null,
+  "pull_content": false,
+  "linked_at": "2026-12-11T12:00:00.000Z"
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `_id` | `string` | Listing id. |
+| `status` | `string` | Link status after the call. |
+| `unit_id` | `string \| null` | Unit the listing now sells; `null` when linked to a pack. |
+| `pack_id` | `string \| null` | Pack, when linked to one. |
+| `pull_content` | `boolean` | `true` when the unit's content is pulled from this listing. |
+| `linked_at` | `string \| null` | When the listing was first linked. |
+
+Pending unlinked-sale rows for its channel key resolve in the same transaction:
 
 - `stock_authority: channel` or `null`: adopted, rows become `synced/adopted`.
 - `stock_authority: keebai`: rows after the cutoff deduct FIFO (`synced/deducted`); rows before stay `before_count`; ML Full rows stay `ignored/fulfillment`.
 
 ### 400 Bad Request
 
-The body does not match the schema or `LISTING_LINK_TARGET_INVALID` (link to a product or a pack — not both, not neither).
+The body does not match the schema, `LISTING_LINK_TARGET_INVALID` (not exactly one target, `variant_id` without `product_id`, or a listing that sells a pack or is still being published), or `VARIANT_REQUIRED` (the product has variants).
 
 ### 403 Forbidden
 
@@ -71,13 +97,15 @@ The token does not have `ecommerce:products:write`.
 
 ### 404 Not Found
 
-No listing with that id in the company, no product/pack with that id, or `PRODUCT_NOT_FOUND`.
+No listing with that id in the company, no product/pack with that id, `UNIT_NOT_FOUND` or `VARIANT_NOT_FOUND`.
 
 ### 409 Conflict
 
 | `code` | Meaning |
 |---|---|
-| `LISTING_STORE_ALREADY_HAS_PRODUCT` | Another listing in the same store is already linked to that product. |
+| `LISTING_STORE_ALREADY_HAS_PRODUCT` | Another listing in the same store already sells that unit, or both listings belong to the same store. |
+| `LISTING_ALREADY_LINKED` | The listing is already linked. |
+| `LISTINGS_HAVE_DIFFERENT_UNITS` | Both listings already sell different units: unlink one before joining them. |
 
 ### 502 Bad Gateway
 

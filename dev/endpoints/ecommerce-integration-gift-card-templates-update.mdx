@@ -1,0 +1,101 @@
+---
+title: "PUT /v1/ecommerce/integrations/:id/gift-card-templates"
+sidebarTitle: "PUT ecommerce/integrations/:id/gift-card-templates"
+description: "Make every sale of a store product issue a Keebai gift card, with the template you choose, or remove that rule."
+openapi: "PUT /v1/ecommerce/integrations/{id}/gift-card-templates"
+---
+
+Sets the [gift card](/dev/ecommerce/channel-links#gift-cards-sold-on-a-store) rule of one store product. With `issues_gift_card: true`, every sale of that product in the store issues a Keebai gift card, with the `gift_card_product_id` template, or for the sale amount without one. With `false`, the rule goes away. Only that store's listings issue: another store's listing of the same unit does not.
+
+The rule covers every listing of the product in that store (one per variant). Find `external_product_id` with [`GET /v1/ecommerce/integrations/{id}/channel-products`](/dev/endpoints/ecommerce-integration-channel-products).
+
+## Endpoint
+
+```
+PUT https://api.keebai.com/v1/ecommerce/integrations/{id}/gift-card-templates
+```
+
+## Required scope
+
+`ecommerce:products:write`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+| `Content-Type` | Yes | `application/json` |
+
+## Path parameters
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `id` | `string` | Yes | `ObjectId` of the integration. |
+
+## Body
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `external_product_id` | `string` | Yes | Product id in the store (≤ 200 chars). |
+| `issues_gift_card` | `boolean` | Yes | `true` issues a gift card on each sale; `false` removes the rule. |
+| `gift_card_product_id` | `string \| null` | No | Keebai gift card template the issued card takes. Absent or `null`: a card for the sale amount. |
+
+## Example request
+
+```bash curl
+curl -X PUT https://api.keebai.com/v1/ecommerce/integrations/65d3e4f5a6b7c8d9e0f1a2b3/gift-card-templates \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "external_product_id": "8123456789",
+    "issues_gift_card": true,
+    "gift_card_product_id": "66d3e4f5a6b7c8d9e0f1a050"
+  }'
+```
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "external_product_id": "8123456789",
+  "issues_gift_card": true,
+  "gift_card_product_id": "66d3e4f5a6b7c8d9e0f1a050",
+  "listings": 3
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `external_product_id` | `string` | The product the rule applies to. |
+| `issues_gift_card` | `boolean` | Rule in force after the call. |
+| `gift_card_product_id` | `string \| null` | Template in force; `null` issues a card for the sale amount. |
+| `listings` | `integer` | Listings of the product in the store that took the rule. |
+
+### 400 Bad Request
+
+The body does not match the schema.
+
+### 401 Unauthorized
+
+Missing, invalid, revoked, or expired token.
+
+### 403 Forbidden
+
+The token does not have `ecommerce:products:write`.
+
+### 404 Not Found
+
+| `code` | Meaning |
+|---|---|
+| `INTEGRATION_NOT_FOUND` | No store with that id in the company. Keebai's own row of `integrator/channels` is not a store. |
+| `LISTING_NOT_FOUND` | The store has no product with that `external_product_id`. |
+
+### 422 Unprocessable Entity
+
+`GIFT_CARD_PRODUCT_NOT_FOUND` — no gift card template with that id.
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.

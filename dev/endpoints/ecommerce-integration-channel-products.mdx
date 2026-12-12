@@ -1,0 +1,91 @@
+---
+title: "GET /v1/ecommerce/integrations/:id/channel-products"
+sidebarTitle: "GET ecommerce/integrations/:id/channel-products"
+description: "List a store's products with their gift card rule: whether selling them issues a gift card, and with which template."
+openapi: "GET /v1/ecommerce/integrations/{id}/channel-products"
+---
+
+Lists the products of one store (integration) with their [gift card](/dev/ecommerce/channel-links#gift-cards-sold-on-a-store) rule. A store can sell gift cards as ordinary products; when one of them is marked, every sale of it issues a Keebai gift card.
+
+Results are sorted by title. Without `issuing`, up to 30 per call: narrow them with `search`. With `issuing=true`, every product that issues a gift card.
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/ecommerce/integrations/{id}/channel-products
+```
+
+## Required scope
+
+`ecommerce:products:read`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Path parameters
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `id` | `string` | Yes | `ObjectId` of the integration. |
+
+## Query parameters
+
+| Field | Type | Description |
+|---|---|---|
+| `search` | `string` | Free text over the product title in the store (≤ 120 chars). |
+| `issuing` | `boolean` | `true` returns only the products that issue a gift card. |
+
+## Example request
+
+```bash curl
+curl -G https://api.keebai.com/v1/ecommerce/integrations/65d3e4f5a6b7c8d9e0f1a2b3/channel-products \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  --data-urlencode "issuing=true"
+```
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "items": [
+    {
+      "external_product_id": "8123456789",
+      "title": "Gift card $20.000",
+      "issues_gift_card": true,
+      "gift_card_product_id": "66d3e4f5a6b7c8d9e0f1a050"
+    }
+  ]
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `items[].external_product_id` | `string` | Product id in the store. Pass it to [`PUT .../gift-card-templates`](/dev/endpoints/ecommerce-integration-gift-card-templates-update). |
+| `items[].title` | `string` | Product title in the store. |
+| `items[].issues_gift_card` | `boolean` | `true` when selling it issues a gift card. |
+| `items[].gift_card_product_id` | `string \| null` | Keebai gift card template the issued card takes; `null` issues a card for the sale amount. |
+
+### 400 Bad Request
+
+An unknown query parameter.
+
+### 401 Unauthorized
+
+Missing, invalid, revoked, or expired token.
+
+### 403 Forbidden
+
+The token does not have `ecommerce:products:read`.
+
+### 404 Not Found
+
+`INTEGRATION_NOT_FOUND` — no store with that id in the company. Keebai's own row of [`integrator/channels`](/dev/endpoints/ecommerce-integrator-channels) is not a store.
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.

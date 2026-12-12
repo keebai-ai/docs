@@ -84,12 +84,38 @@ product = resp.json()["product"]
     ],
     "image_urls": ["https://cdn.example.com/products/runner-pro.jpg"],
     "landing_url": "https://tienda.example.com/zapatilla-runner-pro",
+    "listings": [
+      {
+        "integration_id": "65d3e4f5a6b7c8d9e0f1a2b3",
+        "provider": "shopify",
+        "store_name": "Aurora Shopify",
+        "status": "linked",
+        "channel_status": "active",
+        "unit_id": "65a1f2b3c4d5e6f7a8b9c0e2",
+        "pull_content": true,
+        "variant_id": "65a1f2b3c4d5e6f7a8b9c0e2",
+        "permalink": "https://tienda.example.com/products/zapatilla-runner-pro",
+        "channel_price": 5990000
+      }
+    ],
     "is_active": true,
     "created_at": "2026-04-18T09:12:44.010Z",
     "updated_at": "2026-05-02T14:31:07.221Z"
   }
 }
 ```
+
+`listings` holds the product's publications in each connected store:
+
+| Field | Type | Description |
+|---|---|---|
+| `listings[].integration_id` | `string` | The store. |
+| `listings[].status` | `pending \| linked \| unlinked \| ignored` | Link status in Keebai. |
+| `listings[].channel_status` | `active \| paused \| closed` | Status in the store. |
+| `listings[].unit_id` | `string` | The unit the listing sells (what is sold and stocked). Listings of other stores with the same `unit_id` sell the same thing. |
+| `listings[].pull_content` | `boolean` | `true` when the product's content (photos, attributes, brand, active state) is pulled from this listing. |
+| `listings[].variant_id` | `string \| null` | The variant it sells; `null` when it sells the whole product. |
+| `listings[].channel_price` | `number` | Price in the store. |
 
 ### 401 Unauthorized
 

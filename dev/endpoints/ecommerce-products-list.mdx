@@ -128,4 +128,5 @@ The token does not have the `ecommerce:products:read` scope.
 - **Prices are integers in the currency's minor unit.** `5990000` with `"currency": "CLP"` is $59,900 — Chilean pesos have no decimals, so the value is already whole pesos scaled by the platform's factor. Read `currency` before formatting, and never hardcode two decimals.
 - **`stock` only means something when `stock_managed` is `true`.** On products synced from an integration it reflects the last sync, not a live read of the platform.
 - **`offset` is rounded down to a page boundary.** The catalog paginates by page upstream, so keep `offset` a multiple of `limit`; the usual `offset += limit` loop is always correct.
+- **Each product carries its store `listings`**, with the same fields as [`GET /v1/ecommerce/products/{id}`](/dev/endpoints/ecommerce-product-get): `unit_id` and `pull_content` tell which listing sells what and where the content comes from.
 - **Inactive products are included.** Filter on `is_active` yourself if you only want what is sellable.

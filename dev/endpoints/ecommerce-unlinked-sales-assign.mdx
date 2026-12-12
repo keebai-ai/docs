@@ -1,14 +1,14 @@
 ---
 title: "POST /v1/ecommerce/unlinked-sales/assign"
 sidebarTitle: "POST ecommerce/unlinked-sales/assign"
-description: "Assign a Keebai product to a group of unlinked channel sales. Resolves every pending row and, when the group has a listing, links it."
+description: "Assign a unit or a Keebai product to a group of unlinked channel sales. Resolves every pending row and, when the group has a listing, links it."
 openapi: "POST /v1/ecommerce/unlinked-sales/assign"
 ---
 
-Resolves a whole [unlinked-sales group](/dev/endpoints/ecommerce-unlinked-sales) by assigning it a Keebai product. The call works in two modes:
+Resolves a whole [unlinked-sales group](/dev/endpoints/ecommerce-unlinked-sales) by assigning it a unit (what is sold and stocked) or a Keebai product. Send `unit_id` (for example the group's `suggestion.unit_id`, which works even when the unit has no Keebai product) or `product_id` (optionally with `variant_id`). The call works in two modes:
 
 1. **With a listing** — the group has a `listing_id`: Keebai links that listing first (same rule as [`POST /v1/ecommerce/listings/{id}/link`](/dev/endpoints/ecommerce-listing-link)) and then resolves the pending rows.
-2. **Without a listing** (Astroselling orders): Keebai only resolves the rows against the Keebai product.
+2. **Without a listing** (Astroselling orders): Keebai only resolves the rows against the unit.
 
 What the rows do depends on `stock_authority` of the integration:
 
@@ -41,7 +41,8 @@ POST https://api.keebai.com/v1/ecommerce/unlinked-sales/assign
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `group_key` | `string` | Yes | Opaque group key from `GET /v1/ecommerce/unlinked-sales`. |
-| `product_id` | `string` | Yes | `ObjectId` of the Keebai product to assign. |
+| `unit_id` | `string` | Without `product_id` | `ObjectId` of the unit to assign. |
+| `product_id` | `string` | Without `unit_id` | `ObjectId` of the Keebai product to assign. |
 | `variant_id` | `string` | No | Variant of the product when it has variants. |
 
 ## Example request
@@ -52,7 +53,7 @@ curl -X POST https://api.keebai.com/v1/ecommerce/unlinked-sales/assign \
   -H "Content-Type: application/json" \
   -d '{
     "group_key": "aW50LWFiYy1wLTEyMy1u",
-    "product_id": "66d3e4f5a6b7c8d9e0f1a011"
+    "unit_id": "66d3e4f5a6b7c8d9e0f1a011"
   }'
 ```
 
@@ -80,17 +81,23 @@ curl -X POST https://api.keebai.com/v1/ecommerce/unlinked-sales/assign \
 | `skipped` | `integer` | Units left alone (ML Full, …). |
 | `stock_authority` | `keebai \| channel \| null` | Rule that applied at the moment of the call. |
 
+### 400 Bad Request
+
+The body does not match the schema (neither `unit_id` nor `product_id`), or `VARIANT_REQUIRED` (the product has variants).
+
 ### 404 Not Found
 
 | `code` | Meaning |
 |---|---|
-| `PRODUCT_NOT_FOUND` | No product with that id for the company, or the variant does not match. |
+| `UNIT_NOT_FOUND` | No unit with that id for the company. |
+| `PRODUCT_NOT_FOUND` | No product with that id for the company. |
+| `VARIANT_NOT_FOUND` | The variant does not belong to that product. |
 
 ### 409 Conflict
 
 | `code` | Meaning |
 |---|---|
-| `LISTING_STORE_ALREADY_HAS_PRODUCT` | Another listing in the same store is already linked to that product. |
+| `LISTING_STORE_ALREADY_HAS_PRODUCT` | Another listing in the same store already sells that unit. |
 
 ### 422 Unprocessable Entity
 

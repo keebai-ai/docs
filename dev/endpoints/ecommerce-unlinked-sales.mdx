@@ -5,7 +5,7 @@ description: "Channel sales that landed without a link to a Keebai product, grou
 openapi: "GET /v1/ecommerce/unlinked-sales"
 ---
 
-Lists [unlinked channel sales](/dev/ecommerce/channel-links#unlinked-channel-sales) grouped by publication. Each row carries units, sales count, amount, the first and last `sold_at`, the breakdown by status and, when Keebai can guess it from SKU or external codes, a `suggestion` pointing to a candidate Keebai product.
+Lists [unlinked channel sales](/dev/ecommerce/channel-links#unlinked-channel-sales) grouped by publication. Each row carries units, sales count, amount, the first and last `sold_at`, the breakdown by status and, when Keebai can guess it from SKU or external codes, a `suggestion` pointing to a candidate unit (what is sold and stocked), with its Keebai product when it has one.
 
 Cursor paginated. `kpis` are over the filtered set but **always ignore the `status` filter** — so you still see how many pending units exist while browsing `synced` rows.
 
@@ -65,6 +65,7 @@ curl -G https://api.keebai.com/v1/ecommerce/unlinked-sales \
       "sku": "CG500",
       "title": "Cloro gel 500 ml",
       "suggestion": {
+        "unit_id": "66d3e4f5a6b7c8d9e0f1a011",
         "product_id": "66d3e4f5a6b7c8d9e0f1a011",
         "variant_id": null,
         "name": "Cloro gel 500 ml",
@@ -94,7 +95,10 @@ curl -G https://api.keebai.com/v1/ecommerce/unlinked-sales \
 |---|---|---|
 | `items[].group_key` | `string` | Opaque group id — pass it to `assign`, `ignore`, `restore` and [`.../lines`](/dev/endpoints/ecommerce-unlinked-sales-lines). |
 | `items[].listing_id` | `string \| null` | The listing when there is one (Astroselling orders have none). |
-| `items[].suggestion` | `object \| null` | Candidate Keebai product by SKU or external code match. |
+| `items[].suggestion` | `object \| null` | Candidate unit by SKU or external code match: `{ unit_id, product_id, variant_id, name, sku }`. |
+| `items[].suggestion.unit_id` | `string` | Unit to pass to [`assign`](/dev/endpoints/ecommerce-unlinked-sales-assign) or [`link`](/dev/endpoints/ecommerce-listing-link). |
+| `items[].suggestion.product_id` | `string \| null` | Keebai product of the unit; `null` when the unit only joins store listings. |
+| `items[].suggestion.variant_id` | `string \| null` | Keebai variant of the unit, when it is one. |
 | `items[].by_status` | `object` | Units per status inside the group. |
 | `kpis` | `object` | Over the filtered set; ignore `status`. |
 

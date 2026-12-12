@@ -7,6 +7,8 @@ openapi: "GET /v1/ecommerce/listings"
 
 Lists the **channel links** of the company (one listing per publication) with everything you need to tell apart the ones in order, the ones with a warning (no stock being pushed, paused, no price), and the ones failing the last push.
 
+Each listing sells one **unit**: what is sold and stocked (one per variant, or one per product without variants). Listings of different stores that share a `unit_id` sell the same thing. A unit can exist without a Keebai product, when it only joins store listings; then `product.product_id` is `null`.
+
 Cursor paginated and filterable per integration, derived `state`, `sync_price` / `sync_stock`, `paused`, or free-text over the Keebai product's name and SKU. KPIs are over the filtered set (not only the current page).
 
 ## Endpoint
@@ -62,9 +64,16 @@ curl -G https://api.keebai.com/v1/ecommerce/listings \
       "store_name": "Aurora ML",
       "status": "linked",
       "channel_status": "active",
-      "is_origin": false,
+      "unit_id": "66d3e4f5a6b7c8d9e0f1a020",
+      "pull_content": false,
+      "origin": {
+        "provider": "keebai",
+        "store_name": "Keebai",
+        "title": "Cloro gel 900 ml"
+      },
       "permalink": "https://articulo.mercadolibre.cl/MLC-123",
-      "channel_price": 12990,
+      "price": 12990,
+      "currency": "CLP",
       "external_product_id": "MLC123",
       "external_variant_id": null,
       "state": "warning",
@@ -78,7 +87,6 @@ curl -G https://api.keebai.com/v1/ecommerce/listings \
       "sync_stock": false,
       "product": {
         "product_id": "66d3e4f5a6b7c8d9e0f1a010",
-        "variant_id": null,
         "name": "Cloro gel 900 ml",
         "variant_name": null,
         "sku": "CG900"
@@ -104,6 +112,12 @@ curl -G https://api.keebai.com/v1/ecommerce/listings \
 |---|---|---|
 | `items[]._id` | `string` | Listing id. |
 | `items[].integration_id` | `string` | The channel this listing belongs to. |
+| `items[].unit_id` | `string \| null` | The unit this listing sells. |
+| `items[].pull_content` | `boolean` | `true` when the unit's content (photos, attributes, brand, active state) is pulled from this listing. |
+| `items[].origin` | `object \| null` | Where the unit's content comes from: `{ provider, store_name, title }`. `provider: "keebai"` when the unit has a Keebai product (or no unit yet); otherwise another store's listing of the same unit. `null` when no other source exists. |
+| `items[].price` | `number \| null` | Price the channel reports for this listing. |
+| `items[].currency` | `string \| null` | Currency of `price`. |
+| `items[].product.product_id` | `string \| null` | Keebai product of the unit; `null` when the unit has no Keebai product. |
 | `items[].state` | `ok \| warning \| failure` | Derived from the listing's status and the last push. |
 | `items[].reasons[]` | `string[]` | Codes that explain the `state`. The set is defined by ms-ecommerce and can grow; the UI should tolerate new values. |
 | `items[].pending_unlinked_units` | `integer` | Unlinked-sale units still pending for this listing. |

@@ -7,11 +7,11 @@ openapi: "GET /v1/ecommerce/integrator/channels"
 
 Reads the summary of every channel for the Integrator panel: origin products (`origin_products`), active links (`listings`), listings waiting in Sin vincular (`unlinked_tray`), units still pending in unlinked sales (`pending_unlinked_units`), who owns stock (`stock_authority`), whether new publications are auto-linked by SKU (`auto_link_by_sku`) and the actions the backend offers for that channel (`capabilities`).
 
-For a real integration, `origin_products` counts the products that have a publication marked `is_origin` on that integration.
+For a store, `origin_products` counts the Keebai products whose content (photos, attributes, brand, active state) is pulled from one of its listings (`pull_content: true`).
 
-When the company has products created in Keebai (a product active with no `is_origin` publication on any channel), the response **starts with a Keebai row** (`integration_id: null`, `provider: "keebai"`, `store_name: "Keebai"`) with its own counts: `origin_products` is those Keebai-owned products, `listings` the LINKED publications of those products on any channel, `unlinked_tray` and `pending_unlinked_units` are always 0, and `stock_authority` is `null`. The Keebai row is omitted when `origin_products` is 0.
+Once the company has created products in Keebai, the response **starts with the Keebai row** (`provider: "keebai"`, with its own `integration_id`, `store_name` defaults to `"Keebai"`): `origin_products` counts the active Keebai products whose content no store feeds, `listings` counts every active Keebai product, `unlinked_tray` and `pending_unlinked_units` are always 0, and `stock_authority` is `null`.
 
-`capabilities` lists what the UI should offer for that row. `link`, `publish`, `sku_sync` and `import_csv` are always set, including on the Keebai row; `settings` (link settings) and `refresh` (channel-wide sync) only appear on real integrations.
+`capabilities` lists what the UI should offer for that row. `link`, `publish`, `sku_sync` and `import_csv` are always set, including on the Keebai row; `settings` (link settings) and `refresh` (channel-wide sync) only appear on external stores.
 
 ## Endpoint
 
@@ -44,12 +44,12 @@ curl https://api.keebai.com/v1/ecommerce/integrator/channels \
 {
   "items": [
     {
-      "integration_id": null,
+      "integration_id": "65d3e4f5a6b7c8d9e0f1a2a0",
       "provider": "keebai",
       "marketplace": null,
       "store_name": "Keebai",
       "origin_products": 48,
-      "listings": 0,
+      "listings": 60,
       "unlinked_tray": 0,
       "pending_unlinked_units": 0,
       "stock_authority": null,
@@ -75,15 +75,15 @@ curl https://api.keebai.com/v1/ecommerce/integrator/channels \
 
 | Field | Type | Description |
 |---|---|---|
-| `items[].integration_id` | `string \| null` | `null` on the Keebai row. |
+| `items[].integration_id` | `string` | Integration id, including on the Keebai row. |
 | `items[].provider` | `string` | `keebai` on the Keebai row; the channel's provider key (e.g. `shopify`, `mercado_libre`, `woo`, `jumpseller`) on the others. |
 | `items[].origin_products` | `integer` | See above. |
-| `items[].listings` | `integer` | Active links. The Keebai row counts LINKED publications of Keebai-owned products on any channel. |
+| `items[].listings` | `integer` | Active links. The Keebai row counts the active Keebai products. |
 | `items[].unlinked_tray` | `integer` | Listings waiting in Sin vincular. `0` on the Keebai row. |
 | `items[].pending_unlinked_units` | `integer` | Units still pending in [unlinked sales](/dev/endpoints/ecommerce-unlinked-sales). `0` on the Keebai row. |
 | `items[].stock_authority` | `keebai \| channel \| null` | Rule in force. `null` on the Keebai row. |
 | `items[].auto_link_by_sku` | `boolean` | `false` on the Keebai row. |
-| `items[].capabilities` | `string[]` | Actions the UI should offer. `link`, `publish`, `sku_sync`, `import_csv` always; `settings` and `refresh` only on real integrations. |
+| `items[].capabilities` | `string[]` | Actions the UI should offer. `link`, `publish`, `sku_sync`, `import_csv` always; `settings` and `refresh` only on external stores. |
 
 ### 401 / 403
 
