@@ -112,12 +112,12 @@ Scope: `scheduling:appointments:create`. The `Idempotency-Key` header is require
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `items` | `object[]` | Yes | 2 to 10 entries, one per service, in order: `{ service_id, professional_id?, date, start_time }`. Take each one from a link of the availability slot. |
+| `items` | `object[]` | Yes | 2 to 10 entries, one per service, in order: `{ service_id, professional_id?, date, start_time, use_session?, notes? }`. Take each one from a link of the availability slot. `notes` (up to 500 characters) is kept on that appointment only; an item without it takes the booking's `notes`. `use_session: true` books a session of a multi-session service. |
 | `modality` | `string` | Yes | `sequential` for one service after another. `separate` books each item at its own time. |
 | `branch_id` | `string` | Yes | The branch. Without it: `400 BRANCH_ID_REQUIRED`. |
 | `customer` | `object` | Yes | Same shape as a single-service booking: `name`, `last_name`, `phone`, and optionally `email`, `identification`, `customer_id`. |
 | `origin` | `string` | No | `BOT` (default) or `WHATSAPP`. |
-| `notes` | `string` | No | Up to 500 characters. |
+| `notes` | `string` | No | Up to 500 characters. Applies to every appointment whose item has no `notes` of its own. |
 | `additional_appointment` | `boolean` | No | `true` lets a customer with an upcoming appointment book again. |
 | `agent` | `object` | No | `{ id, name }` of the AI agent that books. |
 
