@@ -1,0 +1,65 @@
+---
+title: "GET /v1/lead-forms/{id}"
+sidebarTitle: "GET lead-forms/{id}"
+description: "Read one lead form with its questions, field map and destination."
+openapi: "GET /v1/lead-forms/{id}"
+---
+
+Returns one lead form: the destination (`pipeline_id`, `stage_id`), the `questions` Keebai knows for it, the `field_map` that routes each answer to a customer field, and the `tag_ids` and `owner_user_id` applied when a new ticket is opened.
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/lead-forms/{id}
+```
+
+## Required scope
+
+`channels:read`
+
+## Path parameters
+
+| Parameter | Type | Description |
+|---|---|---|
+| `id` | `string` | `ObjectId` of the lead form. |
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "id": "6757c0a1e2b3c4d5e6f70001",
+  "source": "meta",
+  "channel_id": "6757c0a1e2b3c4d5e6f60002",
+  "page_id": "1023456789012345",
+  "form_id": "9876543210123456",
+  "name": "Demo gratis — enero",
+  "status": "configured",
+  "leads_count": 128,
+  "last_lead_at": "2026-12-10T18:22:14.000Z",
+  "leads_access": true,
+  "pipeline_id": "6757c0a1e2b3c4d5e6f70010",
+  "stage_id": "6757c0a1e2b3c4d5e6f70020",
+  "owner_user_id": "6757c0a1e2b3c4d5e6f70050",
+  "tag_ids": ["6757c0a1e2b3c4d5e6f70040"],
+  "questions": [
+    { "key": "full_name", "label": "Nombre completo", "type": "FULL_NAME" },
+    { "key": "phone_number", "label": "Teléfono", "type": "PHONE" },
+    { "key": "email", "label": "Correo", "type": "EMAIL" }
+  ],
+  "field_map": [
+    { "question_key": "full_name", "customer_field": "name" },
+    { "question_key": "phone_number", "customer_field": "phone" },
+    { "question_key": "email", "customer_field": "email" }
+  ]
+}
+```
+
+`source` is `meta` for Meta Lead Ads forms and `webhook` for forms the tenant ingests via `POST /v1/lead-forms/{id}/submissions`. `form_id` is the external id of the form (Meta `form_id` for `source: "meta"`, the Keebai `id` echoed as `external_form_id` for `source: "webhook"`). `channel_id` and `page_id` are only present for Meta forms.
+
+## Errors
+
+| Status | Code | When |
+|---|---|---|
+| `404` | `LEAD_FORM_NOT_FOUND` | The form does not exist or is not visible to the tenant. |

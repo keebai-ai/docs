@@ -1,0 +1,64 @@
+---
+title: "PATCH /v1/lead-forms/{id}"
+sidebarTitle: "PATCH lead-forms"
+description: "Set the destination, field map, owner and tags of a Meta lead form."
+openapi: "PATCH /v1/lead-forms/{id}"
+---
+
+Sets how the leads of this form enter the pipeline: destination (`pipeline_id`, `stage_id`), question-to-field mapping (`field_map`), tags and owner for the ticket created for each lead. Send only the fields you change.
+
+## Endpoint
+
+```
+PATCH https://api.keebai.com/v1/lead-forms/{id}
+```
+
+## Required scope
+
+`channels:write`
+
+## Path parameters
+
+| Parameter | Type | Description |
+|---|---|---|
+| `id` | `string` | `ObjectId` of the lead form. |
+
+## Body
+
+| Field | Type | Description |
+|---|---|---|
+| `pipeline_id` | `string` | Destination pipeline. |
+| `stage_id` | `string` | Stage of that pipeline. Applies only to newly created tickets. |
+| `tag_ids` | `string[]` | Tags added to the ticket. |
+| `owner_user_id` | `string \| null` | Responsible user. `null` leaves it unassigned. |
+| `field_map` | `object[]` | One row per question: `{ "question_key", "customer_field": "name \| phone \| email \| crm_field:<key> \| null" }`. `null` drops that question from the customer record. |
+
+## Example request
+
+```bash curl
+curl -X PATCH https://api.keebai.com/v1/lead-forms/6757c0a1e2b3c4d5e6f70001 \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "pipeline_id": "6757c0a1e2b3c4d5e6f70010",
+    "stage_id": "6757c0a1e2b3c4d5e6f70020",
+    "tag_ids": ["6757c0a1e2b3c4d5e6f70040"],
+    "owner_user_id": "6757c0a1e2b3c4d5e6f70050",
+    "field_map": [
+      { "question_key": "full_name", "customer_field": "name" },
+      { "question_key": "phone_number", "customer_field": "phone" }
+    ]
+  }'
+```
+
+## Response
+
+### 200 OK
+
+The updated form, same shape as [`GET /v1/lead-forms/{id}`](/dev/endpoints/lead-forms-get).
+
+## Errors
+
+| Status | Code | When |
+|---|---|---|
+| `404` | `LEAD_FORM_NOT_FOUND` | The form does not exist or is not visible to the tenant. |

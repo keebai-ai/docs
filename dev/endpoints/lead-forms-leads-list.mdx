@@ -1,0 +1,77 @@
+---
+title: "GET /v1/lead-forms/{id}/leads"
+sidebarTitle: "GET lead-forms leads"
+description: "List the contacts received for a lead form with filters by date, status and query."
+openapi: "GET /v1/lead-forms/{id}/leads"
+---
+
+Lists the leads received for one Meta lead form: each contact with its submission date, the ticket opened for them and the qualification status.
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/lead-forms/{id}/leads
+```
+
+## Required scope
+
+`channels:read`
+
+## Path parameters
+
+| Parameter | Type | Description |
+|---|---|---|
+| `id` | `string` | `ObjectId` of the lead form. |
+
+## Query parameters
+
+| Parameter | Type | Description |
+|---|---|---|
+| `from` | `string` | ISO date; leads submitted on or after this instant. |
+| `to` | `string` | ISO date; leads submitted strictly before this instant. |
+| `status` | `string` | `qualifying`, `qualified`, `not_qualified`, `no_phone` or `no_workflow`. |
+| `q` | `string` | Searches name, business, phone and email. |
+| `page` | `number` | Page, from 1. Default `1`. |
+| `limit` | `number` | Page size. Default `50`. |
+
+## Example request
+
+```bash curl
+curl "https://api.keebai.com/v1/lead-forms/6757c0a1e2b3c4d5e6f70001/leads?status=qualified&from=2026-12-01T00:00:00Z" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "data": [
+    {
+      "id": "6758d1b2f3c4d5e6f7080001",
+      "external_id": "1234567890123456",
+      "submitted_at": "2026-12-10T18:22:14.000Z",
+      "name": "Camila Pérez",
+      "phone": "56981234567",
+      "email": "camila@example.cl",
+      "platform": "fb",
+      "status": "qualified",
+      "status_detail": "Llamado · 3 min",
+      "ticket_id": "6758d1b2f3c4d5e6f7080010",
+      "is_test": false
+    }
+  ],
+  "total": 1
+}
+```
+
+For a Meta lead form, `external_id` is the `leadgen_id` Meta assigned to the submission; for a webhook form, it is the `external_id` the webhook caller sent (or the one Keebai generated when the body had none).
+
+Phones are returned canonical (no `+`); add the plus sign before passing them to a dialer.
+
+## Errors
+
+| Status | Code | When |
+|---|---|---|
+| `404` | `LEAD_FORM_NOT_FOUND` | The form does not exist or is not visible to the tenant. |

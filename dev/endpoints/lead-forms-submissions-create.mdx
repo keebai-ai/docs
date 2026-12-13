@@ -1,0 +1,79 @@
+---
+title: "POST /v1/lead-forms/{id}/submissions"
+sidebarTitle: "POST lead-forms submissions"
+description: "Submit a lead to a webhook-source form. Idempotent per (company, source, external_id)."
+openapi: "POST /v1/lead-forms/{id}/submissions"
+---
+
+Submits a lead to a lead form connected as a `webhook` source. The call is idempotent per `(company, source, external_id)`: sending the same `external_id` twice does not create a duplicate submission. If the body omits `external_id`, Keebai generates one and the submission is treated as unique.
+
+The source is always set to `webhook` server-side; the form `id` is taken from the path. The server emits the `lead_form_submitted` trigger and runs the configured workflow once per submission.
+
+## Endpoint
+
+```
+POST https://api.keebai.com/v1/lead-forms/{id}/submissions
+```
+
+## Required scope
+
+`channels:write`
+
+## Path parameters
+
+| Parameter | Type | Description |
+|---|---|---|
+| `id` | `string` | `ObjectId` of the lead form the submission belongs to. |
+
+## Body
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `external_id` | `string` | No | Your id for the submission; the call is idempotent on it. Generated if absent. |
+| `submitted_at` | `string` | No | ISO date; defaults to the time the request is received. |
+| `is_test` | `boolean` | No | Marks the submission as a test. Tickets created still land in the pipeline. |
+| `platform` | `string` | No | Free-form label for the origin (e.g. `website`, `landing`). |
+| `answers` | `object[]` | Yes | One row per question: `{ "key", "label", "value" }`. `key` must match a question of the form; the label is kept for display. |
+
+## Example request
+
+```bash curl
+curl -X POST https://api.keebai.com/v1/lead-forms/6757c0a1e2b3c4d5e6f70001/submissions \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "external_id": "wf-2026-12-10-001",
+    "submitted_at": "2026-12-10T18:22:14.000Z",
+    "platform": "website",
+    "answers": [
+      { "key": "full_name", "label": "Nombre completo", "value": "Camila Pérez" },
+      { "key": "phone_number", "label": "Teléfono", "value": "+56 9 8123 4567" },
+      { "key": "email", "label": "Correo", "value": "camila@example.cl" }
+    ]
+  }'
+```
+
+## Response
+
+### 202 Accepted
+
+```json
+{
+  "submission_id": "6758d1b2f3c4d5e6f7080001",
+  "idempotent": false,
+  "status": "qualifying",
+  "existing_ticket": false,
+  "ticket_id": "6758d1b2f3c4d5e6f7080010",
+  "customer_id": "6758d1b2f3c4d5e6f7080020",
+  "workflow_emitted": true
+}
+```
+
+Sending the same `external_id` again returns `202` with the same submission, `idempotent: true`.
+
+## Errors
+
+| Status | Code | When |
+|---|---|---|
+| `404` | `LEAD_FORM_NOT_FOUND` | The form does not exist or is not visible to the tenant. |
+| `422` | `LEAD_FORM_SOURCE_NOT_WEBHOOK` | The form is not connected as a `webhook` source. |

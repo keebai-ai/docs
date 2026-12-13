@@ -1,0 +1,75 @@
+---
+title: "GET /v1/lead-forms"
+sidebarTitle: "GET lead-forms"
+description: "List the lead forms visible to the tenant, with their destination pipeline and status."
+openapi: "GET /v1/lead-forms"
+---
+
+Lists the lead forms the tenant can see (Meta Lead Ads forms and webhook forms). One row per form; a Facebook page can host many forms.
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/lead-forms
+```
+
+## Required scope
+
+`channels:read`
+
+## Query parameters
+
+| Parameter | Type | Description |
+|---|---|---|
+| `page_id` | `string` | Only forms of that Facebook page (Meta forms only). |
+| `q` | `string` | Searches the form name (case-insensitive). |
+| `status` | `"unconfigured" \| "configured" \| "archived"` | Setup state of the form. |
+| `source` | `"meta" \| "webhook"` | Narrows the list by source. |
+| `page` | `number` | Page, from 1. Default `1`. |
+| `limit` | `number` | Page size. Default `50`. |
+
+## Example request
+
+```bash curl
+curl "https://api.keebai.com/v1/lead-forms?status=configured" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "data": [
+    {
+      "id": "6757c0a1e2b3c4d5e6f70001",
+      "source": "meta",
+      "channel_id": "6757c0a1e2b3c4d5e6f60002",
+      "page_id": "1023456789012345",
+      "form_id": "9876543210123456",
+      "name": "Demo gratis — enero",
+      "status": "configured",
+      "leads_count": 128,
+      "last_lead_at": "2026-12-10T18:22:14.000Z",
+      "pipeline": { "id": "6757c0a1e2b3c4d5e6f70010" },
+      "stage": { "id": "6757c0a1e2b3c4d5e6f70020" },
+      "leads_access": true
+    }
+  ],
+  "total": 1,
+  "attention": {
+    "pages_without_access": 0,
+    "forms_without_workflow": 0,
+    "leads_without_phone": 0
+  }
+}
+```
+
+`pipeline` and `stage` are `null` until the form is configured. `attention` surfaces counts of forms and pages that need the operator's action (page lost leads permission, form missing a workflow, leads received without a usable phone).
+
+## Errors
+
+| Status | Code | When |
+|---|---|---|
+| `403` | `META_LEADS_PERMISSION` | A Meta page is connected but the business does not grant leads retrieval. |

@@ -361,6 +361,16 @@
               "dev/endpoints/channels-whatsapp-connect",
               "dev/endpoints/channels-whatsapp-connect-qr"
             ]
+          },
+          {
+            "group": "Lead forms",
+            "pages": [
+              "dev/endpoints/lead-forms-list",
+              "dev/endpoints/lead-forms-get",
+              "dev/endpoints/lead-forms-update",
+              "dev/endpoints/lead-forms-leads-list",
+              "dev/endpoints/lead-forms-submissions-create"
+            ]
           }
         ]
       },
