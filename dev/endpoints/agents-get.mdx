@@ -90,7 +90,14 @@ agent = resp.json()["agent"]
       }
     ],
     "channels": ["whatsapp"],
-    "reengagement": { "enabled": true, "max_attempts": 2 },
+    "reengagement": {
+      "max_attempts": 2,
+      "first_wait_hours": 3,
+      "between_hours": 24,
+      "allow_call": false,
+      "allow_template": true,
+      "conduct": null
+    },
     "tools": ["6650cccc3333dddd4444eeee"],
     "knowledge_node_ids": ["6650dddd4444eeee5555ffff"],
     "voice_response_enabled": false,

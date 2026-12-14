@@ -192,12 +192,14 @@ A section the agent's engine does not take fails with `PROMPT_SECTION_NOT_FOUND`
 |---|---|
 | `max_attempts` | How many times it comes back. **`0` is the off switch** — there is no separate `enabled`, because two ways to turn off the same thing end up contradicting each other. Max 20. |
 | `first_wait_hours` | How long after the conversation goes quiet the first attempt happens. |
-| `between_hours` | The wait between later attempts. |
-| `allow_template` / `template_name` | Whether it may re-open a WhatsApp conversation with an approved template, and which one. |
-| `allow_call` | Whether an attempt may be a phone call instead of a message. |
+| `between_hours` | The wait from the end of one attempt to the next. |
+| `allow_template` | Whether it may re-open a WhatsApp conversation whose 24-hour window is closed. Keebai sends its own follow-up template, at most once per sequence. |
+| `allow_call` | Whether the phone channel takes part in the sequence. |
 | `conduct` | An instruction from the business for the re-engagement turn, if it wants to narrow it. |
 
-**Getting it right.** The engine only guarantees the heartbeat — when to wake up and how many times. **What to do on each attempt — write, call, or let it go — the agent decides in that turn, with the conversation in front of it.** So the fix for "it insists too much" is usually fewer attempts, not a longer prompt.
+**How the sequence runs.** The channels are tried in order: the agent's first-contact channel first, `first_wait_hours` after the conversation goes quiet, then the other allowed channels in rotation — phone → WhatsApp → phone… — each `between_hours` after the previous counted attempt, until `max_attempts` attempts have counted. Phone is only in the rotation with `allow_call`; WhatsApp on a closed 24-hour window sends Keebai's follow-up template — `lead`, `missed_call` (a lead whose last call went unanswered) or `conversation`, chosen by the situation — at most once per sequence; without `allow_template`, or once that template went out, that channel is not available. The three templates are created automatically, in the company's language and with the business name, when WhatsApp is connected. **An attempt that is delivered, answered, unanswered, or busy counts. One that fails or is skipped — no phone number, the follow-up template is not approved yet or was rejected, the call could not be placed — does not count**, and the next allowed channel is tried right away, within contact hours. Each attempt lands on the ticket timeline as a [`reengagement.attempt_sent`](/dev/crm/events#reengagement-attempts) event.
+
+**Getting it right.** The configuration decides when and through which channel, never the agent's instructions; the agent only writes the content of a free-form WhatsApp attempt, with the conversation in front of it. So the fix for "it insists too much" is usually fewer attempts, not a longer prompt.
 
 Two attempts spaced a day apart reads as attentive; five reads as harassment, and on WhatsApp it costs you the number.
 

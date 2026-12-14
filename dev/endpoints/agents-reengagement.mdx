@@ -7,7 +7,19 @@ openapi: "PUT /v1/agents/{id}/reengagement"
 
 Configures whether the agent returns to a conversation that went quiet, how often, and through which medium.
 
-**The engine only guarantees the heartbeat** — when to wake up and how many times. *What* to do on each attempt — write, call, or let it go — is decided by the agent in that turn, with the conversation in front of it. So the fix for "it insists too much" is fewer attempts, not a longer prompt.
+**The engine runs a fixed sequence of attempts.** The channels are tried in order: the agent's first-contact channel first, then the other allowed channels in rotation, until `max_attempts` attempts have counted. The channel comes from this configuration, never from the agent's instructions; the agent only writes the content of a free-form WhatsApp attempt, with the conversation in front of it. So the fix for "it insists too much" is fewer attempts, not a longer prompt.
+
+## The sequence
+
+1. **First attempt** — through the agent's first-contact channel (`phone` or `whatsapp`), `first_wait_hours` after the conversation goes quiet.
+2. **Later attempts** — the other allowed channels in rotation (phone → WhatsApp → phone…), each `between_hours` after the previous counted attempt finished, until `max_attempts` attempts have counted.
+3. **Allowed channels:**
+   - **Phone** — only with `allow_call`, an agent that has the call function, and a contact with a phone number.
+   - **WhatsApp** — a free-form message when the conversation's 24-hour window is open. When it is closed, only with `allow_template`: Keebai sends its own follow-up template, picked by the situation — `lead` for a new lead, `missed_call` for a lead whose last call went unanswered, `conversation` for a conversation that went quiet. At most one template goes out per sequence; after that, WhatsApp on a closed window is no longer eligible.
+4. **What counts as an attempt.** An attempt that is `delivered`, `answered`, `no_answer`, or `busy` counts. An attempt that `failed` or was `skipped` — no phone number, the follow-up template is not approved yet or was rejected, the call could not be placed — does not count, and the next allowed channel is tried right away instead of waiting `between_hours`.
+5. Every attempt happens within the company's contact hours; one that falls outside moves to the next opening. If the customer replies, opts out, or the ticket is won, lost, or moved to a human stage, the sequence stops.
+
+Every attempt is recorded on the ticket timeline as a [`reengagement.attempt_sent`](/dev/crm/events#reengagement-attempts) event.
 
 ## Endpoint
 
@@ -25,11 +37,9 @@ PUT https://api.keebai.com/v1/agents/{id}/reengagement
 |---|---|---|---|
 | `max_attempts` | `number` | Yes | How many times it comes back, 0–20. **`0` is the off switch** — there is no separate `enabled`, because two ways to turn off the same thing end up contradicting each other. |
 | `first_wait_hours` | `number` | No | Hours from the conversation going quiet to the first attempt. |
-| `between_hours` | `number` | No | Hours between later attempts. |
-| `allow_template` | `boolean` | No | Whether it may reopen a WhatsApp conversation with an approved template. |
-| `template_name` | `string` | No | Which approved template to use. |
-| `template_language` | `string` | No | Its language, for example `es`. |
-| `allow_call` | `boolean` | No | Whether an attempt may be a phone call instead of a message. |
+| `between_hours` | `number` | No | Hours from the end of one attempt to the next. |
+| `allow_template` | `boolean` | No | Whether a WhatsApp attempt may go out on a closed 24-hour window as Keebai's follow-up template (at most one per sequence). |
+| `allow_call` | `boolean` | No | Whether the phone channel takes part in the sequence. Without it, every attempt is on WhatsApp. |
 | `conduct` | `string` | No | An instruction from the business to frame the re-engagement turn. |
 
 ## Example request
@@ -42,8 +52,7 @@ curl -X PUT https://api.keebai.com/v1/agents/6650a1b2c3d4e5f6a7b8c9d0/reengageme
     "max_attempts": 2,
     "first_wait_hours": 3,
     "between_hours": 24,
-    "allow_template": true,
-    "template_name": "seguimiento_reserva"
+    "allow_template": true
   }'
 ```
 
@@ -65,4 +74,6 @@ No agent with that id in the token's company and project.
 
 - **`max_attempts: 0` turns it off** and keeps the rest of the configuration, so you can switch it back on without retyping the cadence.
 - **Two attempts spaced a day apart read as attentive; five read as harassment**, and on WhatsApp it costs you the number.
-- **Reopening a WhatsApp conversation outside its window needs an approved template.** Without `allow_template` and a real `template_name`, an attempt on a cold WhatsApp thread has no way to land.
+- **Reopening a WhatsApp conversation outside its window uses Keebai's follow-up templates.** When WhatsApp is connected, Keebai creates three utility templates in the company's language — `lead`, `missed_call` and `conversation` — with the business name in the text and two quick-reply buttons. They show up in the template list like any other (`kb_followup_…`), and if the business name changes they are recreated. A customer's reply, a button tap included, is a normal reply: it reopens the window and the agent answers.
+- **Until a follow-up template is approved by Meta, that step is skipped** and does not count; the next allowed channel is tried instead. Without `allow_template`, an attempt on a cold WhatsApp thread has no way to land.
+- **An unanswered or busy call still spends an attempt; one that could not be placed does not.** With `max_attempts: 2` and calls allowed, a lead whose first contact is the phone gets one call and one WhatsApp attempt — and if the call fails to go out, WhatsApp is tried right away.

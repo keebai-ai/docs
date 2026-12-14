@@ -29,7 +29,7 @@ GET https://api.keebai.com/v1/lead-forms/{id}/leads
 |---|---|---|
 | `from` | `string` | ISO date; leads submitted on or after this instant. |
 | `to` | `string` | ISO date; leads submitted strictly before this instant. |
-| `status` | `string` | `qualifying`, `qualified`, `not_qualified`, `no_phone` or `no_workflow`. |
+| `status` | `string` | `received`, `qualifying`, `qualified`, `not_qualified`, `no_reply`, `no_phone`, `no_workflow`, `no_channel` or `failed`. |
 | `q` | `string` | Searches name, business, phone and email. |
 | `page` | `number` | Page, from 1. Default `1`. |
 | `limit` | `number` | Page size. Default `50`. |
@@ -57,7 +57,8 @@ curl "https://api.keebai.com/v1/lead-forms/6757c0a1e2b3c4d5e6f70001/leads?status
       "email": "camila@example.cl",
       "platform": "fb",
       "status": "qualified",
-      "status_detail": "Llamado · 3 min",
+      "action": "call",
+      "call_seconds": 180,
       "ticket_id": "6758d1b2f3c4d5e6f7080010",
       "is_test": false
     }
@@ -65,6 +66,8 @@ curl "https://api.keebai.com/v1/lead-forms/6757c0a1e2b3c4d5e6f70001/leads?status
   "total": 1
 }
 ```
+
+`action` is how the agent reached the contact: `call`, `template`, `message` or `none`. `call_seconds` is the length of the answered call in seconds and only comes with `action: "call"`. Both are absent until the agent records how it reached the contact. A later status change that does not carry them, such as `no_reply` when the workflow's deadline passes, keeps the `action` and `call_seconds` recorded before. A `call` without `call_seconds` means the call length is unknown.
 
 For a Meta lead form, `external_id` is the `leadgen_id` Meta assigned to the submission; for a webhook form, it is the `external_id` the webhook caller sent (or the one Keebai generated when the body had none).
 

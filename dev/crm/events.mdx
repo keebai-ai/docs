@@ -54,6 +54,36 @@ Types you create yourself get a `custom.` prefix automatically when the key you 
   A type's `key` is immutable after creation. Renaming the *name* is free and changes nothing for integrators; the key is the contract.
 </Note>
 
+### Reengagement attempts
+
+Keebai emits `reengagement.attempt_sent` each time an attempt of an agent's [re-engagement sequence](/dev/endpoints/agents-reengagement#the-sequence) starts or gets its result, so one attempt can appear more than once — for example a call as `in_progress` and then as `no_answer`. Its `data` always has these keys:
+
+| Key | Type | Description |
+|---|---|---|
+| `attempt` | `number` | How many attempts have counted so far, this one included. |
+| `max_attempts` | `number` | The agent's `max_attempts` when the attempt started. |
+| `channel` | `string` | The channel key: `phone`, `whatsapp`, `instagram`, `webchat` or `tiktok` today. The set is open — new channels add new keys, so treat an unknown one as a valid channel. |
+| `status` | `string` | `pending`, `in_progress` (a call ringing), `delivered`, `answered`, `no_answer`, `busy`, `failed`, or `skipped`. `delivered`, `answered`, `no_answer`, and `busy` count as an attempt; `failed` and `skipped` do not. |
+| `error_code` | `string \| null` | The detail of a `failed` or `skipped` attempt, such as `TEMPLATE_NOT_APPROVED`, `TEMPLATE_REJECTED`, `NO_PHONE`, `CALL_PERMISSION_REQUESTED`, `CHANNEL_DOWN`, or `DIAL_FAILED`. `null` otherwise. |
+| `template_name` | `string \| null` | The Meta name of Keebai's follow-up template (`kb_followup_…`) sent when the 24-hour window was closed; `null` for a free-form message or a call. |
+| `duration_seconds` | `number` | Only on a call with `status: "answered"`: how long the conversation lasted, in seconds. Absent on every other attempt. |
+| `goal` | `string` | `lead` for a first contact with a new lead, `resume` for a conversation that went cold. |
+| `agent_id` | `string` | The agent running the sequence. |
+
+```json
+{
+  "attempt": 2,
+  "max_attempts": 3,
+  "channel": "phone",
+  "status": "answered",
+  "error_code": null,
+  "template_name": null,
+  "duration_seconds": 240,
+  "goal": "lead",
+  "agent_id": "6650a1b2c3d4e5f6a7b8c9d0"
+}
+```
+
 ## Fields compose the payload
 
 An event type does not define its own private field format. It **associates the CRM fields you already have** — the same ticket and client custom fields you manage in the portal — and those become its payload contract.
