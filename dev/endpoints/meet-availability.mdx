@@ -63,6 +63,7 @@ const { time_zone, days } = await (
 ```json
 {
   "time_zone": "America/Santiago",
+  "bookable_until": "2026-11-30",
   "days": [
     {
       "date": "2026-11-16",
@@ -84,6 +85,8 @@ const { time_zone, days } = await (
   ]
 }
 ```
+
+`bookable_until` is the last day, in `time_zone`, that the meeting type accepts bookings (its booking horizon). Days after it always come back empty: they are not booked up, they cannot be booked yet.
 
 `date` is the day in `time_zone`, the company's zone. `start` and `end` are UTC: show them to the customer in their own zone, and send `start` back unchanged when you [book](/dev/endpoints/meet-meeting-create).
 
