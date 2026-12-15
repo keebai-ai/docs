@@ -48,7 +48,7 @@ Folders and documents are both **nodes** in one tree, which is why deletion is a
 
 That has a consequence worth stating plainly: [deleting a folder deletes its descendants](/dev/endpoints/knowledge-node-delete). There is no "move children up" behaviour and no recycle bin.
 
-Node ids are MongoDB ObjectIds — 24 lowercase hex characters, like `65a1f2b3c4d5e6f7a8b9c0d1`. The same id space covers folders and documents, so a `node_id` you captured from a search result can be passed straight to delete or assign.
+Node ids are UUIDs, like `018e3faf-9f50-7c3d-8004-e5f6a7b8c9d0`. The same id space covers folders and documents, so a `node_id` you captured from a search result can be passed straight to delete or assign.
 
 | Field | Applies to | Notes |
 |---|---|---|

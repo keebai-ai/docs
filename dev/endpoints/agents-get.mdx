@@ -29,20 +29,20 @@ GET https://api.keebai.com/v1/agents/{id}
 
 | Parameter | Type | Description |
 |---|---|---|
-| `id` | `string` | `ObjectId` of the agent. |
+| `id` | `string` | UUID of the agent. |
 
 ## Example request
 
 <CodeGroup>
 
 ```bash curl
-curl https://api.keebai.com/v1/agents/6650a1b2c3d4e5f6a7b8c9d0 \
+curl https://api.keebai.com/v1/agents/018faaf7-9f50-7c3d-8004-e5f6a7b8c9d0 \
   -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 ```
 
 ```js JavaScript
 const resp = await fetch(
-  "https://api.keebai.com/v1/agents/6650a1b2c3d4e5f6a7b8c9d0",
+  "https://api.keebai.com/v1/agents/018faaf7-9f50-7c3d-8004-e5f6a7b8c9d0",
   { headers: { Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}` } },
 );
 const { agent } = await resp.json();
@@ -52,7 +52,7 @@ const { agent } = await resp.json();
 import os, requests
 
 resp = requests.get(
-    "https://api.keebai.com/v1/agents/6650a1b2c3d4e5f6a7b8c9d0",
+    "https://api.keebai.com/v1/agents/018faaf7-9f50-7c3d-8004-e5f6a7b8c9d0",
     headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
     timeout=10,
 )
@@ -69,7 +69,7 @@ agent = resp.json()["agent"]
 ```json
 {
   "agent": {
-    "_id": "6650a1b2c3d4e5f6a7b8c9d0",
+    "_id": "018faaf7-9f50-7c3d-8004-e5f6a7b8c9d0",
     "name": "Recepción",
     "description": "Atiende reservas y consultas de horario",
     "model": "gpt-5",
@@ -98,8 +98,8 @@ agent = resp.json()["agent"]
       "allow_template": true,
       "conduct": null
     },
-    "tools": ["6650cccc3333dddd4444eeee"],
-    "knowledge_node_ids": ["6650dddd4444eeee5555ffff"],
+    "tools": ["018fab9f-fce0-7333-8003-dddd4444eeee"],
+    "knowledge_node_ids": ["018fabe2-a748-7444-8004-eeee5555ffff"],
     "voice_response_enabled": false,
     "is_active": true,
     "created_at": "2026-07-20T14:02:11.870Z",

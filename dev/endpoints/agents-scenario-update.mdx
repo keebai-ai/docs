@@ -21,8 +21,8 @@ PATCH https://api.keebai.com/v1/agents/{id}/scenarios/{scenarioId}
 
 | Parameter | Type | Description |
 |---|---|---|
-| `id` | `string` | `ObjectId` of the agent. |
-| `scenarioId` | `string` | `ObjectId` of the scenario. |
+| `id` | `string` | UUID of the agent. |
+| `scenarioId` | `string` | UUID of the scenario. |
 
 ## Body
 
@@ -43,12 +43,12 @@ PATCH https://api.keebai.com/v1/agents/{id}/scenarios/{scenarioId}
 ## Example request
 
 ```bash curl
-curl -X PATCH https://api.keebai.com/v1/agents/6650a1b2c3d4e5f6a7b8c9d0/scenarios/6652c0ffee11223344556677 \
+curl -X PATCH https://api.keebai.com/v1/agents/018faaf7-9f50-7c3d-8004-e5f6a7b8c9d0/scenarios/018fb341-e418-7ee1-8001-223344556677 \
   -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
   -H "Content-Type: application/json" \
   -d '{
     "when_to_open": "The customer wants to book, change, cancel or confirm an appointment.",
-    "expected_updated_at": "2026-11-11T14:01:55.103000"
+    "expected_updated_at": "2026-11-11T14:01:55.103000Z"
   }'
 ```
 
@@ -59,8 +59,8 @@ curl -X PATCH https://api.keebai.com/v1/agents/6650a1b2c3d4e5f6a7b8c9d0/scenario
 ```json
 {
   "scenario": {
-    "id": "6652c0ffee11223344556677",
-    "agent": "6650a1b2c3d4e5f6a7b8c9d0",
+    "id": "018fb341-e418-7ee1-8001-223344556677",
+    "agent": "018faaf7-9f50-7c3d-8004-e5f6a7b8c9d0",
     "name": "Bookings",
     "icon": "calendar",
     "kind": "instructions",
@@ -74,15 +74,15 @@ curl -X PATCH https://api.keebai.com/v1/agents/6650a1b2c3d4e5f6a7b8c9d0/scenario
     "status": "approved",
     "source": "manual",
     "created_by": "ana@example.com",
-    "created_at": "2026-11-11T14:01:55.103000",
-    "updated_at": "2026-11-11T14:01:55.103000"
+    "created_at": "2026-11-11T14:01:55.103000Z",
+    "updated_at": "2026-11-11T14:01:55.103000Z"
   }
 }
 ```
 
 ### 400 Bad Request
 
-An unknown value or property, or a `scenarioId` that is not an `ObjectId`.
+An unknown value or property, or a `scenarioId` that is not a UUID.
 ### 404 Not Found
 
 `AGENT_NOT_FOUND` when the agent belongs to another project of the company, `UPSTREAM_ERROR` (message `AGENT_NOT_FOUND`) when no agent has that id in the company; `scenario_not_found` when the agent has no scenario with that id.

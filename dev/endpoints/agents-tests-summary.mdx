@@ -21,12 +21,12 @@ GET https://api.keebai.com/v1/agents/{id}/tests/summary
 
 | Parameter | Type | Description |
 |---|---|---|
-| `id` | `string` | `ObjectId` of the agent. |
+| `id` | `string` | UUID of the agent. |
 
 ## Example request
 
 ```bash curl
-curl -X GET https://api.keebai.com/v1/agents/6650a1b2c3d4e5f6a7b8c9d0/tests/summary \
+curl -X GET https://api.keebai.com/v1/agents/018faaf7-9f50-7c3d-8004-e5f6a7b8c9d0/tests/summary \
   -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 ```
 
@@ -44,7 +44,7 @@ curl -X GET https://api.keebai.com/v1/agents/6650a1b2c3d4e5f6a7b8c9d0/tests/summ
     "error": 0,
     "new": 1
   },
-  "last_run_at": "2026-11-11T14:20:41.002000",
+  "last_run_at": "2026-11-11T14:20:41.002000Z",
   "running_run_id": null
 }
 ```

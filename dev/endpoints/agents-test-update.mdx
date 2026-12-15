@@ -21,8 +21,8 @@ PATCH https://api.keebai.com/v1/agents/{id}/tests/{testId}
 
 | Parameter | Type | Description |
 |---|---|---|
-| `id` | `string` | `ObjectId` of the agent. |
-| `testId` | `string` | `ObjectId` of the test. |
+| `id` | `string` | UUID of the agent. |
+| `testId` | `string` | UUID of the test. |
 
 ## Body
 
@@ -37,7 +37,7 @@ Every field of [`POST .../tests`](/dev/endpoints/agents-test-create), all option
 ## Example request
 
 ```bash curl
-curl -X PATCH https://api.keebai.com/v1/agents/6650a1b2c3d4e5f6a7b8c9d0/tests/6652c0ffee11223344557701 \
+curl -X PATCH https://api.keebai.com/v1/agents/018faaf7-9f50-7c3d-8004-e5f6a7b8c9d0/tests/018fb341-e418-7ee1-8001-223344557701 \
   -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
   -H "Content-Type: application/json" \
   -d '{ "opening": null, "max_turns": 8 }'
@@ -50,15 +50,15 @@ curl -X PATCH https://api.keebai.com/v1/agents/6650a1b2c3d4e5f6a7b8c9d0/tests/66
 ```json
 {
   "test": {
-    "id": "6652c0ffee11223344557701",
+    "id": "018fb341-e418-7ee1-8001-223344557701",
     "name": "Does not make up discounts",
     "opening": null,
     "max_turns": 8,
     "status": "active",
-    "updated_at": "2026-11-11T15:10:02.441000",
+    "updated_at": "2026-11-11T15:10:02.441000Z",
     "last": {
-      "run_id": "6652c0ffee11223344557790",
-      "at": "2026-11-11T14:20:41.002000",
+      "run_id": "018fb341-e418-7ee1-8001-223344557790",
+      "at": "2026-11-11T14:20:41.002000Z",
       "verdict": "flaky",
       "passed": 2,
       "attempts": 3,

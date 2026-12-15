@@ -73,7 +73,7 @@ items = resp.json()["items"]
 {
   "items": [
     {
-      "id": "65f3a1b2c3d4e5f6a7b8c9aa",
+      "id": "018e3faf-9f50-7c3d-8004-e5f6a7b8c9aa",
       "name": "Ventas",
       "description": "Califica leads y agenda demos.",
       "model": "gpt-4o-mini",
@@ -89,7 +89,7 @@ items = resp.json()["items"]
 
 | Field | Type | Description |
 |---|---|---|
-| `items[].id` | `string` | `ObjectId` of the agent. This is what every other endpoint takes as the agent id. |
+| `items[].id` | `string` | UUID of the agent. This is what every other endpoint takes as the agent id. |
 | `items[].name` | `string` | Name. |
 | `items[].description` | `string` | Short description shown in the portal. |
 | `items[].model` | `string` | Configured model (e.g. `gpt-4o-mini`). |

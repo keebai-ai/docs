@@ -92,6 +92,8 @@ Retrieval and authoring against the tenant knowledge base. See the [Knowledge ov
 | 🔴 `keebai_knowledge_node_delete` | `knowledge:delete` | Delete a node. Deleting a folder takes its contents with it. |
 | `keebai_knowledge_assign` | `knowledge:assign` | Assign nodes to every worker of an agent. |
 
+Node and agent ids are UUIDs.
+
 ## Messaging
 
 Everything under [`/v1/messages`](/dev/messaging/overview). Every send tool takes an optional `channel` (`whatsapp`, `whatsapp_qr`, `instagram`, `messenger`; defaults to `whatsapp`) plus `channel_id` or `phone_number_id` to pick the concrete channel. Free-form sends only work inside the 24-hour window; outside it, only `keebai_send_template` gets through.
@@ -328,7 +330,7 @@ Arguments keep the REST names. `start` is an ISO 8601 instant with `Z` or an off
 
 ## Agents
 
-Read and write the configuration of the agents themselves: their goal, the [sections of their prompt](/dev/agents/configuration), the funnel, the webhook tools they can call, and — for agents on the `scenarios` [engine](/dev/agents/configuration#engine) — their scenarios and routes, and the saved [tests](/dev/endpoints/agents-tests-list) that check how an agent behaves. Forty tools, all on `agents:read` or `agents:write`.
+Read and write the configuration of the agents themselves: their goal, the [sections of their prompt](/dev/agents/configuration), the funnel, the webhook tools they can call, and — for agents on the `scenarios` [engine](/dev/agents/configuration#engine) — their scenarios and routes, and the saved [tests](/dev/endpoints/agents-tests-list) that check how an agent behaves. Forty tools, all on `agents:read` or `agents:write`. Ids of agents, tools, knowledge nodes, scenarios, routes, versions, tests and runs are UUIDs; stage and tag ids come from the CRM.
 
 | Tool | Scope | What it does |
 |---|---|---|

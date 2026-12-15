@@ -21,8 +21,8 @@ POST https://api.keebai.com/v1/agents/{id}/scenarios/{scenarioId}/routes
 
 | Parameter | Type | Description |
 |---|---|---|
-| `id` | `string` | `ObjectId` of the agent. |
-| `scenarioId` | `string` | `ObjectId` of the scenario. |
+| `id` | `string` | UUID of the agent. |
+| `scenarioId` | `string` | UUID of the scenario. |
 
 ## Body
 
@@ -41,7 +41,7 @@ An action is a string: a platform function name (`get_appointment_availability`)
 ## Example request
 
 ```bash curl
-curl -X POST https://api.keebai.com/v1/agents/6650a1b2c3d4e5f6a7b8c9d0/scenarios/6652c0ffee11223344556677/routes \
+curl -X POST https://api.keebai.com/v1/agents/018faaf7-9f50-7c3d-8004-e5f6a7b8c9d0/scenarios/018fb341-e418-7ee1-8001-223344556677/routes \
   -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
   -H "Content-Type: application/json" \
   -d '{
@@ -83,8 +83,8 @@ curl -X POST https://api.keebai.com/v1/agents/6650a1b2c3d4e5f6a7b8c9d0/scenarios
 ```json
 {
   "route": {
-    "id": "6652c0ffee11223344556688",
-    "scenario": "6652c0ffee11223344556677",
+    "id": "018fb341-e418-7ee1-8001-223344556688",
+    "scenario": "018fb341-e418-7ee1-8001-223344556677",
     "title": "Book an appointment",
     "applies_when": "The customer asks for an appointment for a service.",
     "not_applies_when": "They only ask for the price, without wanting to book.",
@@ -118,15 +118,15 @@ curl -X POST https://api.keebai.com/v1/agents/6650a1b2c3d4e5f6a7b8c9d0/scenarios
     "version": 1,
     "source": "manual",
     "created_by": "ana@example.com",
-    "created_at": "2026-11-11T14:02:10.512000",
-    "updated_at": "2026-11-11T14:02:10.512000"
+    "created_at": "2026-11-11T14:02:10.512000Z",
+    "updated_at": "2026-11-11T14:02:10.512000Z"
   }
 }
 ```
 
 ### 400 Bad Request
 
-Missing `title`, an action that is not in [the actions list](/dev/endpoints/agents-actions-list) (`UNKNOWN_ACTION_TARGET`) or matches two of its groups (`AMBIGUOUS_ACTION_TARGET`), steps nested more than 6 levels, or an unknown property at any level; or a `scenarioId` that is not an `ObjectId`.
+Missing `title`, an action that is not in [the actions list](/dev/endpoints/agents-actions-list) (`UNKNOWN_ACTION_TARGET`) or matches two of its groups (`AMBIGUOUS_ACTION_TARGET`), steps nested more than 6 levels, or an unknown property at any level; or a `scenarioId` that is not a UUID.
 ### 404 Not Found
 
 `AGENT_NOT_FOUND` when the agent belongs to another project of the company, `UPSTREAM_ERROR` (message `AGENT_NOT_FOUND`) when no agent has that id in the company; `scenario_not_found` when the agent has no scenario with that id.

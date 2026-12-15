@@ -39,7 +39,7 @@ PUT https://api.keebai.com/v1/tools/{id}
 
 | Parameter | Type | Description |
 |---|---|---|
-| `id` | `string` | `ObjectId` of the tool. |
+| `id` | `string` | UUID of the tool. |
 
 ## Body
 
@@ -61,7 +61,7 @@ Every field is optional. `context`, when present, must carry at least `url`.
 
 ```bash curl
 # Change the URL, keep the stored credentials.
-curl -X PUT https://api.keebai.com/v1/tools/6650cccc3333dddd4444eeee \
+curl -X PUT https://api.keebai.com/v1/tools/018fab9f-fce0-7333-8003-dddd4444eeee \
   -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
   -H "Content-Type: application/json" \
   -d '{
@@ -74,7 +74,7 @@ curl -X PUT https://api.keebai.com/v1/tools/6650cccc3333dddd4444eeee \
 ```
 
 ```js JavaScript
-const url = "https://api.keebai.com/v1/tools/6650cccc3333dddd4444eeee";
+const url = "https://api.keebai.com/v1/tools/018fab9f-fce0-7333-8003-dddd4444eeee";
 const headers = {
   Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}`,
   "Content-Type": "application/json",
@@ -105,7 +105,7 @@ await fetch(url, {
 import os, requests
 
 resp = requests.put(
-    "https://api.keebai.com/v1/tools/6650cccc3333dddd4444eeee",
+    "https://api.keebai.com/v1/tools/018fab9f-fce0-7333-8003-dddd4444eeee",
     headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
     json={
         "context": {

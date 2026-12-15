@@ -23,14 +23,14 @@ POST https://api.keebai.com/v1/agents/{id}/prompts/{section}/versions/{versionId
 
 | Parameter | Type | Description |
 |---|---|---|
-| `id` | `string` | `ObjectId` of the agent. |
+| `id` | `string` | UUID of the agent. |
 | `section` | `string` | Section type. |
-| `versionId` | `string` | `ObjectId` of the version to restore. |
+| `versionId` | `string` | UUID of the version to restore. |
 
 ## Example request
 
 ```bash curl
-curl -X POST https://api.keebai.com/v1/agents/6650a1b2c3d4e5f6a7b8c9d0/prompts/business_context/versions/6651aaaa1111bbbb2222bbbb/restore \
+curl -X POST https://api.keebai.com/v1/agents/018faaf7-9f50-7c3d-8004-e5f6a7b8c9d0/prompts/business_context/versions/018faf02-a810-7111-8001-bbbb2222bbbb/restore \
   -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 ```
 
@@ -42,14 +42,14 @@ The version that was created, not the one you restored from.
 
 ```json
 {
-  "_id": "6651aaaa1111bbbb2222dddd",
-  "agent_id": "6650a1b2c3d4e5f6a7b8c9d0",
+  "_id": "018faf02-a810-7111-8001-bbbb2222dddd",
+  "agent_id": "018faaf7-9f50-7c3d-8004-e5f6a7b8c9d0",
   "section": "business_context",
   "version_number": 5,
   "markdown": "# Quiénes somos\n\nBarbería en Providencia.",
   "label": null,
   "created_by": "ops@cliente.cl",
-  "restored_from": "6651aaaa1111bbbb2222bbbb",
+  "restored_from": "018faf02-a810-7111-8001-bbbb2222bbbb",
   "created_at": "2026-08-18T09:12:40.310Z"
 }
 ```

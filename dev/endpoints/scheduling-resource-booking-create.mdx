@@ -78,7 +78,7 @@ POST https://api.keebai.com/v1/scheduling/booking/resource-bookings
 - `date` and `start_time` must be a block that [GET resources/availability](/dev/endpoints/scheduling-resource-availability) offers.
 - `duration_minutes`: one of the resource's `durations_minutes`. Defaults to the first one.
 
-`origin`, `agent` and any other field are rejected with `400`: the public API always books as `api`.
+`origin` and any other field are rejected with `400`: the public API always books as `api`.
 
 ## Example request
 

@@ -21,13 +21,13 @@ GET https://api.keebai.com/v1/agents/{id}/routes/{routeId}/versions
 
 | Parameter | Type | Description |
 |---|---|---|
-| `id` | `string` | `ObjectId` of the agent. |
-| `routeId` | `string` | `ObjectId` of the route. |
+| `id` | `string` | UUID of the agent. |
+| `routeId` | `string` | UUID of the route. |
 
 ## Example request
 
 ```bash curl
-curl -X GET https://api.keebai.com/v1/agents/6650a1b2c3d4e5f6a7b8c9d0/routes/6652c0ffee11223344556688/versions \
+curl -X GET https://api.keebai.com/v1/agents/018faaf7-9f50-7c3d-8004-e5f6a7b8c9d0/routes/018fb341-e418-7ee1-8001-223344556688/versions \
   -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 ```
 
@@ -70,7 +70,7 @@ curl -X GET https://api.keebai.com/v1/agents/6650a1b2c3d4e5f6a7b8c9d0/routes/665
       ],
       "created_by": "ops@example.com",
       "restored_from": null,
-      "created_at": "2026-11-11T15:20:03.000000"
+      "created_at": "2026-11-11T15:20:03.000000Z"
     }
   ],
   "total": 1
@@ -79,7 +79,7 @@ curl -X GET https://api.keebai.com/v1/agents/6650a1b2c3d4e5f6a7b8c9d0/routes/665
 
 ### 400 Bad Request
 
-`routeId` is not an `ObjectId`.
+`routeId` is not a UUID.
 
 ### 404 Not Found
 

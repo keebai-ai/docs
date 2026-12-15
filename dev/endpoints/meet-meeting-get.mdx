@@ -67,7 +67,7 @@ const meeting = await (
   "meet_url": "https://meet.google.com/abc-defg-hij",
   "status": "confirmed",
   "source": "agent",
-  "created_by": { "kind": "agent", "id": "68a0b1c2d3e4f5a6b7c8d9e0", "name": "Sofía" },
+  "created_by": { "kind": "agent" },
   "reminders": [
     { "key": "booked", "audience": "customer", "channel": "whatsapp", "scheduled_at": "2026-11-13T18:02:11.000Z", "status": "sent", "sent_at": "2026-11-13T18:02:12.000Z" },
     { "key": "24h", "audience": "customer", "channel": "email", "scheduled_at": "2026-11-15T14:00:00.000Z", "status": "scheduled" },
@@ -85,7 +85,7 @@ const meeting = await (
 | `status` | `scheduled`, `confirmed`, `rescheduled`, `cancelled`, `completed`, or `no_show`. |
 | `source` | Who booked it: `agent` (a Keebai agent in a conversation), `manual` (your team in the portal), or `public` (this API). |
 | `co_host_user_ids` | The other hosts who attend when the type is `collective`. Empty otherwise. |
-| `created_by` | `kind` is `agent` or `user`, with its id and name. |
+| `created_by` | `kind` is `agent`, `user` or `calendar`. A `user` comes with its `id` and `name`; an `agent` is the Keebai AI and carries neither. |
 | `reminders[].audience` | `customer` (the customer) or `team` (the host). |
 | `reminders[].channel` | `whatsapp` or `email` for the customer; `push` or `email` for the team. |
 | `reminders[].status` | `scheduled`, `sent`, `failed`, or `skipped`. A `skipped` or `failed` reminder carries a `reason`. |

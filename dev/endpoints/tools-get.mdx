@@ -29,20 +29,20 @@ GET https://api.keebai.com/v1/tools/{id}
 
 | Parameter | Type | Description |
 |---|---|---|
-| `id` | `string` | `ObjectId` of the tool. |
+| `id` | `string` | UUID of the tool. |
 
 ## Example request
 
 <CodeGroup>
 
 ```bash curl
-curl https://api.keebai.com/v1/tools/6650cccc3333dddd4444eeee \
+curl https://api.keebai.com/v1/tools/018fab9f-fce0-7333-8003-dddd4444eeee \
   -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 ```
 
 ```js JavaScript
 const resp = await fetch(
-  "https://api.keebai.com/v1/tools/6650cccc3333dddd4444eeee",
+  "https://api.keebai.com/v1/tools/018fab9f-fce0-7333-8003-dddd4444eeee",
   { headers: { Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}` } },
 );
 const { tool } = await resp.json();
@@ -55,7 +55,7 @@ const required = tool.tool_params.filter((p) => p.required);
 import os, requests
 
 resp = requests.get(
-    "https://api.keebai.com/v1/tools/6650cccc3333dddd4444eeee",
+    "https://api.keebai.com/v1/tools/018fab9f-fce0-7333-8003-dddd4444eeee",
     headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
     timeout=10,
 )
@@ -72,7 +72,7 @@ tool = resp.json()["tool"]
 ```json
 {
   "tool": {
-    "_id": "6650cccc3333dddd4444eeee",
+    "_id": "018fab9f-fce0-7333-8003-dddd4444eeee",
     "name": "consultar_stock",
     "display_name": "Consultar stock",
     "description": "Devuelve el stock disponible de un SKU en el ERP.",

@@ -24,10 +24,10 @@ All of them need `agents:write` and all of them return the whole agent, so you c
 
 ```bash curl
 TOKEN="kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-AGENT=6650a1b2c3d4e5f6a7b8c9d0
+AGENT=018faaf7-9f50-7c3d-8004-e5f6a7b8c9d0
 
 # Give it a tool
-curl -X POST https://api.keebai.com/v1/agents/$AGENT/tools/6650cccc3333dddd4444eeee \
+curl -X POST https://api.keebai.com/v1/agents/$AGENT/tools/018fab9f-fce0-7333-8003-dddd4444eeee \
   -H "Authorization: Bearer $TOKEN"
 
 # Enable a channel
@@ -37,11 +37,11 @@ curl -X POST https://api.keebai.com/v1/agents/$AGENT/channels/whatsapp \
 # Replace the knowledge list in one call
 curl -X PUT https://api.keebai.com/v1/agents/$AGENT/knowledge \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  -d '{"knowledge_node_ids": ["6650dddd4444eeee5555ffff"]}'
+  -d '{"knowledge_node_ids": ["018fabe2-a748-7444-8004-eeee5555ffff"]}'
 ```
 
 ```js JavaScript
-const agent = "6650a1b2c3d4e5f6a7b8c9d0";
+const agent = "018faaf7-9f50-7c3d-8004-e5f6a7b8c9d0";
 const headers = { Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}` };
 
 await fetch(`https://api.keebai.com/v1/agents/${agent}/tools/${toolId}`, {

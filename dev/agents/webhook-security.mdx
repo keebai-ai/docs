@@ -78,7 +78,7 @@ The third row is the one that matters. The obvious client pattern — `GET`, cha
 So to change the URL and keep the credentials, omit `headers`:
 
 ```bash
-curl -X PUT https://api.keebai.com/v1/tools/6650cccc3333dddd4444eeee \
+curl -X PUT https://api.keebai.com/v1/tools/018fab9f-fce0-7333-8003-dddd4444eeee \
   -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
   -H "Content-Type: application/json" \
   -d '{ "context": { "url": "https://erp.example.com/v2/stock", "method": "POST" } }'
@@ -87,7 +87,7 @@ curl -X PUT https://api.keebai.com/v1/tools/6650cccc3333dddd4444eeee \
 And to rotate a credential, send the new value:
 
 ```bash
-curl -X PUT https://api.keebai.com/v1/tools/6650cccc3333dddd4444eeee \
+curl -X PUT https://api.keebai.com/v1/tools/018fab9f-fce0-7333-8003-dddd4444eeee \
   -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
   -H "Content-Type: application/json" \
   -d '{ "context": { "url": "https://erp.example.com/v2/stock", "headers": { "Authorization": "Bearer erp_live_NEW" } } }'

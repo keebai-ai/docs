@@ -21,13 +21,13 @@ DELETE https://api.keebai.com/v1/agents/{id}/scenarios/{scenarioId}
 
 | Parameter | Type | Description |
 |---|---|---|
-| `id` | `string` | `ObjectId` of the agent. |
-| `scenarioId` | `string` | `ObjectId` of the scenario. |
+| `id` | `string` | UUID of the agent. |
+| `scenarioId` | `string` | UUID of the scenario. |
 
 ## Example request
 
 ```bash curl
-curl -X DELETE https://api.keebai.com/v1/agents/6650a1b2c3d4e5f6a7b8c9d0/scenarios/6652c0ffee11223344556677 \
+curl -X DELETE https://api.keebai.com/v1/agents/018faaf7-9f50-7c3d-8004-e5f6a7b8c9d0/scenarios/018fb341-e418-7ee1-8001-223344556677 \
   -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 ```
 
@@ -39,7 +39,7 @@ No body.
 
 ### 400 Bad Request
 
-`scenarioId` is not an `ObjectId`.
+`scenarioId` is not a UUID.
 
 ### 404 Not Found
 
