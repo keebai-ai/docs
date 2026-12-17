@@ -1,0 +1,100 @@
+---
+title: "GET /v1/ecommerce/invoicing/bhe/professionals/:userId/receipts/:id/pdf"
+sidebarTitle: "GET ecommerce/invoicing/bhe/professionals/{userId}/receipts/{id}/pdf"
+description: "Download the PDF of a boleta de honorarios."
+openapi: "GET /v1/ecommerce/invoicing/bhe/professionals/{userId}/receipts/{id}/pdf"
+---
+
+Returns the PDF of one [boleta de honorarios](/dev/ecommerce/bhe), as raw bytes. Take the URL from `pdf_url` in [the professional's boletas](/dev/endpoints/ecommerce-bhe-receipts), or build it from `user_id` and `receipt.id` of [a sale's boletas](/dev/endpoints/ecommerce-sale-bhe).
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/ecommerce/invoicing/bhe/professionals/{userId}/receipts/{id}/pdf
+```
+
+## Required scope
+
+`ecommerce:invoicing:manage`
+
+<Note>
+  **The scope comes from your role.** Minting a token with `ecommerce:invoicing:manage` requires the permission to configure electronic invoicing in your Keebai role, unless you are the company owner or a superuser. See [scopes](/dev/scopes#scopes-are-independent-from-role-permissions).
+</Note>
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Path parameters
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `userId` | `string` | Yes | Keebai user of the professional. |
+| `id` | `string` | Yes | Boleta id. |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl "https://api.keebai.com/v1/ecommerce/invoicing/bhe/professionals/6653e4f5a6b7c8d9e0f1a2c1/receipts/0193f0a2-7c1e-7d4a-9b2f-3c4d5e6f7a81/pdf" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -o bhe-77.pdf
+```
+
+```js JavaScript
+import { writeFile } from "node:fs/promises";
+
+const response = await fetch(
+  `https://api.keebai.com/v1/ecommerce/invoicing/bhe/professionals/${userId}/receipts/${receiptId}/pdf`,
+  { headers: { Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}` } },
+);
+await writeFile("bhe.pdf", Buffer.from(await response.arrayBuffer()));
+```
+
+```python Python
+import os, requests
+
+resp = requests.get(
+    f"https://api.keebai.com/v1/ecommerce/invoicing/bhe/professionals/{user_id}/receipts/{receipt_id}/pdf",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    timeout=30,
+)
+resp.raise_for_status()
+with open("bhe.pdf", "wb") as f:
+    f.write(resp.content)
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+The PDF file, with `Content-Type: application/pdf`.
+
+### 401 Unauthorized
+
+Missing, invalid, revoked, or expired token.
+
+### 403 Forbidden
+
+The token does not have the `ecommerce:invoicing:manage` scope.
+
+### 404 Not Found
+
+`BHE_PROFESSIONAL_NOT_FOUND` — the professional was never registered. `BHE_RECEIPT_NOT_FOUND` or `dte_bhe_receipt_not_found` — no boleta with that id for that professional and company, or it has no PDF.
+
+### 409 Conflict
+
+`dte_unavailable`, or the invoicing service's own code such as `dte_sii_unavailable` — the invoicing service or the SII could not answer. Nothing changed; retry later.
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.
+
+## Operational notes
+
+- **The body is binary, not JSON.** Errors still come back as JSON, so check the status before saving the body to a file.

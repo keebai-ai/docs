@@ -1,0 +1,136 @@
+---
+title: "GET /v1/ecommerce/invoicing/bhe/professionals/:userId/receipts"
+sidebarTitle: "GET ecommerce/invoicing/bhe/professionals/{userId}/receipts"
+description: "List the boletas de honorarios a professional issued through Keebai."
+openapi: "GET /v1/ecommerce/invoicing/bhe/professionals/{userId}/receipts"
+---
+
+Returns the latest [boletas de honorarios](/dev/ecommerce/bhe) a professional issued through Keebai, newest first.
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/ecommerce/invoicing/bhe/professionals/{userId}/receipts
+```
+
+## Required scope
+
+`ecommerce:invoicing:manage`
+
+<Note>
+  **The scope comes from your role.** Minting a token with `ecommerce:invoicing:manage` requires the permission to configure electronic invoicing in your Keebai role, unless you are the company owner or a superuser. See [scopes](/dev/scopes#scopes-are-independent-from-role-permissions).
+</Note>
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Path parameters
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `userId` | `string` | Yes | Keebai user of the professional. |
+
+## Query parameters
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `limit` | `number` | No | How many boletas, from 1 to 200. Defaults to 50. |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl "https://api.keebai.com/v1/ecommerce/invoicing/bhe/professionals/6653e4f5a6b7c8d9e0f1a2c1/receipts" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+```js JavaScript
+const response = await fetch(
+  `https://api.keebai.com/v1/ecommerce/invoicing/bhe/professionals/${userId}/receipts`,
+  { headers: { Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}` } },
+);
+const { items } = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.get(
+    f"https://api.keebai.com/v1/ecommerce/invoicing/bhe/professionals/{user_id}/receipts",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    params={"limit": 20},
+    timeout=30,
+)
+resp.raise_for_status()
+receipts = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "items": [
+    {
+      "id": "0193f0a2-7c1e-7d4a-9b2f-3c4d5e6f7a81",
+      "sale_id": "65e4f5a6b7c8d9e0f1a2b3c4",
+      "status": "issued",
+      "folio": 77,
+      "issue_date": "2026-12-16",
+      "receiver": { "rut": "76123456-7", "name": "Peluquería Ejemplo SpA" },
+      "gross": 12000,
+      "retention": 1830,
+      "lines": [{ "description": "Corte de pelo", "amount": 12000 }],
+      "issued_at": "2026-12-16T15:00:00.000Z",
+      "last_error": null,
+      "pdf_url": "https://api.keebai.com/v1/ecommerce/invoicing/bhe/professionals/6653e4f5a6b7c8d9e0f1a2c1/receipts/0193f0a2-7c1e-7d4a-9b2f-3c4d5e6f7a81/pdf"
+    }
+  ]
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | `string` | Boleta id. |
+| `sale_id` | `string \| null` | Sale the boleta comes from. |
+| `status` | `string` | `pending`, `issued`, `failed` (rejected by the SII) or `unknown` (the SII's answer was lost). |
+| `folio` | `number \| null` | Folio the SII gave the boleta. |
+| `issue_date` | `string \| null` | Issue date, `YYYY-MM-DD`. |
+| `receiver` | `object` | `rut`, `name`: the receiver of the boleta. |
+| `gross` | `number` | Gross amount. |
+| `retention` | `number \| null` | Retention, as the SII returned it. |
+| `lines` | `object[]` | `description`, `amount`. |
+| `issued_at` | `string \| null` | When it was issued. |
+| `last_error` | `string \| null` | Last error, for a `failed` boleta. |
+| `pdf_url` | `string \| null` | Link to [the PDF](/dev/endpoints/ecommerce-bhe-receipt-pdf), or `null` when there is none. |
+
+### 400 Bad Request
+
+`limit` is not a number from 1 to 200.
+
+### 401 Unauthorized
+
+Missing, invalid, revoked, or expired token.
+
+### 403 Forbidden
+
+The token does not have the `ecommerce:invoicing:manage` scope.
+
+### 404 Not Found
+
+`BHE_PROFESSIONAL_NOT_FOUND` — the professional was never registered.
+
+### 409 Conflict
+
+`dte_unavailable`, or the invoicing service's own code such as `dte_sii_unavailable` — the invoicing service or the SII could not answer. Nothing changed; retry later.
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.

@@ -1,0 +1,78 @@
+---
+title: "Boletas de honorarios (BHE)"
+sidebarTitle: "Boletas de honorarios"
+description: "Let each professional issue a boleta de honorarios electrónica for their commission on a sale, through Keebai as an authorized user in the SII."
+---
+
+A **boleta de honorarios electrónica (BHE)** is the document an independent professional in Chile issues for their fees. It isn't a DTE: it has no folio range (CAF), no XML and no stamp, and the SII issues it on the professional's behalf. Its retention is withheld from the gross amount (15.25 % in 2026, rising every year), and the amount stored is the one the SII returns.
+
+<Warning>
+  **Issuing is not enabled yet.** Until it is, verifying a professional answers `409 dte_bhe_channel_not_ready`, and every boleta of a sale reads `blocked` with `channel_not_ready`, so nothing is issued. Read `ready` in [`GET /v1/ecommerce/invoicing/bhe/channel`](/dev/endpoints/ecommerce-bhe-channel) to know when it is.
+</Warning>
+
+## How it works
+
+1. **The company turns it on.** `bhe.enabled` in [`PUT /v1/ecommerce/invoicing/settings`](/dev/endpoints/ecommerce-invoicing-settings-update). Off by default.
+2. **Each professional is registered.** Their RUT, name, activity and address, and whether they issue boletas, with [`PUT /v1/ecommerce/invoicing/bhe/professionals/{userId}`](/dev/endpoints/ecommerce-bhe-professional-update). `userId` is the professional's Keebai user.
+3. **The professional authorizes Keebai in sii.cl, once a year.** In sii.cl they add Keebai's RUT (`agent_rut` in [the channel](/dev/endpoints/ecommerce-bhe-channel)) as an *usuario autorizado* to issue their boletas de honorarios. Keebai never asks for or stores the professional's SII password. The authorization lasts until the date the SII reports, so it has to be renewed every year.
+4. **Keebai checks the authorization.** [`POST .../verify`](/dev/endpoints/ecommerce-bhe-professional-verify) asks the SII and saves `authorized_until`. The professional moves from `pending` to `authorized`, and to `expired` once that date passes.
+5. **Each sale issues its boletas.** [`POST /v1/ecommerce/sales/{id}/bhe`](/dev/endpoints/ecommerce-sale-bhe-issue) issues one boleta per professional with a commission on the sale. [`GET /v1/ecommerce/sales/{id}/bhe`](/dev/endpoints/ecommerce-sale-bhe) shows them, issued or not.
+
+## Commission split
+
+A sale with a professional's service is split in two documents:
+
+- **The professional's commission** goes in their boleta de honorarios, issued in the professional's name.
+- **The rest of the sale** goes in the business's own document (boleta or factura), [issued as usual](/dev/endpoints/ecommerce-sale-dte-issue).
+
+For example, a $30.000 haircut where Tomás Rivas (RUT 12.345.678-5) earns a 40 % commission: Tomás's boleta de honorarios is $12.000 gross (retention $1.830), and the business issues its own document for the remaining $18.000.
+
+## Professional states
+
+| `state` | Meaning |
+|---|---|
+| `not_connected` | The professional has no data yet. |
+| `pending` | Registered, with no valid authorization to Keebai's RUT in the SII. |
+| `authorized` | Authorized in the SII until `authorized_until`. |
+| `expired` | The authorization passed its date: the professional has to renew it in sii.cl and verify again. |
+
+## A sale's boletas
+
+Each entry in a sale's `bhe` is `pending` (ready to issue), `issued` (with its `receipt`) or `blocked`, with the reason in `blocked_reason`. With boletas de honorarios off for the company, `bhe` is empty. A boleta that fails when issued comes back with `last_error` and stays `pending`; a lost SII answer is not retried by itself.
+
+### Blocked reasons
+
+| `blocked_reason` | Meaning |
+|---|---|
+| `disabled` | The professional is registered with `enabled: false`. |
+| `not_connected` | The professional was never registered. |
+| `not_authorized` | The professional hasn't authorized Keebai's RUT in sii.cl. |
+| `expired` | The authorization passed its date. |
+| `channel_not_ready` | Issuing in the SII isn't enabled yet. |
+| `missing_receiver_rut` | The sale's customer has no RUT saved to receive the boleta. |
+
+## Errors
+
+| Code | Status | Meaning |
+|---|---|---|
+| `BHE_RUT_INVALID` | 400 | The professional's RUT has a wrong check digit. |
+| `BHE_PROFESSIONAL_NOT_FOUND` | 404 | The professional was never registered. |
+| `BHE_RECEIPT_NOT_FOUND`, `dte_bhe_receipt_not_found` | 404 | No boleta with that id for that professional and company. |
+| `SALE_NOT_FOUND` | 404 | No sale with that id. |
+| `BHE_RUT_TAKEN` | 409 | That RUT already belongs to another professional of the company. |
+| `dte_bhe_channel_not_ready` | 409 | Issuing boletas de honorarios in the SII isn't enabled yet. |
+| `dte_unavailable`, `dte_sii_unavailable`, … | 409 | The invoicing service or the SII couldn't answer. Nothing changed; retry later. |
+| `ECOMMERCE_UPSTREAM_ERROR` | 502 | The ecommerce service couldn't answer. |
+
+## Endpoints
+
+| Endpoint | Scope |
+|---|---|
+| [`GET /v1/ecommerce/invoicing/bhe/channel`](/dev/endpoints/ecommerce-bhe-channel) | `ecommerce:invoicing:read` |
+| [`GET /v1/ecommerce/invoicing/bhe/professionals/{userId}`](/dev/endpoints/ecommerce-bhe-professional-get) | `ecommerce:invoicing:manage` |
+| [`PUT /v1/ecommerce/invoicing/bhe/professionals/{userId}`](/dev/endpoints/ecommerce-bhe-professional-update) | `ecommerce:invoicing:manage` |
+| [`POST /v1/ecommerce/invoicing/bhe/professionals/{userId}/verify`](/dev/endpoints/ecommerce-bhe-professional-verify) | `ecommerce:invoicing:manage` |
+| [`GET /v1/ecommerce/invoicing/bhe/professionals/{userId}/receipts`](/dev/endpoints/ecommerce-bhe-receipts) | `ecommerce:invoicing:manage` |
+| [`GET /v1/ecommerce/invoicing/bhe/professionals/{userId}/receipts/{id}/pdf`](/dev/endpoints/ecommerce-bhe-receipt-pdf) | `ecommerce:invoicing:manage` |
+| [`GET /v1/ecommerce/sales/{id}/bhe`](/dev/endpoints/ecommerce-sale-bhe) | `ecommerce:invoicing:read` |
+| [`POST /v1/ecommerce/sales/{id}/bhe`](/dev/endpoints/ecommerce-sale-bhe-issue) | `ecommerce:invoicing:issue` |

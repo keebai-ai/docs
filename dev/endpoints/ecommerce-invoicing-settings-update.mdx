@@ -1,7 +1,7 @@
 ---
 title: "PUT /v1/ecommerce/invoicing/settings"
 sidebarTitle: "PUT ecommerce/invoicing/settings"
-description: "Turn automatic issuing on or off for online payments, agent sales and imported sales, and configure dispatch guides."
+description: "Turn automatic issuing on or off for online payments, agent sales and imported sales, configure dispatch guides, and turn boletas de honorarios on or off."
 openapi: "PUT /v1/ecommerce/invoicing/settings"
 ---
 
@@ -41,6 +41,7 @@ PUT https://api.keebai.com/v1/ecommerce/invoicing/settings
 | `skip_dispatch_sales` | `boolean` | No | For a sale without a document picked at the register, don't auto-issue sales marked for dispatch to a customer with RUT: they're invoiced with their guides. On by default. |
 | `guides.enabled` | `boolean` | No | Turns dispatch guides on or off for the company. Off by default. |
 | `guides.valued_by_default` | `boolean` | No | Loose guides go out with prices when the call does not send `valued`. |
+| `bhe.enabled` | `boolean` | No | Turns [boletas de honorarios](/dev/ecommerce/bhe) on or off for the company. Off by default. |
 
 ## Example request
 
@@ -117,6 +118,9 @@ The saved settings, in the same shape as [`GET /v1/ecommerce/invoicing/settings`
   "guides": {
     "enabled": true,
     "valued_by_default": true
+  },
+  "bhe": {
+    "enabled": false
   }
 }
 ```

@@ -1,0 +1,123 @@
+---
+title: "GET /v1/ecommerce/invoicing/bhe/professionals/:userId"
+sidebarTitle: "GET ecommerce/invoicing/bhe/professionals/{userId}"
+description: "Read a professional's boleta de honorarios data and the state of their authorization to Keebai in the SII."
+openapi: "GET /v1/ecommerce/invoicing/bhe/professionals/{userId}"
+---
+
+Returns a professional's [boleta de honorarios](/dev/ecommerce/bhe) data: their issuer data, whether they issue boletas, and the state of their authorization to Keebai in the SII. A professional who was never registered reads as `state: "not_connected"`.
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/ecommerce/invoicing/bhe/professionals/{userId}
+```
+
+## Required scope
+
+`ecommerce:invoicing:manage`
+
+<Note>
+  **The scope comes from your role.** Minting a token with `ecommerce:invoicing:manage` requires the permission to configure electronic invoicing in your Keebai role, unless you are the company owner or a superuser. See [scopes](/dev/scopes#scopes-are-independent-from-role-permissions).
+</Note>
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Path parameters
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `userId` | `string` | Yes | Keebai user of the professional. |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl "https://api.keebai.com/v1/ecommerce/invoicing/bhe/professionals/6653e4f5a6b7c8d9e0f1a2c1" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+```js JavaScript
+const response = await fetch(
+  `https://api.keebai.com/v1/ecommerce/invoicing/bhe/professionals/${userId}`,
+  { headers: { Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}` } },
+);
+const professional = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.get(
+    f"https://api.keebai.com/v1/ecommerce/invoicing/bhe/professionals/{user_id}",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    timeout=30,
+)
+resp.raise_for_status()
+professional = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "user_id": "6653e4f5a6b7c8d9e0f1a2c1",
+  "enabled": true,
+  "rut": "12345678-5",
+  "name": "Tomás Rivas",
+  "activity": "Peluquería",
+  "address": "Av. Providencia 1234",
+  "commune": "Providencia",
+  "state": "authorized",
+  "authorized_until": "2027-12-31T00:00:00.000Z",
+  "verified_at": "2026-12-16T15:00:00.000Z",
+  "verification_error": null,
+  "agent_rut": "76000000-0",
+  "channel_ready": false
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `user_id` | `string` | Keebai user of the professional. |
+| `enabled` | `boolean` | Whether the professional issues boletas de honorarios. |
+| `rut` | `string \| null` | RUT of the professional. |
+| `name` | `string \| null` | Name, as it goes on the boleta. |
+| `activity` | `string \| null` | Activity (giro). |
+| `address` | `string \| null` | Address. |
+| `commune` | `string \| null` | Commune. |
+| `state` | `string` | `not_connected`, `pending`, `authorized` or `expired`. See [professional states](/dev/ecommerce/bhe#professional-states). |
+| `authorized_until` | `string \| null` | Until when the authorization to Keebai is valid, as the SII reports it. |
+| `verified_at` | `string \| null` | Last time the authorization was checked in the SII. |
+| `verification_error` | `string \| null` | Why the last check failed, if it did. |
+| `agent_rut` | `string \| null` | Keebai's RUT the professional must authorize in sii.cl. |
+| `channel_ready` | `boolean` | Whether issuing in the SII is enabled yet. Today `false`. |
+
+### 401 Unauthorized
+
+Missing, invalid, revoked, or expired token.
+
+### 403 Forbidden
+
+The token does not have the `ecommerce:invoicing:manage` scope.
+
+### 409 Conflict
+
+`dte_unavailable`, or the invoicing service's own code such as `dte_sii_unavailable` — the invoicing service or the SII could not answer. Nothing changed; retry later.
+
+### 502 Bad Gateway
+
+`ECOMMERCE_UPSTREAM_ERROR` — the ecommerce service could not answer.
+
+## Operational notes
+
+- **`expired` needs the professional, not the API.** They renew the authorization in sii.cl; then call [`POST .../verify`](/dev/endpoints/ecommerce-bhe-professional-verify).

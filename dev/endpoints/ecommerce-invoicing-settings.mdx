@@ -1,11 +1,11 @@
 ---
 title: "GET /v1/ecommerce/invoicing/settings"
 sidebarTitle: "GET ecommerce/invoicing/settings"
-description: "Read automatic issuing for online payments, agent sales and imported sales, and the dispatch guide settings."
+description: "Read automatic issuing for online payments, agent sales and imported sales, the dispatch guide settings and the boletas de honorarios switch."
 openapi: "GET /v1/ecommerce/invoicing/settings"
 ---
 
-Returns the company's invoicing settings: [automatic issuing](/dev/ecommerce/auto-issue) for the channels without a branch, and [dispatch guides](/dev/ecommerce/dispatch-guides) (`guides`). A company that never configured them reads as automatic issuing and dispatch guides off. The point of sale's automatic issuing and the default document are per branch: see [`GET /v1/ecommerce/pos-settings`](/dev/endpoints/ecommerce-pos-settings).
+Returns the company's invoicing settings: [automatic issuing](/dev/ecommerce/auto-issue) for the channels without a branch, [dispatch guides](/dev/ecommerce/dispatch-guides) (`guides`) and [boletas de honorarios](/dev/ecommerce/bhe) (`bhe`). A company that never configured them reads as automatic issuing, dispatch guides and boletas de honorarios off. The point of sale's automatic issuing and the default document are per branch: see [`GET /v1/ecommerce/pos-settings`](/dev/endpoints/ecommerce-pos-settings).
 
 For the plates, drivers and carriers to autocomplete a guide's transport, use [`GET /v1/ecommerce/dispatch-guides/transport-suggestions`](/dev/endpoints/ecommerce-dispatch-guides-list): it answers from the company's own guides of the last 180 days, so nothing has to be maintained by hand.
 
@@ -68,6 +68,7 @@ settings = resp.json()
 | `skip_dispatch_sales` | For a sale without a document picked at the register, don't auto-issue sales marked for dispatch to a customer with RUT: they're invoiced with their guides. |
 | `guides.enabled` | Whether dispatch guides are on for the company. Off, every dispatch write answers `403 DISPATCH_DISABLED`. |
 | `guides.valued_by_default` | Whether loose guides go out with prices when the call does not send `valued`. |
+| `bhe.enabled` | Whether [boletas de honorarios](/dev/ecommerce/bhe) are on for the company. |
 
 ```json
 {
@@ -79,6 +80,9 @@ settings = resp.json()
   "guides": {
     "enabled": true,
     "valued_by_default": true
+  },
+  "bhe": {
+    "enabled": false
   }
 }
 ```

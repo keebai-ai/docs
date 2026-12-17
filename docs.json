@@ -809,6 +809,20 @@
               "dev/endpoints/ecommerce-auto-issue-retry",
               "dev/endpoints/ecommerce-auto-issue-retry-failed"
             ]
+          },
+          {
+            "group": "Boletas de honorarios",
+            "pages": [
+              "dev/ecommerce/bhe",
+              "dev/endpoints/ecommerce-bhe-channel",
+              "dev/endpoints/ecommerce-bhe-professional-get",
+              "dev/endpoints/ecommerce-bhe-professional-update",
+              "dev/endpoints/ecommerce-bhe-professional-verify",
+              "dev/endpoints/ecommerce-bhe-receipts",
+              "dev/endpoints/ecommerce-bhe-receipt-pdf",
+              "dev/endpoints/ecommerce-sale-bhe",
+              "dev/endpoints/ecommerce-sale-bhe-issue"
+            ]
           }
         ]
       },
