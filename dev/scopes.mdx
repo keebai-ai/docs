@@ -118,6 +118,9 @@ The catalog lives in the `api_scopes` MongoDB collection. The portal pulls it vi
 | `ecommerce:returns:adjust` | ecommerce | [Adjust the price](/dev/endpoints/ecommerce-return-create) of sold lines with a credit note (`kind: "price"`) and [void a price adjustment](/dev/endpoints/ecommerce-return-void). |
 | `loyalty:read` | loyalty | [Read programs](/dev/endpoints/loyalty-programs-list), [templates](/dev/endpoints/loyalty-templates-list), [memberships](/dev/endpoints/loyalty-memberships-list), balances and [ledger movements](/dev/endpoints/loyalty-ledger-list). |
 | `loyalty:write` | loyalty | [Enroll customers](/dev/endpoints/loyalty-membership-enroll), [move points and stamps](/dev/endpoints/loyalty-ledger-record), [issue wallet passes](/dev/endpoints/loyalty-pass-google) and [notify the customer's card](/dev/endpoints/loyalty-pass-notify). |
+| `ads:read` | ads | [Read results](/dev/endpoints/ads-overview), [ads](/dev/endpoints/ads-list), [audiences](/dev/endpoints/ads-audiences-list), [tracked links](/dev/endpoints/ads-links-list), [site visits](/dev/endpoints/ads-site-visits) and [conversions](/dev/endpoints/ads-conversions-list). Listing people, [from an ad](/dev/endpoints/ads-people) or [an audience](/dev/endpoints/ads-audience-people), also needs `crm:customers:read`. |
+| `ads:write` | ads | [Create draft ads](/dev/endpoints/ads-create), [pause ads](/dev/endpoints/ads-pause), and create, edit or delete [audiences](/dev/endpoints/ads-audience-create), [tracked links](/dev/endpoints/ads-link-create) and [conversions](/dev/endpoints/ads-conversion-create). Never spends money. |
+| `ads:publish` | ads | [Publish ads](/dev/endpoints/ads-publish), [resume them](/dev/endpoints/ads-resume) and [change their daily budget](/dev/endpoints/ads-budget-update). **Spends real money** from the ad account. |
 | `projects:read` | projects | [List the projects](/dev/endpoints/me) of your company the token can reach. |
 
 <Tip>
@@ -132,7 +135,7 @@ One difference matters when you hand a token to an agent: **a missing scope is n
 
 ## Permission groups
 
-When an app connects to the [MCP server over OAuth](/dev/mcp/overview#connect-with-oauth) — Claude, ChatGPT, Cursor — the user does not tick scopes one by one. The consent screen shows six **groups**. The token ends up with the scopes the app asked for that belong to a group the user approved and that the user's role allows.
+When an app connects to the [MCP server over OAuth](/dev/mcp/overview#connect-with-oauth) — Claude, ChatGPT, Cursor — the user does not tick scopes one by one. The consent screen shows seven **groups**. The token ends up with the scopes the app asked for that belong to a group the user approved and that the user's role allows.
 
 Each scope's group is stored with it in the `api_scopes` catalog, as `consent_group`. It is not derived from the scope's name: `contacts:` and `loyalty:` sit with `crm:` in **Customers**, `meet:` sits with `scheduling:` in **Calendar**, `restaurants:menu:read` sits with the catalog reads in **Products and sales**, and `ecommerce:` splits by action — reads go to **Products and sales**, anything that writes or issues goes to **Sell and invoice** — so a user can let an app look at sales without letting it create them.
 
@@ -143,7 +146,10 @@ Each scope's group is stored with it in the `api_scopes` catalog, as `consent_gr
 | **Calendar** | `scheduling` | `scheduling:branches:read`, `scheduling:sectors:read`, `scheduling:services:read`, `scheduling:professionals:read`, `scheduling:availability:read`, `scheduling:appointments:read`, `scheduling:appointments:create`, `scheduling:appointments:update`, `scheduling:appointments:confirm`, `scheduling:appointments:cancel`, `scheduling:payment-links:create`, `meet:types:read`, `meet:availability:read`, `meet:meetings:read`, `meet:meetings:create`, `meet:meetings:reschedule`, `meet:meetings:cancel` |
 | **Products and sales** | `catalog` | `restaurants:menu:read`, `ecommerce:products:read`, `ecommerce:products:write`, `ecommerce:carts:read`, `ecommerce:sales:read`, `ecommerce:stock:read`, `ecommerce:invoicing:read`, `ecommerce:cash:read`, `ecommerce:period:read`, `ecommerce:dispatch:read`, `ecommerce:purchases:read` |
 | **Sell and invoice** | `commerce` | `ecommerce:carts:write`, `ecommerce:sales:write`, `ecommerce:stock:write`, `ecommerce:invoicing:issue`, `ecommerce:invoicing:manage`, `ecommerce:sales_settings:manage`, `ecommerce:dispatch:issue`, `ecommerce:dispatch:manage`, `ecommerce:purchases:receive`, `ecommerce:discounts:read`, `ecommerce:discounts:manage`, `ecommerce:quotes:read`, `ecommerce:quotes:manage`, `ecommerce:returns:write`, `ecommerce:returns:adjust` |
+| **Ads** | `ads` | `ads:read`, `ads:write`, `ads:publish` |
 | **Agents and knowledge** | `agents` | `knowledge:read`, `knowledge:write`, `knowledge:delete`, `knowledge:query`, `knowledge:assign`, `agents:read`, `agents:write`, `projects:read` |
+
+**Ads** includes `ads:publish`, so an app that asks for it and gets the group approved can spend money from the ad account. The two ads tools that list people also need `crm:customers:read`, which is in **Customers**.
 
 `cli:device` is in no group. It is an internal marker that Keebai puts on tokens issued to the [CLI](/dev/sdks/cli), not a permission an app can ask for. Inactive scopes are in no group either.
 
@@ -291,6 +297,16 @@ Pick the smallest scope set that does the job. Splitting `messages:send` and `me
     A kiosk or a customer-facing screen shows the balance and nothing more. Cannot move points or push notifications.
 
     `loyalty:read`.
+  </Card>
+  <Card title="Ads reporting">
+    A dashboard shows spend, sales, and return per ad. Changes nothing and cannot spend.
+
+    `ads:read`.
+  </Card>
+  <Card title="Ads operator, no spending">
+    Prepares drafts, audiences, and tracked links, and can pause an ad. A person publishes from the portal.
+
+    `ads:read`, `ads:write`.
   </Card>
   <Card title="Agent provisioning">
     Your onboarding flow creates an agent per client and writes its prompt blocks from a template you keep in git.

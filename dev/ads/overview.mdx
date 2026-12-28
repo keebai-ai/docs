@@ -1,0 +1,278 @@
+---
+title: "Ads overview"
+sidebarTitle: "Overview"
+description: "See which ads bring sales, publish and control Meta ads, build audiences, and report conversions to Meta, Google, and TikTok."
+---
+
+Keebai Ads connects what you spend on advertising with what you sell. When someone writes to you from an ad and later buys, the sale is credited to that ad, so you see what each one really brings.
+
+With the API you can read those results, create and publish Meta ads that open a WhatsApp conversation, build audiences from your customers, measure other sources with tracked links, and report your sales back to the ad platforms.
+
+<Warning>
+  **Three calls spend real money**: [publish](/dev/endpoints/ads-publish), [resume](/dev/endpoints/ads-resume), and [change the budget](/dev/endpoints/ads-budget-update). They need their own scope, `ads:publish`. Give it only to integrations that may spend, and have a person confirm the ad, the daily budget, and the days.
+</Warning>
+
+## What it covers
+
+| Platform | Spend and clicks | Sales per ad | Publish and control |
+|---|---|---|---|
+| Meta | Yes | Yes | Yes |
+| Google | Yes | No | On Google Ads |
+| TikTok | Yes | No | On TikTok Ads |
+
+Sales from Google and TikTok cannot be tied to one ad. To measure them, put a [tracked link](/dev/endpoints/ads-link-create) on your site.
+
+A person does these in the portal, under **Ads**: connecting or reconnecting an ad account, choosing which account to use, and turning on audience sync. [`GET /v1/ads/connections`](/dev/endpoints/ads-connections) tells you the state.
+
+## Periods
+
+Endpoints with results take `from` and `to`:
+
+- They are days, as `YYYY-MM-DD`, in the time zone of your company. The response repeats them in `period`, with the `timezone` used.
+- `to` is included. `from=2026-12-01&to=2026-12-31` covers all of December.
+- Without `to`, the period ends today. Without `from`, it covers the 30 days that end on `to`.
+- The longest period is 366 days. A longer one returns `400 INVALID_DATE_RANGE`.
+
+## How sales are attributed
+
+A sale is credited to the last Meta ad or tracked link the customer wrote from before buying.
+
+- **The conversation and the sale must both fall in the period.** If someone wrote in November and bought in December, a report for December does not credit that sale. Use a longer period if your customers take time to decide.
+- **Ads and links are credited separately.** If a customer wrote from an ad and also from a link, the sale appears in the results of both. The [overview](/dev/endpoints/ads-overview) counts it once in its totals and shows it under the ad.
+- **Coming back through the same ad does not move it forward.** An ad counts from the first time the customer wrote from it in the period.
+- **Canceled and refunded sales do not count.**
+
+These are sales recorded in Keebai, not estimates of the ad platforms, so they will not match the numbers in Meta Ads Manager.
+
+## Null means unknown, not zero
+
+When a number cannot be known, it comes back as `null`. In the [overview](/dev/endpoints/ads-overview), each metric has a `reason` that says why:
+
+| `reason` | Meaning |
+|---|---|
+| `not_connected` | No ad account is connected. |
+| `syncing` | The account was just connected and its first sync has not finished. |
+| `missing_cost` | A product sold has no cost, so profit cannot be calculated. |
+| `mixed_currency` | The amounts are in different currencies. |
+| `below_cost` | You sell at or below cost, so no return makes the ads pay for themselves. |
+| `no_video` | No video ads in the period. |
+| `no_reach` | The platform did not give the reach. |
+| `no_data` | Nothing to calculate it with, such as a cost per sale without sales. |
+| `not_measured` | The sales of that platform cannot be tied to its ads. |
+| `unavailable` | The data could not be read this time. Try again. |
+
+In the [ad list](/dev/endpoints/ads-list), `reason` is only ever `not_measured`, on Google and TikTok ads. `profit` and `roas` can also be `null` there without a reason, when a cost is unknown, the currencies differ, or, for `roas`, there was no spend.
+
+Show the reason. Never replace a `null` with zero.
+
+## Currencies
+
+- **Budgets and spend** are in the currency of the ad account.
+- **Sales** are in the currency they were made in. In the ad list, `currency` goes with `spend`, and `sales_currency` with `amount`.
+- **The API never converts.** When the currencies differ, `profit` and `roas` are `null`.
+- **The overview uses one currency**, in its top-level `currency`. What you spent in another one is in `other_spend`, outside the metrics.
+
+Amounts are in the main unit of the currency: `5000` is 5,000 pesos in `CLP`, and `12.5` is $12.50 in `USD`.
+
+## From draft to live
+
+<Steps>
+  <Step title="Create the draft">
+    [`POST /v1/ads`](/dev/endpoints/ads-create) saves the ad in Keebai. It costs nothing and nobody sees it.
+  </Step>
+  <Step title="Get what you need to publish">
+    [The options](/dev/endpoints/ads-options) return the currency, the minimum budget, the WhatsApp channels, and the audiences. [Search places](/dev/endpoints/ads-places) if you show the ad by location.
+  </Step>
+  <Step title="Confirm the cost">
+    [The estimate](/dev/endpoints/ads-estimate) returns the most the ad can spend. Show it to the person who pays and get a clear yes.
+  </Step>
+  <Step title="Publish">
+    [`POST /v1/ads/{id}/publish`](/dev/endpoints/ads-publish) starts publishing in the background. **From here on it can spend real money.**
+  </Step>
+  <Step title="Follow the status">
+    Read [the status](/dev/endpoints/ads-status) until `is_publishing` is `false`. If it failed, the ad is a `draft` again and `status_reason` says why.
+  </Step>
+</Steps>
+
+```bash
+TOKEN="kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+
+# 1. Create the draft. The response carries its id
+curl -s -X POST https://api.keebai.com/v1/ads \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Summer sale",
+    "text": "Everything for summer, up to 30% off. Write to us on WhatsApp.",
+    "image_url": "https://yourstore.example/summer.jpg"
+  }'
+
+# 2. Currency, minimum budget and WhatsApp channels
+curl -s https://api.keebai.com/v1/ads/options \
+  -H "Authorization: Bearer $TOKEN"
+
+# 3. The most it can spend
+curl -s -X POST https://api.keebai.com/v1/ads/estimate \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ "daily_budget": 5000, "days": 30 }'
+
+# 4. Publish. This spends real money
+curl -s -X POST https://api.keebai.com/v1/ads/0198c1d2-7a10-7000-8000-00000000a001/publish \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "daily_budget": 5000,
+    "days": 30,
+    "channel_id": "6650aaaa1111bbbb2222cccc",
+    "exclude_buyers": false,
+    "places": [{ "type": "subcity", "key": "1000001", "name": "Providencia" }]
+  }'
+
+# 5. Follow it
+curl -s https://api.keebai.com/v1/ads/0198c1d2-7a10-7000-8000-00000000a001/status \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+### Ad statuses
+
+| `status` | Meaning |
+|---|---|
+| `draft` | Only in Keebai. Costs nothing. |
+| `in_review` | Being published, or waiting for the platform to approve it. |
+| `active` | Being shown and spending. |
+| `paused` | Stopped. A Meta ad can be resumed until its end date. |
+| `ended` | Reached its end date, or was archived or deleted on the platform. |
+| `rejected` | The platform did not approve it. |
+
+## Audiences
+
+An audience is a group of your own customers to show ads to, or a lookalike: people Meta finds similar to them. It keeps itself up to date.
+
+With audience sync on, Keebai sends Meta the phone and email of the people in it, hashed, and **only of those who gave marketing consent**. That is why each audience has a `people` count and a smaller `reachable` one. An audience can be used in an ad once its `sync.status` is `ready`. A lookalike needs at least 100 reachable people in the audience it is based on.
+
+## Conversions
+
+A conversion tells the ad platforms that someone who came from an ad did something that matters, such as paying for a sale, so they look for more people like them.
+
+A conversion goes to the platform whose ad brought the customer, if they wrote from it in the 28 days before. Keebai tries to send it for up to seven days. [The sends](/dev/endpoints/ads-conversion-sends) show what arrived and why the rest did not.
+
+## Endpoints
+
+### Results
+
+| Method | Path | Scope | Description |
+|---|---|---|---|
+| `GET` | `/v1/ads/overview` | `ads:read` | [Results of a period](/dev/endpoints/ads-overview): spend, sales, return, funnel, and suggestions. |
+| `GET` | `/v1/ads` | `ads:read` | [List ads](/dev/endpoints/ads-list) with spend and sales. |
+| `GET` | `/v1/ads/{id}` | `ads:read` | [Get one ad](/dev/endpoints/ads-get) with its weekly trend and last sales. |
+| `GET` | `/v1/ads/{id}/people` | `ads:read` + `crm:customers:read` | [Who wrote and has not bought](/dev/endpoints/ads-people). |
+| `GET` | `/v1/ads/connections` | `ads:read` | [Ad platforms and the connected account](/dev/endpoints/ads-connections). |
+| `POST` | `/v1/ads/refresh` | `ads:read` | [Ask for fresh data](/dev/endpoints/ads-refresh). |
+
+### Publishing
+
+| Method | Path | Scope | Description |
+|---|---|---|---|
+| `GET` | `/v1/ads/options` | `ads:read` | [What you can publish an ad with](/dev/endpoints/ads-options). |
+| `GET` | `/v1/ads/page-posts` | `ads:read` | [Posts of your Facebook page](/dev/endpoints/ads-page-posts). |
+| `GET` | `/v1/ads/places` | `ads:read` | [Search places](/dev/endpoints/ads-places). |
+| `POST` | `/v1/ads/estimate` | `ads:read` | [The most an ad can spend](/dev/endpoints/ads-estimate). |
+| `POST` | `/v1/ads` | `ads:write` | [Create a draft](/dev/endpoints/ads-create). |
+| `POST` | `/v1/ads/{id}/publish` | `ads:publish` | [Publish a draft](/dev/endpoints/ads-publish). **Spends money.** |
+| `GET` | `/v1/ads/{id}/status` | `ads:read` | [Publishing status](/dev/endpoints/ads-status) of an ad. |
+| `POST` | `/v1/ads/{id}/pause` | `ads:write` | [Pause an ad](/dev/endpoints/ads-pause). |
+| `POST` | `/v1/ads/{id}/resume` | `ads:publish` | [Resume an ad](/dev/endpoints/ads-resume). **Spends money.** |
+| `PATCH` | `/v1/ads/{id}` | `ads:publish` | [Change the daily budget](/dev/endpoints/ads-budget-update). **Spends money.** |
+
+### Audiences
+
+| Method | Path | Scope | Description |
+|---|---|---|---|
+| `GET` | `/v1/ads/audiences` | `ads:read` | [List audiences](/dev/endpoints/ads-audiences-list) with their size. |
+| `GET` | `/v1/ads/audiences/{id}` | `ads:read` | [Get one audience](/dev/endpoints/ads-audience-get). |
+| `POST` | `/v1/ads/audiences/preview` | `ads:read` | [Count the people of a rule](/dev/endpoints/ads-audience-preview). |
+| `GET` | `/v1/ads/audiences/{id}/people` | `ads:read` + `crm:customers:read` | [List the people of an audience](/dev/endpoints/ads-audience-people). |
+| `POST` | `/v1/ads/audiences` | `ads:write` | [Create an audience](/dev/endpoints/ads-audience-create). |
+| `PATCH` | `/v1/ads/audiences/{id}` | `ads:write` | [Update an audience](/dev/endpoints/ads-audience-update). |
+| `DELETE` | `/v1/ads/audiences/{id}` | `ads:write` | [Delete an audience](/dev/endpoints/ads-audience-delete). |
+| `POST` | `/v1/ads/audiences/{id}/sync` | `ads:write` | [Send an audience to Meta](/dev/endpoints/ads-audience-sync). |
+
+### Links and site visits
+
+| Method | Path | Scope | Description |
+|---|---|---|---|
+| `GET` | `/v1/ads/links` | `ads:read` | [List tracked links](/dev/endpoints/ads-links-list) with their results. |
+| `POST` | `/v1/ads/links` | `ads:write` | [Create a tracked link](/dev/endpoints/ads-link-create). |
+| `PATCH` | `/v1/ads/links/{id}` | `ads:write` | [Update a tracked link](/dev/endpoints/ads-link-update). |
+| `DELETE` | `/v1/ads/links/{id}` | `ads:write` | [Delete a tracked link](/dev/endpoints/ads-link-delete). |
+| `POST` | `/v1/ads/links/{id}/verify` | `ads:write` | [Check a link on your site](/dev/endpoints/ads-link-verify). |
+| `GET` | `/v1/ads/site-visits` | `ads:read` | [Visits by source](/dev/endpoints/ads-site-visits). |
+| `POST` | `/v1/ads/site-visits/verify` | `ads:write` | [Register a site and check its script](/dev/endpoints/ads-site-visits-verify). |
+
+### Conversions
+
+| Method | Path | Scope | Description |
+|---|---|---|---|
+| `GET` | `/v1/ads/conversions` | `ads:read` | [List conversions](/dev/endpoints/ads-conversions-list) and how many arrived. |
+| `GET` | `/v1/ads/conversions/suggestions` | `ads:read` | [Activity you could report](/dev/endpoints/ads-conversion-suggestions). |
+| `POST` | `/v1/ads/conversions` | `ads:write` | [Create a conversion](/dev/endpoints/ads-conversion-create). |
+| `GET` | `/v1/ads/conversions/{id}/check` | `ads:read` | [Check it is ready](/dev/endpoints/ads-conversion-check). |
+| `GET` | `/v1/ads/conversions/sends` | `ads:read` | [Conversions sent one by one](/dev/endpoints/ads-conversion-sends). |
+| `PATCH` | `/v1/ads/conversions/{id}` | `ads:write` | [Turn on or off, or update](/dev/endpoints/ads-conversion-update). |
+| `DELETE` | `/v1/ads/conversions/{id}` | `ads:write` | [Delete a conversion](/dev/endpoints/ads-conversion-delete). |
+
+## Scoping
+
+**Ads are company-wide.** Reads and writes cover your whole company, regardless of the project the token was minted for.
+
+The two endpoints that list people also need `crm:customers:read`, because they return names and phone numbers.
+
+## Errors
+
+```json
+{
+  "error": {
+    "code": "AD_BUDGET_TOO_LOW",
+    "message": "Meta pide al menos 1000 CLP por día",
+    "details": {
+      "params": { "minimum": 1000, "currency": "CLP" }
+    }
+  }
+}
+```
+
+Branch on `error.code`, never on the message. Most messages here are in Spanish, and so is `status_reason`.
+
+| Status | When |
+|---|---|
+| `400` | A field is missing or invalid, the period is not valid, or Meta rejected the request (`PLATFORM_REJECTED`). |
+| `401` | Missing, invalid, revoked, or expired token. |
+| `403` | The token lacks a scope. |
+| `404` | The ad, audience, link, or conversion does not exist, or belongs to another company. |
+| `409` | The state does not allow it: no account connected, an ad already published, an audience in use. |
+| `422` | The WhatsApp channels could not be read, or your site did not open. |
+| `424` | Meta did not respond, or the people of an audience could not be counted. Retry with backoff. |
+| `429` | You hit a [rate limit](/dev/rate-limits) (`THROTTLED`), or Meta is asking to slow down (`PLATFORM_RATE_LIMITED`). |
+| `502`, `503` | Data is temporarily unavailable. Retry with backoff. |
+
+<Warning>
+  **Do not blindly retry a publish.** If the call times out, read [the status](/dev/endpoints/ads-status) first.
+</Warning>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Read your results" icon="chart-line" href="/dev/endpoints/ads-overview">
+    Spend, sales, and return in one call.
+  </Card>
+  <Card title="Create an ad" icon="bullhorn" href="/dev/endpoints/ads-create">
+    Start with a draft. It costs nothing.
+  </Card>
+  <Card title="Measure other sources" icon="link" href="/dev/endpoints/ads-link-create">
+    Tracked links for TikTok, your site, or a QR.
+  </Card>
+  <Card title="Ads over MCP" icon="plug-circle-bolt" href="/dev/mcp/tools#ads">
+    The same capability for Claude, ChatGPT, and other AI apps.
+  </Card>
+</CardGroup>

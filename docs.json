@@ -879,6 +879,81 @@
         ]
       },
       {
+        "tab": "Ads",
+        "icon": "bullhorn",
+        "groups": [
+          {
+            "group": "Get started",
+            "pages": [
+              "dev/ads/overview"
+            ]
+          },
+          {
+            "group": "Results",
+            "pages": [
+              "dev/endpoints/ads-overview",
+              "dev/endpoints/ads-list",
+              "dev/endpoints/ads-get",
+              "dev/endpoints/ads-people",
+              "dev/endpoints/ads-connections",
+              "dev/endpoints/ads-refresh"
+            ]
+          },
+          {
+            "group": "Publishing",
+            "pages": [
+              "dev/endpoints/ads-options",
+              "dev/endpoints/ads-page-posts",
+              "dev/endpoints/ads-places",
+              "dev/endpoints/ads-estimate",
+              "dev/endpoints/ads-create",
+              "dev/endpoints/ads-publish",
+              "dev/endpoints/ads-status",
+              "dev/endpoints/ads-pause",
+              "dev/endpoints/ads-resume",
+              "dev/endpoints/ads-budget-update"
+            ]
+          },
+          {
+            "group": "Audiences",
+            "pages": [
+              "dev/endpoints/ads-audiences-list",
+              "dev/endpoints/ads-audience-get",
+              "dev/endpoints/ads-audience-preview",
+              "dev/endpoints/ads-audience-people",
+              "dev/endpoints/ads-audience-create",
+              "dev/endpoints/ads-audience-update",
+              "dev/endpoints/ads-audience-delete",
+              "dev/endpoints/ads-audience-sync"
+            ]
+          },
+          {
+            "group": "Links and site visits",
+            "pages": [
+              "dev/endpoints/ads-links-list",
+              "dev/endpoints/ads-link-create",
+              "dev/endpoints/ads-link-update",
+              "dev/endpoints/ads-link-delete",
+              "dev/endpoints/ads-link-verify",
+              "dev/endpoints/ads-site-visits",
+              "dev/endpoints/ads-site-visits-verify"
+            ]
+          },
+          {
+            "group": "Conversions",
+            "pages": [
+              "dev/endpoints/ads-conversions-list",
+              "dev/endpoints/ads-conversion-suggestions",
+              "dev/endpoints/ads-conversion-create",
+              "dev/endpoints/ads-conversion-check",
+              "dev/endpoints/ads-conversion-sends",
+              "dev/endpoints/ads-conversion-update",
+              "dev/endpoints/ads-conversion-delete"
+            ]
+          }
+        ]
+      },
+      {
         "tab": "Agents",
         "icon": "robot",
         "groups": [

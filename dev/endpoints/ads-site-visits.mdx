@@ -1,0 +1,125 @@
+---
+title: "GET /v1/ads/site-visits"
+sidebarTitle: "GET ads/site-visits"
+description: "Read the visits to your sites by source and by day."
+openapi: "GET /v1/ads/site-visits"
+---
+
+Returns the visits to your sites by where they came from and by day. It needs the visits script on your site.
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/ads/site-visits
+```
+
+## Required scope
+
+`ads:read`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Query parameters
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `from` | `string` | 30 days ending on `to` | First day, as `YYYY-MM-DD`, in the company time zone. |
+| `to` | `string` | Today | Last day, included, as `YYYY-MM-DD`. |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl "https://api.keebai.com/v1/ads/site-visits?from=2026-12-01&to=2026-12-28" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+```js JavaScript
+const response = await fetch(
+  "https://api.keebai.com/v1/ads/site-visits?from=2026-12-01&to=2026-12-28",
+  {
+    headers: { Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}` },
+  },
+);
+const result = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.get(
+    "https://api.keebai.com/v1/ads/site-visits",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    params={
+        "from": "2026-12-01",
+        "to": "2026-12-28",
+    },
+    timeout=30,
+)
+resp.raise_for_status()
+result = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "period": { "from": "2026-12-01", "to": "2026-12-28", "timezone": "America/Santiago" },
+  "script_url": "https://go.keebai.com/visits.js",
+  "company": "green-corner",
+  "sites": [
+    { "site": "yourstore.example", "visits": 5400 }
+  ],
+  "sources": [
+    { "source": "meta", "visits": 420 },
+    { "source": "direct", "visits": 180 }
+  ],
+  "days": [
+    { "day": "2026-12-26", "visits": 310 },
+    { "day": "2026-12-27", "visits": 290 }
+  ]
+}
+```
+
+| Field | Description |
+|---|---|
+| `script_url`, `company` | What you need to install the script. See below. |
+| `sites` | Sites you registered. `visits` is the total since the start, not only the period. |
+| `sources` | Visits of the period, highest first: `google`, `meta`, `instagram`, `tiktok`, `direct`, `other`. |
+| `days` | Only days with visits. |
+
+### Install the script
+
+Add it to every page of your site. Use the `script_url` and `company` of your response:
+
+```html
+<script src="https://go.keebai.com/visits.js"
+  data-company="green-corner" defer></script>
+```
+
+Then [verify it](/dev/endpoints/ads-site-visits-verify). Verifying also registers the site, and visits to a site that is not registered are not counted.
+
+### 400 Bad Request
+
+`INVALID_DATE` for a day that does not exist, `INVALID_DATE_RANGE` when `from` is after `to` or the period is longer than 366 days.
+
+### 401 Unauthorized
+
+The token is missing, invalid, revoked, or expired.
+
+### 403 Forbidden
+
+The token does not have the `ads:read` scope.
+
+### 503 Service Unavailable
+
+`ADS_UNAVAILABLE`: ads are temporarily unavailable. `AUTH_SERVER_UNAVAILABLE`: the time zone of your company could not be read. Retry with backoff.

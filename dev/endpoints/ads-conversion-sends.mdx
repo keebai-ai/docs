@@ -1,0 +1,148 @@
+---
+title: "GET /v1/ads/conversions/sends"
+sidebarTitle: "GET ads/conversions/sends"
+description: "List conversions sent one by one, with the reasons why some did not arrive."
+openapi: "GET /v1/ads/conversions/sends"
+---
+
+Lists the conversions of the period one by one, newest first, with a summary of why some did not arrive.
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/ads/conversions/sends
+```
+
+## Required scope
+
+`ads:read`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Query parameters
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `from` | `string` | 30 days ending on `to` | First day, as `YYYY-MM-DD`, in the company time zone. |
+| `to` | `string` | Today | Last day, included, as `YYYY-MM-DD`. |
+| `conversion_id` | `string` | — | Only sends of this conversion. |
+| `platform` | `string` | — | `meta`, `google`, or `tiktok`. |
+| `status` | `string` | — | `delivered`, or `missed` for those that failed or are being held. |
+| `cursor` | `string` | — | The `next_cursor` of the page before. |
+| `limit` | `integer` | `20` | Sends per page, 1–100. |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl "https://api.keebai.com/v1/ads/conversions/sends?from=2026-12-26&to=2026-12-28&limit=1" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+```js JavaScript
+const response = await fetch(
+  "https://api.keebai.com/v1/ads/conversions/sends?from=2026-12-26&to=2026-12-28&limit=1",
+  {
+    headers: { Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}` },
+  },
+);
+const result = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.get(
+    "https://api.keebai.com/v1/ads/conversions/sends",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    params={
+        "from": "2026-12-26",
+        "to": "2026-12-28",
+        "limit": 1,
+    },
+    timeout=30,
+)
+resp.raise_for_status()
+result = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "period": { "from": "2026-12-26", "to": "2026-12-28", "timezone": "America/Santiago" },
+  "sends": [
+    {
+      "id": "0198c1d2-7a10-7000-8000-00000000f101",
+      "conversion_id": "0198c1d2-7a10-7000-8000-00000000e001",
+      "trigger": "sale.paid",
+      "scope_id": null,
+      "name_as": "purchase",
+      "platform": "meta",
+      "customer_id": "6650bbbb1111cccc2222dddd",
+      "ad_external_id": "120210000000000001",
+      "link_id": null,
+      "amount": 54000,
+      "currency": "CLP",
+      "occurred_at": "2026-12-27T18:20:00.000Z",
+      "status": "delivered",
+      "error": null,
+      "sent_at": "2026-12-27T18:20:31.000Z"
+    }
+  ],
+  "next_cursor": "MjAyNi0xMi0yN1QxODoyMDowMC4wMDBafDAxOThjMWQyLTdhMTAtNzAwMC04MDAwLTAwMDAwMDAwZjEwMQ",
+  "missed_reasons": [
+    { "platform": "google", "error": "permission", "count": 2, "is_waiting": true }
+  ]
+}
+```
+
+| Field | Description |
+|---|---|
+| `conversion_id` | The conversion it belongs to. |
+| `ad_external_id`, `link_id` | What brought the customer: the id of the ad in Meta, or a [tracked link](/dev/endpoints/ads-links-list). |
+| `status` | `pending`, `delivered`, or `failed`. |
+| `missed_reasons` | Totals for the period, by platform and `error`. `is_waiting: true` means they are still held and may be sent. Filtered by `conversion_id` only. |
+| `next_cursor` | `null` on the last page. |
+
+### Why a conversion is missed
+
+| `error` | Meaning |
+|---|---|
+| `no_click_id` | The platform did not identify the click, so it cannot match the person. |
+| `no_whatsapp` | The WhatsApp the customer wrote to is not connected. |
+| `too_old` | More than seven days passed before it could be sent. |
+| `expired` | The connection expired. Reconnect it in the portal. |
+| `permission` | A permission is missing. Reconnect and accept every permission. |
+| `rejected` | The platform did not accept it. |
+| `unavailable` | The platform did not respond. Keebai tries again. |
+
+### 400 Bad Request
+
+`INVALID_DATE` for a day that does not exist, `INVALID_DATE_RANGE` when `from` is after `to` or the period is longer than 366 days. `INVALID_CURSOR` when `cursor` is not one the API returned.
+
+### 401 Unauthorized
+
+The token is missing, invalid, revoked, or expired.
+
+### 403 Forbidden
+
+The token does not have the `ads:read` scope.
+
+### 503 Service Unavailable
+
+`ADS_UNAVAILABLE`: ads are temporarily unavailable. `AUTH_SERVER_UNAVAILABLE`: the time zone of your company could not be read. Retry with backoff.
+
+## Operational notes
+
+- **Held conversions are sent once the cause is fixed**, for up to seven days after they happened.
+- **Keep the same filters while you page.**

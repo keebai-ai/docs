@@ -1,0 +1,148 @@
+---
+title: "PATCH /v1/ads/audiences/{id}"
+sidebarTitle: "PATCH ads/audiences/{id}"
+description: "Rename an audience or change who is in it."
+openapi: "PATCH /v1/ads/audiences/{id}"
+---
+
+Changes the name or the rule of an audience. Fields you leave out keep their value.
+
+## Endpoint
+
+```
+PATCH https://api.keebai.com/v1/ads/audiences/{id}
+```
+
+## Required scope
+
+`ads:write`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+| `Content-Type` | Yes | `application/json` |
+
+## Path parameters
+
+| Parameter | Type | Description |
+|---|---|---|
+| `id` | `string` | Audience UUID. |
+
+## Body
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `name` | `string` | No | Up to 80 characters. It must not repeat. |
+| `kind` | `string` | No | Any kind except `lookalike`. See [the kinds](/dev/endpoints/ads-audience-create#kinds). |
+| `days` | `integer` or `null` | No | 1–730. Which kinds use it is in [the kinds](/dev/endpoints/ads-audience-create#kinds). `null` clears it. |
+| `product_id` | `string` or `null` | No | Only with `bought`. `null` clears it. |
+| `segment_id` | `string` or `null` | No | Required with `segment`; narrows the other kinds down. `null` clears it. |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl -X PATCH https://api.keebai.com/v1/ads/audiences/0198c1d2-7a10-7000-8000-00000000b002 \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Asked, last 30 days",
+    "days": 30
+  }'
+```
+
+```js JavaScript
+const response = await fetch(
+  "https://api.keebai.com/v1/ads/audiences/0198c1d2-7a10-7000-8000-00000000b002",
+  {
+    method: "PATCH",
+    headers: {
+      Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      name: "Asked, last 30 days",
+      days: 30,
+    }),
+  },
+);
+const result = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.patch(
+    "https://api.keebai.com/v1/ads/audiences/0198c1d2-7a10-7000-8000-00000000b002",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    json={
+        "name": "Asked, last 30 days",
+        "days": 30,
+    },
+    timeout=30,
+)
+resp.raise_for_status()
+result = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "id": "0198c1d2-7a10-7000-8000-00000000b002",
+  "kind": "asked_not_bought",
+  "name": "Asked, last 30 days",
+  "days": 30,
+  "product_id": null,
+  "segment_id": null,
+  "source_audience_id": null,
+  "source_kind": null,
+  "ads": 0,
+  "size": { "people": 190, "reachable": 120, "without_consent": 65, "without_contact": 5 },
+  "reason": null,
+  "sync": { "status": "ready", "uploaded": 210, "synced_at": "2026-12-28T13:00:00.000Z", "error": null }
+}
+```
+
+The response is the updated audience, with the same fields as [the list](/dev/endpoints/ads-audiences-list).
+
+### 400 Bad Request
+
+`AUDIENCE_RULES_INVALID`: the rule does not fit the kind, such as a missing `days`. `error.message` says what to change. `Bad Request` for an invalid field.
+
+### 401 Unauthorized
+
+The token is missing, invalid, revoked, or expired.
+
+### 403 Forbidden
+
+The token does not have the `ads:write` scope.
+
+### 404 Not Found
+
+`AUDIENCE_NOT_FOUND`: no audience with that id in your company.
+
+### 409 Conflict
+
+`AUDIENCE_NAME_TAKEN` when the name repeats. `AUDIENCE_SEGMENT_UNRESOLVED` when the segment uses purchases, appointments, or channels, which audiences do not support yet. `AUDIENCE_SEGMENT_NOT_FOUND` when the segment no longer exists.
+
+### 424 Failed Dependency
+
+`AUDIENCE_SOURCES_UNAVAILABLE`: the people could not be counted. Try again.
+
+### 503 Service Unavailable
+
+`ADS_UNAVAILABLE`: ads are temporarily unavailable. Retry with backoff.
+
+## Operational notes
+
+- **Changing the rule updates the people in Meta**, in the background, when audience sync is on. Ads that use the audience follow the change.
+- **A lookalike only changes its name.**
+- **The resulting rule must be valid.** If you change `kind` to one that does not use `days`, send `days: null` too.

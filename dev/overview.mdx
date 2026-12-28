@@ -152,6 +152,51 @@ Full details in [CRM → Overview](/dev/crm/overview). Note that CRM reads span 
 
 Full details in [Loyalty → Overview](/dev/loyalty/overview). Programs and card designs are authored in the portal; the API covers enrollment, balances, and passes.
 
+### Ads
+
+| Method | Path | Scope | Description |
+|---|---|---|---|
+| `GET` | `/v1/ads/overview` | `ads:read` | [Results of a period](/dev/endpoints/ads-overview): spend, sales, return, funnel, and suggestions. |
+| `GET` | `/v1/ads` | `ads:read` | [List ads](/dev/endpoints/ads-list) with spend and sales. |
+| `GET` | `/v1/ads/:id` | `ads:read` | [Get one ad](/dev/endpoints/ads-get) with its weekly trend and last sales. |
+| `GET` | `/v1/ads/:id/people` | `ads:read` + `crm:customers:read` | [Who wrote and has not bought](/dev/endpoints/ads-people). |
+| `GET` | `/v1/ads/connections` | `ads:read` | [Ad platforms and the connected account](/dev/endpoints/ads-connections). |
+| `POST` | `/v1/ads/refresh` | `ads:read` | [Ask for fresh data](/dev/endpoints/ads-refresh). |
+| `GET` | `/v1/ads/options` | `ads:read` | [What you can publish an ad with](/dev/endpoints/ads-options). |
+| `GET` | `/v1/ads/page-posts` | `ads:read` | [Posts of your Facebook page](/dev/endpoints/ads-page-posts). |
+| `GET` | `/v1/ads/places` | `ads:read` | [Search places](/dev/endpoints/ads-places). |
+| `POST` | `/v1/ads/estimate` | `ads:read` | [The most an ad can spend](/dev/endpoints/ads-estimate). |
+| `POST` | `/v1/ads` | `ads:write` | [Create a draft](/dev/endpoints/ads-create). |
+| `POST` | `/v1/ads/:id/publish` | `ads:publish` | [Publish a draft](/dev/endpoints/ads-publish). **Spends money.** |
+| `GET` | `/v1/ads/:id/status` | `ads:read` | [Publishing status](/dev/endpoints/ads-status) of an ad. |
+| `POST` | `/v1/ads/:id/pause` | `ads:write` | [Pause an ad](/dev/endpoints/ads-pause). |
+| `POST` | `/v1/ads/:id/resume` | `ads:publish` | [Resume an ad](/dev/endpoints/ads-resume). **Spends money.** |
+| `PATCH` | `/v1/ads/:id` | `ads:publish` | [Change the daily budget](/dev/endpoints/ads-budget-update). **Spends money.** |
+| `GET` | `/v1/ads/audiences` | `ads:read` | [List audiences](/dev/endpoints/ads-audiences-list) with their size. |
+| `GET` | `/v1/ads/audiences/:id` | `ads:read` | [Get one audience](/dev/endpoints/ads-audience-get). |
+| `POST` | `/v1/ads/audiences/preview` | `ads:read` | [Count the people of a rule](/dev/endpoints/ads-audience-preview). |
+| `GET` | `/v1/ads/audiences/:id/people` | `ads:read` + `crm:customers:read` | [List the people of an audience](/dev/endpoints/ads-audience-people). |
+| `POST` | `/v1/ads/audiences` | `ads:write` | [Create an audience](/dev/endpoints/ads-audience-create). |
+| `PATCH` | `/v1/ads/audiences/:id` | `ads:write` | [Update an audience](/dev/endpoints/ads-audience-update). |
+| `DELETE` | `/v1/ads/audiences/:id` | `ads:write` | [Delete an audience](/dev/endpoints/ads-audience-delete). |
+| `POST` | `/v1/ads/audiences/:id/sync` | `ads:write` | [Send an audience to Meta](/dev/endpoints/ads-audience-sync). |
+| `GET` | `/v1/ads/links` | `ads:read` | [List tracked links](/dev/endpoints/ads-links-list) with their results. |
+| `POST` | `/v1/ads/links` | `ads:write` | [Create a tracked link](/dev/endpoints/ads-link-create). |
+| `PATCH` | `/v1/ads/links/:id` | `ads:write` | [Update a tracked link](/dev/endpoints/ads-link-update). |
+| `DELETE` | `/v1/ads/links/:id` | `ads:write` | [Delete a tracked link](/dev/endpoints/ads-link-delete). |
+| `POST` | `/v1/ads/links/:id/verify` | `ads:write` | [Check a link on your site](/dev/endpoints/ads-link-verify). |
+| `GET` | `/v1/ads/site-visits` | `ads:read` | [Visits by source](/dev/endpoints/ads-site-visits). |
+| `POST` | `/v1/ads/site-visits/verify` | `ads:write` | [Register a site and check its script](/dev/endpoints/ads-site-visits-verify). |
+| `GET` | `/v1/ads/conversions` | `ads:read` | [List conversions](/dev/endpoints/ads-conversions-list) and how many arrived. |
+| `GET` | `/v1/ads/conversions/suggestions` | `ads:read` | [Activity you could report](/dev/endpoints/ads-conversion-suggestions). |
+| `POST` | `/v1/ads/conversions` | `ads:write` | [Create a conversion](/dev/endpoints/ads-conversion-create). |
+| `GET` | `/v1/ads/conversions/:id/check` | `ads:read` | [Check it is ready](/dev/endpoints/ads-conversion-check). |
+| `GET` | `/v1/ads/conversions/sends` | `ads:read` | [Conversions sent one by one](/dev/endpoints/ads-conversion-sends). |
+| `PATCH` | `/v1/ads/conversions/:id` | `ads:write` | [Turn on or off, or update](/dev/endpoints/ads-conversion-update). |
+| `DELETE` | `/v1/ads/conversions/:id` | `ads:write` | [Delete a conversion](/dev/endpoints/ads-conversion-delete). |
+
+Full details in [Ads → Overview](/dev/ads/overview). Publishing, resuming, and changing a budget spend real money, and have their own scope. Ad accounts are connected in the portal.
+
 ## Next steps
 
 <CardGroup cols={2}>
@@ -187,6 +232,9 @@ Full details in [Loyalty → Overview](/dev/loyalty/overview). Programs and card
   </Card>
   <Card title="Loyalty" icon="wallet" href="/dev/loyalty/overview">
     Points, stamps, and tiers, with the card in Apple Wallet or Google Wallet.
+  </Card>
+  <Card title="Ads" icon="bullhorn" href="/dev/ads/overview">
+    See which ads bring sales, publish Meta ads, and build audiences from your customers.
   </Card>
   <Card title="Agents" icon="robot" href="/dev/agents/overview">
     Create agents, write the blocks that make up their prompt, and give them webhooks to call.

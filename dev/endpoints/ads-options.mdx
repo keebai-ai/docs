@@ -1,0 +1,122 @@
+---
+title: "GET /v1/ads/options"
+sidebarTitle: "GET ads/options"
+description: "Read the currency, minimum budget, WhatsApp channels, and audiences you can publish an ad with."
+openapi: "GET /v1/ads/options"
+---
+
+Returns what [publishing](/dev/endpoints/ads-publish) needs: the currency and minimum daily budget of the ad account, the WhatsApp channels an ad can open, and your audiences.
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/ads/options
+```
+
+## Required scope
+
+`ads:read`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl https://api.keebai.com/v1/ads/options \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+```js JavaScript
+const response = await fetch(
+  "https://api.keebai.com/v1/ads/options",
+  {
+    headers: { Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}` },
+  },
+);
+const result = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.get(
+    "https://api.keebai.com/v1/ads/options",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    timeout=30,
+)
+resp.raise_for_status()
+result = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "is_connected": true,
+  "currency": "CLP",
+  "min_daily_budget": 1000,
+  "has_page": true,
+  "syncs_audiences": true,
+  "audiences": [
+    {
+      "id": "0198c1d2-7a10-7000-8000-00000000b001",
+      "name": "Bought before",
+      "kind": "bought",
+      "status": "ready",
+      "people": 640
+    }
+  ],
+  "channels": [
+    { "id": "6650aaaa1111bbbb2222cccc", "name": "Main store", "phone": "56900000001" }
+  ]
+}
+```
+
+| Field | Description |
+|---|---|
+| `is_connected` | `false` when no Meta ad account is connected. Then `currency` and `min_daily_budget` are `null`, `has_page` and `syncs_audiences` are `false`, and `audiences` is empty. `channels` still comes. |
+| `min_daily_budget` | Lowest daily budget Meta accepts, in `currency`. `null` if Meta does not state one. |
+| `has_page` | `false` means the Meta account has no Facebook page. You cannot publish until it does. |
+| `audiences[].status` | Only `ready` audiences can be used. `null` means it was never sent to Meta. |
+| `audiences[].people` | People sent to Meta. For a lookalike, the people it is based on. |
+| `channels[].id` | Pass it as `channel_id`. |
+
+### 401 Unauthorized
+
+The token is missing, invalid, revoked, or expired.
+
+### 403 Forbidden
+
+The token does not have the `ads:read` scope.
+
+### 422 Unprocessable Entity
+
+`CHANNELS_UNAVAILABLE`: the WhatsApp channels could not be read. Try again.
+
+### 503 Service Unavailable
+
+`ADS_UNAVAILABLE`: ads are temporarily unavailable. Retry with backoff.
+
+### Platform errors
+
+| Status | `error.code` | When |
+|---|---|---|
+| `409` | `CONNECTION_EXPIRED` | The Meta permission expired. A person must reconnect it in the portal, under **Ads**. |
+| `409` | `PLATFORM_PERMISSION_MISSING` | Meta did not grant a permission this call needs. |
+| `400` | `PLATFORM_REJECTED` | Meta rejected the request. `error.message` carries the reason. |
+| `429` | `PLATFORM_RATE_LIMITED` | Meta is asking to slow down. Wait a few minutes. This is not your [API quota](/dev/rate-limits). |
+| `424` | `PLATFORM_UNAVAILABLE` | Meta did not respond. Retry with backoff. |
+
+## Operational notes
+
+- **You can use it without Meta** to get the `channel_id` of a [tracked link](/dev/endpoints/ads-link-create).

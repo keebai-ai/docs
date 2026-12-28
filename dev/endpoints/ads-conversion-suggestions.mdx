@@ -1,0 +1,92 @@
+---
+title: "GET /v1/ads/conversions/suggestions"
+sidebarTitle: "GET ads/conversions/suggestions"
+description: "See which recent activity from your ads you could report as a conversion."
+openapi: "GET /v1/ads/conversions/suggestions"
+---
+
+Lists what customers who came from an ad did in the last 30 days, and how often. Use it to decide which conversion to create.
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/ads/conversions/suggestions
+```
+
+## Required scope
+
+`ads:read`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl https://api.keebai.com/v1/ads/conversions/suggestions \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+```js JavaScript
+const response = await fetch(
+  "https://api.keebai.com/v1/ads/conversions/suggestions",
+  {
+    headers: { Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}` },
+  },
+);
+const result = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.get(
+    "https://api.keebai.com/v1/ads/conversions/suggestions",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    timeout=30,
+)
+resp.raise_for_status()
+result = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "items": [
+    { "trigger": "sale.paid", "name_as": "purchase", "count": 42 },
+    { "trigger": "contact.arrived", "name_as": "lead", "count": 310 }
+  ]
+}
+```
+
+| Field | Description |
+|---|---|
+| `trigger` | What happened. Pass it to [create](/dev/endpoints/ads-conversion-create). |
+| `name_as` | Suggested name. |
+| `count` | How many times it happened. |
+
+### 401 Unauthorized
+
+The token is missing, invalid, revoked, or expired.
+
+### 403 Forbidden
+
+The token does not have the `ads:read` scope.
+
+### 503 Service Unavailable
+
+`ADS_UNAVAILABLE`: ads are temporarily unavailable. Retry with backoff.
+
+## Operational notes
+
+- **Stage changes are not suggested**, but you can create them with `ticket.stage_entered`.

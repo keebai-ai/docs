@@ -4,7 +4,7 @@ sidebarTitle: "Overview"
 description: "Connect an AI agent to Keebai over the Model Context Protocol — sign in with OAuth or use a token, same scopes, one tool per operation."
 ---
 
-Keebai exposes a **Model Context Protocol** server so an AI agent can use your account directly: send WhatsApp messages and emails, search your knowledge base, read and write CRM records, manage contacts, look up products, manage stock, record sales and issue their tax documents, run the loyalty programme, book appointments. It is the same API described in the rest of these docs, presented as tools an LLM can call.
+Keebai exposes a **Model Context Protocol** server so an AI agent can use your account directly: send WhatsApp messages and emails, search your knowledge base, read and write CRM records, manage contacts, look up products, manage stock, record sales and issue their tax documents, run the loyalty programme, see which ads bring sales and publish new ones, book appointments. It is the same API described in the rest of these docs, presented as tools an LLM can call.
 
 Each tool checks the same [scope](/dev/scopes) as its REST counterpart. There are two ways to authenticate:
 
@@ -153,6 +153,11 @@ The whole scope catalogue is on the [Scopes](/dev/scopes) page. Over OAuth you a
 
     `loyalty:read`, `contacts:read`, `messages:send`.
   </Card>
+  <Card title="Ads analyst">
+    Explains what each ad brings and prepares drafts. Publishing stays out, so it can never spend.
+
+    `ads:read`, `ads:write`.
+  </Card>
   <Card title="Booking agent">
     Finds an open slot and books it. Cancelling stays out, so it can never free someone else's appointment.
 
@@ -161,7 +166,7 @@ The whole scope catalogue is on the [Scopes](/dev/scopes) page. Over OAuth you a
 </CardGroup>
 
 <Warning>
-  **Twelve tools delete things permanently**, and CRM and contact reads span your whole company, not just one project. Think about that before handing an agent a token with `*:delete` scopes — the [tool catalogue](/dev/mcp/tools) marks every destructive tool.
+  **Thirteen tools delete things permanently**, three [ads tools](/dev/mcp/tools#ads) spend real money, and CRM and contact reads span your whole company, not just one project. Think about that before handing an agent a token with `*:delete` scopes — the [tool catalogue](/dev/mcp/tools) marks every destructive tool.
 </Warning>
 
 ## What is not exposed
@@ -171,6 +176,7 @@ The whole scope catalogue is on the [Scopes](/dev/scopes) page. Over OAuth you a
 | `POST /v1/media` | Multipart upload of up to 100 MB does not fit a JSON tool call. |
 | `GET /v1/media/{id}/download` | Returns raw binary. |
 | `GET /v1/ecommerce/invoicing/documents/{id}/pdf` | Returns a PDF file, not JSON. |
+| `POST /v1/ads/estimate`, `GET /v1/ads/audiences/{id}` | Covered by other tools: the estimate is `daily_budget` × `days`, and `keebai_ads_audiences_list` returns every audience in full. |
 | WhatsApp templates, channels, webhooks, tenants | Not exposed as tools yet. Use the [REST API](/dev/overview). Email senders and email templates do have tools. |
 
 Everything else in the REST surface has a matching tool.

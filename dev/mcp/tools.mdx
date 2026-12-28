@@ -274,6 +274,77 @@ Points, stamps, and wallet cards. See the [loyalty overview](/dev/loyalty/overvi
   Neither is destructive, so neither carries the 🔴 marker, but hand `loyalty:write` to an agent with the same care you would give `messages:send`.
 </Warning>
 
+## Ads
+
+Results of your advertising, Meta ads, audiences, tracked links, and conversions. See the [ads overview](/dev/ads/overview) for periods, how sales are attributed, and why a number can be `null`.
+
+### Results
+
+| Tool | Scope | What it does |
+|---|---|---|
+| `keebai_ads_overview` | `ads:read` | How advertising did in a period against the previous one: metrics, funnel, sources of sales, and up to three suggestions. Start here. A `null` metric carries a `reason`; it is not zero. |
+| `keebai_ads_list` | `ads:read` | List Meta, Google, and TikTok ads with spend, conversations, sales, profit, and return, highest spend first. Google and TikTok ads come as `not_measured`. |
+| `keebai_ads_get` | `ads:read` | One ad: creative, status, budget, results, weekly trend, and last sales. |
+| `keebai_ads_people_not_bought` | `ads:read` + `crm:customers:read` | Who wrote from a Meta ad and has not bought. `waiting_for: us` are the ones waiting for your answer. |
+| `keebai_ads_connections_list` | `ads:read` | State of Meta, Google, and TikTok, and the ad account in use. Connecting is done by a person in the portal. |
+| `keebai_ads_refresh` | `ads:read` | Ask the platforms for fresh numbers, in the background. Not needed before every read. |
+
+### Publishing
+
+| Tool | Scope | What it does |
+|---|---|---|
+| `keebai_ads_publish_options` | `ads:read` | Currency, minimum daily budget, WhatsApp channels, and audiences you can publish with. Without Meta (`is_connected: false`) only the channels come. |
+| `keebai_ads_page_posts_list` | `ads:read` | Latest posts of the connected Facebook page, to promote one. |
+| `keebai_ads_places_search` | `ads:read` | Find cities, regions, and countries to show an ad in. Names repeat, so compare region and country. |
+| `keebai_ads_create` | `ads:write` | Create a Meta ad as a draft. Costs nothing and nobody sees it until it is published. |
+| ⚠️ `keebai_ads_publish` | `ads:publish` | **Spends real money.** Send a draft to Meta with a daily budget, days, and either `audience_id` or `places`. Continues in the background. |
+| `keebai_ads_status` | `ads:read` | Whether an ad is still being published, in which step, or its final status and reason. |
+| ⚠️ `keebai_ads_pause` | `ads:write` | Stop showing a Meta ad, and its spend with it. It can be resumed. |
+| ⚠️ `keebai_ads_resume` | `ads:publish` | **Spends real money.** Show a paused Meta ad again until its end date. |
+| ⚠️ `keebai_ads_budget_update` | `ads:publish` | **Spends real money.** Change how much a published Meta ad spends per day. |
+
+### Audiences
+
+| Tool | Scope | What it does |
+|---|---|---|
+| `keebai_ads_audiences_list` | `ads:read` | List audiences with how many people each has, how many can be reached, and whether Meta has it ready. Items without `id` are suggestions. |
+| `keebai_ads_audience_preview` | `ads:read` | Count the people of a rule before creating the audience. `asked_not_bought`, `abandoned_cart`, and `lapsed` need `days`; for `lapsed` it means not having bought in that many days. |
+| `keebai_ads_audience_people` | `ads:read` + `crm:customers:read` | The customers in an audience and whether Meta can reach each one. A lookalike has no list. |
+| ⚠️ `keebai_ads_audience_create` | `ads:write` | Create an audience from your customers, or a lookalike. With audience sync on, contact data of people who gave consent goes to Meta, hashed. |
+| ⚠️ `keebai_ads_audience_update` | `ads:write` | Rename an audience or change its rule. A new rule changes the people in Meta. |
+| 🔴 `keebai_ads_audience_delete` | `ads:write` | Delete an audience. Fails while an ad or a lookalike uses it. |
+| ⚠️ `keebai_ads_audience_sync` | `ads:write` | Send the people of an audience to Meta now. Audiences update on their own; use it after an error. |
+
+### Links and site visits
+
+| Tool | Scope | What it does |
+|---|---|---|
+| `keebai_ads_links_list` | `ads:read` | Tracked WhatsApp links with their clicks, conversations, buyers, and sales. |
+| `keebai_ads_link_create` | `ads:write` | Create a tracked link for TikTok, a site button, a place or QR, or a chat widget. |
+| `keebai_ads_link_update` | `ads:write` | Change the name, channel, message, cost, or widget. The address stays the same. |
+| 🔴 `keebai_ads_link_delete` | `ads:write` | Delete a tracked link. Its address stops working wherever it is printed, posted, or installed. |
+| `keebai_ads_link_verify` | `ads:write` | Open a site and check that a link or widget is installed. |
+| `keebai_ads_site_visits_get` | `ads:read` | Visits to your sites by source and by day. `sites[].visits` is all-time, not of the period. |
+| `keebai_ads_site_visits_verify` | `ads:write` | Register a site and check that the visits script is installed. |
+
+### Conversions
+
+| Tool | Scope | What it does |
+|---|---|---|
+| `keebai_ads_conversions_list` | `ads:read` | What Keebai reports to the ad platforms, how many arrived, and the state of each platform. |
+| `keebai_ads_conversion_suggestions` | `ads:read` | Activity of the last 30 days that could be reported as a conversion. |
+| `keebai_ads_conversion_sends_list` | `ads:read` | Conversions one by one, plus why some did not arrive. |
+| `keebai_ads_conversion_check` | `ads:read` | Whether a conversion is ready for each platform, and what blocks it. |
+| ⚠️ `keebai_ads_conversion_create` | `ads:write` | Start reporting `contact.arrived`, `ticket.stage_entered` (needs the stage in `scope_id`), or `sale.paid`. From then on its data goes to the chosen platforms. |
+| ⚠️ `keebai_ads_conversion_update` | `ads:write` | Turn a conversion on or off, or change its name or platforms. Prefer turning it off to deleting it. |
+| 🔴 `keebai_ads_conversion_delete` | `ads:write` | Stop reporting a conversion and remove it. |
+
+<Warning>
+  **Three of these tools spend real money**: `keebai_ads_publish`, `keebai_ads_resume`, and `keebai_ads_budget_update`. They charge the ad account of your company. Before each one, the agent must show the person the ad, the daily budget, the days, and the currency, and get a clear yes. They are the only tools that need `ads:publish`: leave that scope out and the agent cannot spend.
+
+  Tools marked ⚠️ have effects outside Keebai: they change ads in Meta, or send customer data to the ad platforms. `ads:write` never spends, but it can pause a running ad.
+</Warning>
+
 ## Scheduling
 
 Branches, services, professionals, availability, and appointments. See the [scheduling overview](/dev/scheduling/overview) for the booking model — in particular that an appointment lands in `pending`, and that reading a slot does not hold it.

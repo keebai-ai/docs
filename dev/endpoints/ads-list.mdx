@@ -1,0 +1,178 @@
+---
+title: "GET /v1/ads"
+sidebarTitle: "GET ads"
+description: "List your Meta, Google, and TikTok ads with their spend, conversations, sales, and return."
+openapi: "GET /v1/ads"
+---
+
+Lists the ads of your connected accounts with their results in the period, highest spend first. This is also where you get the `id` the other ad endpoints need.
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/ads
+```
+
+## Required scope
+
+`ads:read`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Query parameters
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `from` | `string` | 30 days ending on `to` | First day, as `YYYY-MM-DD`, in the company time zone. |
+| `to` | `string` | Today | Last day, included, as `YYYY-MM-DD`. |
+| `status` | `string` | — | `draft`, `in_review`, `active`, `paused`, `ended`, or `rejected`. |
+| `platform` | `string` | — | `meta`, `google`, or `tiktok`. |
+| `limit` | `integer` | `50` | Ads per page, 1–100. |
+| `offset` | `integer` | `0` | Ads to skip. |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl "https://api.keebai.com/v1/ads?from=2026-12-01&to=2026-12-28&limit=20" \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+```js JavaScript
+const response = await fetch(
+  "https://api.keebai.com/v1/ads?from=2026-12-01&to=2026-12-28&limit=20",
+  {
+    headers: { Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}` },
+  },
+);
+const result = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.get(
+    "https://api.keebai.com/v1/ads",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    params={
+        "from": "2026-12-01",
+        "to": "2026-12-28",
+        "limit": 20,
+    },
+    timeout=30,
+)
+resp.raise_for_status()
+result = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "period": { "from": "2026-12-01", "to": "2026-12-28", "timezone": "America/Santiago" },
+  "total": 2,
+  "limit": 20,
+  "offset": 0,
+  "ads": [
+    {
+      "id": "0198c1d2-7a10-7000-8000-00000000a001",
+      "platform": "meta",
+      "format": null,
+      "external_id": "120210000000000001",
+      "name": "Summer sale",
+      "status": "active",
+      "status_reason": null,
+      "is_publishing": false,
+      "daily_budget": 5000,
+      "audience_id": null,
+      "audience_name": null,
+      "impressions": 40000,
+      "clicks": 800,
+      "spend": 120000,
+      "conversations": 48,
+      "buyers": 10,
+      "sales": 10,
+      "amount": 540000,
+      "profit": 180000,
+      "roas": 4.5,
+      "currency": "CLP",
+      "sales_currency": "CLP",
+      "reason": null,
+      "notice": null
+    },
+    {
+      "id": "0198c1d2-7a10-7000-8000-00000000a002",
+      "platform": "google",
+      "format": "search",
+      "external_id": "700000000001",
+      "name": "Search - brand",
+      "status": "active",
+      "status_reason": null,
+      "is_publishing": false,
+      "daily_budget": 3000,
+      "audience_id": null,
+      "audience_name": null,
+      "impressions": 5200,
+      "clicks": 310,
+      "spend": 60000,
+      "conversations": null,
+      "buyers": null,
+      "sales": null,
+      "amount": null,
+      "profit": null,
+      "roas": null,
+      "currency": "CLP",
+      "sales_currency": null,
+      "reason": "not_measured",
+      "notice": null
+    }
+  ]
+}
+```
+
+| Field | Description |
+|---|---|
+| `id` | Use it in the other ad endpoints. An ad outside your connected account has its numeric Meta id here. |
+| `status` | See [ad statuses](/dev/ads/overview#ad-statuses). `null` only for an ad that brought customers and is not in your connected account. |
+| `format` | Google and TikTok ads only, such as `search` or `video`. |
+| `spend` | In `currency`, the currency of the ad account. |
+| `conversations`, `buyers`, `sales`, `amount` | Results recorded in Keebai. `amount` is what was sold, in `sales_currency`. |
+| `profit` | `amount` minus product cost and spend. `null` when a cost is unknown, the spend is unknown, or the currencies differ. |
+| `roas` | `amount` over `spend`. `null` when there was no spend, it is unknown, or the currencies differ. |
+| `reason` | `not_measured` on Google and TikTok ads: their sales cannot be tied to one ad. Otherwise `null`. |
+| `notice` | `costs_more_than_sells` or `fewer_conversations`, on active Meta ads. Otherwise `null`. |
+
+### 400 Bad Request
+
+`INVALID_DATE` for a day that does not exist, `INVALID_DATE_RANGE` when `from` is after `to` or the period is longer than 366 days. `Bad Request` for an unknown `status` or `platform`, or a `limit` outside 1–100.
+
+### 401 Unauthorized
+
+The token is missing, invalid, revoked, or expired.
+
+### 403 Forbidden
+
+The token does not have the `ads:read` scope.
+
+### 502 Bad Gateway
+
+Customer or sales data could not be read. Retry with backoff.
+
+### 503 Service Unavailable
+
+`ADS_UNAVAILABLE`: ads are temporarily unavailable. `AUTH_SERVER_UNAVAILABLE`: the time zone of your company could not be read. Retry with backoff.
+
+## Operational notes
+
+- **Ended ads appear only if they had activity or brought customers in the period.** Widen the period to find older ones.
+- **`null` is not zero.** On Google and TikTok ads, `sales: null` means it cannot be known. To measure them, put a [tracked link](/dev/endpoints/ads-link-create) on your site.
+- **One sale counts for one ad.** See [how sales are attributed](/dev/ads/overview#how-sales-are-attributed).

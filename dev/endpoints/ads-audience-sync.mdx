@@ -1,0 +1,108 @@
+---
+title: "POST /v1/ads/audiences/{id}/sync"
+sidebarTitle: "POST ads/audiences/{id}/sync"
+description: "Send the current people of an audience to Meta now."
+openapi: "POST /v1/ads/audiences/{id}/sync"
+---
+
+Sends the current people of an audience to Meta, in the background. Audiences already do this on their own; use it to try again after an error.
+
+## Endpoint
+
+```
+POST https://api.keebai.com/v1/ads/audiences/{id}/sync
+```
+
+## Required scope
+
+`ads:write`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Path parameters
+
+| Parameter | Type | Description |
+|---|---|---|
+| `id` | `string` | Audience UUID. |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl -X POST https://api.keebai.com/v1/ads/audiences/0198c1d2-7a10-7000-8000-00000000b002/sync \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+```js JavaScript
+const response = await fetch(
+  "https://api.keebai.com/v1/ads/audiences/0198c1d2-7a10-7000-8000-00000000b002/sync",
+  {
+    method: "POST",
+    headers: { Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}` },
+  },
+);
+const result = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.post(
+    "https://api.keebai.com/v1/ads/audiences/0198c1d2-7a10-7000-8000-00000000b002/sync",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    timeout=30,
+)
+resp.raise_for_status()
+result = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 202 Accepted
+
+```json
+{
+  "queued": true
+}
+```
+
+### 401 Unauthorized
+
+The token is missing, invalid, revoked, or expired.
+
+### 403 Forbidden
+
+The token does not have the `ads:write` scope.
+
+### 404 Not Found
+
+`AUDIENCE_NOT_FOUND`: no audience with that id in your company.
+
+### 503 Service Unavailable
+
+`ADS_UNAVAILABLE`: ads are temporarily unavailable. Retry with backoff.
+
+### Sync and platform errors
+
+| Status | `error.code` | When |
+|---|---|---|
+| `409` | `AUDIENCE_SYNC_DISABLED` | Audience sync is off. A person turns it on in the portal, under **Ads**. |
+| `409` | `AUDIENCE_TERMS_NOT_ACCEPTED` | The custom audience terms of Meta are not accepted. `error.details.url` is the page to accept them. |
+| `409` | `ACCOUNT_NOT_CONNECTED` | No Meta ad account is connected. |
+| `409` | `CONNECTION_EXPIRED` | The Meta permission expired. A person must reconnect it in the portal, under **Ads**. |
+| `409` | `PLATFORM_PERMISSION_MISSING` | Meta did not grant a permission this call needs. |
+| `400` | `PLATFORM_REJECTED` | Meta rejected the request. `error.message` carries the reason. |
+| `429` | `PLATFORM_RATE_LIMITED` | Meta is asking to slow down. Wait a few minutes. This is not your [API quota](/dev/rate-limits). |
+| `424` | `PLATFORM_UNAVAILABLE` | Meta did not respond. Retry with backoff. |
+
+## Operational notes
+
+- **Read the result in `sync`** of [the audience](/dev/endpoints/ads-audience-get). When it fails, `sync.error` has `code` and `message`.
+- **Only reachable people are sent**, with their phone and email hashed.

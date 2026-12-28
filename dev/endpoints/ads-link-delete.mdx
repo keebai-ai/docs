@@ -1,0 +1,94 @@
+---
+title: "DELETE /v1/ads/links/{id}"
+sidebarTitle: "DELETE ads/links/{id}"
+description: "Delete a tracked link. Its address stops working everywhere."
+openapi: "DELETE /v1/ads/links/{id}"
+---
+
+Deletes a tracked link.
+
+<Warning>
+  Its address stops working wherever it is printed, posted, or installed. This cannot be undone through the API.
+</Warning>
+
+## Endpoint
+
+```
+DELETE https://api.keebai.com/v1/ads/links/{id}
+```
+
+## Required scope
+
+`ads:write`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Path parameters
+
+| Parameter | Type | Description |
+|---|---|---|
+| `id` | `string` | Tracked link UUID. |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl -X DELETE https://api.keebai.com/v1/ads/links/0198c1d2-7a10-7000-8000-00000000c001 \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+```js JavaScript
+const response = await fetch(
+  "https://api.keebai.com/v1/ads/links/0198c1d2-7a10-7000-8000-00000000c001",
+  {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}` },
+  },
+);
+const result = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.delete(
+    "https://api.keebai.com/v1/ads/links/0198c1d2-7a10-7000-8000-00000000c001",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    timeout=30,
+)
+resp.raise_for_status()
+result = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "deleted": true
+}
+```
+
+### 401 Unauthorized
+
+The token is missing, invalid, revoked, or expired.
+
+### 403 Forbidden
+
+The token does not have the `ads:write` scope.
+
+### 404 Not Found
+
+`LINK_NOT_FOUND`: no tracked link with that id in your company.
+
+### 503 Service Unavailable
+
+`ADS_UNAVAILABLE`: ads are temporarily unavailable. Retry with backoff.

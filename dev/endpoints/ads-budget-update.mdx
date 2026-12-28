@@ -1,0 +1,157 @@
+---
+title: "PATCH /v1/ads/{id}"
+sidebarTitle: "PATCH ads/{id}"
+description: "Change the daily budget of a published Meta ad. It changes how much real money is spent."
+openapi: "PATCH /v1/ads/{id}"
+---
+
+Changes how much a published Meta ad spends per day. It is the only field you can change.
+
+<Warning>
+  **This spends real money.** The new amount applies to every day left until the end date. Get a clear yes from the person who pays for the ads before you call it.
+</Warning>
+
+## Endpoint
+
+```
+PATCH https://api.keebai.com/v1/ads/{id}
+```
+
+## Required scope
+
+`ads:publish`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+| `Content-Type` | Yes | `application/json` |
+
+## Path parameters
+
+| Parameter | Type | Description |
+|---|---|---|
+| `id` | `string` | The `id` from [the ad list](/dev/endpoints/ads-list). |
+
+## Body
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `daily_budget` | `number` | Yes | New amount per day, in the currency of the ad account. Up to 2 decimals. |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl -X PATCH https://api.keebai.com/v1/ads/0198c1d2-7a10-7000-8000-00000000a001 \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "daily_budget": 6000
+  }'
+```
+
+```js JavaScript
+const response = await fetch(
+  "https://api.keebai.com/v1/ads/0198c1d2-7a10-7000-8000-00000000a001",
+  {
+    method: "PATCH",
+    headers: {
+      Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      daily_budget: 6000,
+    }),
+  },
+);
+const result = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.patch(
+    "https://api.keebai.com/v1/ads/0198c1d2-7a10-7000-8000-00000000a001",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    json={
+        "daily_budget": 6000,
+    },
+    timeout=30,
+)
+resp.raise_for_status()
+result = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "id": "0198c1d2-7a10-7000-8000-00000000a001",
+  "platform": "meta",
+  "format": null,
+  "final_url": null,
+  "headlines": [],
+  "external_id": "120210000000000001",
+  "name": "Summer sale",
+  "text": "Everything for summer, up to 30% off. Write to us on WhatsApp.",
+  "image_url": "https://yourstore.example/summer.jpg",
+  "video_url": null,
+  "post_id": null,
+  "destination": "whatsapp",
+  "channel_id": "6650aaaa1111bbbb2222cccc",
+  "status": "active",
+  "status_reason": null,
+  "is_publishing": false,
+  "publish_step": null,
+  "daily_budget": 6000,
+  "currency": "CLP",
+  "audience_id": null,
+  "audience_name": null,
+  "starts_at": "2026-12-01T15:04:00.000Z",
+  "ends_at": "2026-12-31T15:02:10.000Z"
+}
+```
+
+### 401 Unauthorized
+
+The token is missing, invalid, revoked, or expired.
+
+### 403 Forbidden
+
+The token does not have the `ads:publish` scope.
+
+### 404 Not Found
+
+`AD_NOT_FOUND`: no ad with that id in your company.
+
+### 503 Service Unavailable
+
+`ADS_UNAVAILABLE`: ads are temporarily unavailable. Retry with backoff.
+
+### Ad and platform errors
+
+| Status | `error.code` | When |
+|---|---|---|
+| `400` | `AD_BUDGET_TOO_LOW` | Below the minimum of Meta. `error.details.params` has `minimum` and `currency`. |
+| `409` | `AD_BUDGET_NOT_EDITABLE` | The budget is shared between ads. Change it in Meta Ads Manager. |
+| `409` | `AD_NOT_PUBLISHED` | The ad is a draft or is still being published. |
+| `409` | `AD_ENDED` | The ad already ended. |
+| `409` | `AD_MANAGED_IN_GOOGLE`, `AD_MANAGED_IN_TIKTOK` | Manage this ad on its own platform. |
+| `409` | `AD_ACCOUNT_CHANGED` | The ad belongs to another Meta account. |
+| `409` | `ACCOUNT_NOT_CONNECTED` | No Meta ad account is connected. |
+| `409` | `CONNECTION_EXPIRED` | The Meta permission expired. A person must reconnect it in the portal, under **Ads**. |
+| `409` | `PLATFORM_PERMISSION_MISSING` | Meta did not grant a permission this call needs. |
+| `400` | `PLATFORM_REJECTED` | Meta rejected the request. `error.message` carries the reason. |
+| `429` | `PLATFORM_RATE_LIMITED` | Meta is asking to slow down. Wait a few minutes. This is not your [API quota](/dev/rate-limits). |
+| `424` | `PLATFORM_UNAVAILABLE` | Meta did not respond. Retry with backoff. |
+
+## Operational notes
+
+- **A paused ad stays paused.** Its new budget applies when you resume it.

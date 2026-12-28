@@ -1,0 +1,151 @@
+---
+title: "POST /v1/ads/links/{id}/verify"
+sidebarTitle: "POST ads/links/{id}/verify"
+description: "Check that a tracked link or widget is installed on your site."
+openapi: "POST /v1/ads/links/{id}/verify"
+---
+
+Opens a page of your site and checks that a `site_button` or `widget` link is installed there.
+
+## Endpoint
+
+```
+POST https://api.keebai.com/v1/ads/links/{id}/verify
+```
+
+## Required scope
+
+`ads:write`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+| `Content-Type` | Yes | `application/json` |
+
+## Path parameters
+
+| Parameter | Type | Description |
+|---|---|---|
+| `id` | `string` | Tracked link UUID. |
+
+## Body
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `site_url` | `string` | Yes | Address of a public page. Without a protocol, `https` is used. |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl -X POST https://api.keebai.com/v1/ads/links/0198c1d2-7a10-7000-8000-00000000c002/verify \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "site_url": "https://yourstore.example"
+  }'
+```
+
+```js JavaScript
+const response = await fetch(
+  "https://api.keebai.com/v1/ads/links/0198c1d2-7a10-7000-8000-00000000c002/verify",
+  {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      site_url: "https://yourstore.example",
+    }),
+  },
+);
+const result = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.post(
+    "https://api.keebai.com/v1/ads/links/0198c1d2-7a10-7000-8000-00000000c002/verify",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    json={
+        "site_url": "https://yourstore.example",
+    },
+    timeout=30,
+)
+resp.raise_for_status()
+result = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "status": "installed",
+  "link": {
+    "id": "0198c1d2-7a10-7000-8000-00000000c002",
+    "kind": "widget",
+    "code": "green-corner-web",
+    "url": "https://go.keebai.com/green-corner-web",
+    "script_url": "https://go.keebai.com/widget/green-corner-web.js",
+    "name": "Web",
+    "channel_id": "6650aaaa1111bbbb2222cccc",
+    "phone": "56900000001",
+    "message": "Hi! I am on your site.",
+    "cost": null,
+    "site_url": "https://yourstore.example/",
+    "verified_at": "2026-12-28T15:30:00.000Z",
+    "created_at": "2026-12-02T14:00:00.000Z",
+    "widget": {
+      "style": "chat",
+      "label": "Chat with us",
+      "greeting": "Hi! How can we help?",
+      "position": "right",
+      "replies": ["I want to order"]
+    }
+  }
+}
+```
+
+| `status` | Meaning |
+|---|---|
+| `installed` | The link is on the page. |
+| `previous` | Only for `site_button`: the page still has a WhatsApp button without tracking. Replace its address with `url`. |
+| `missing` | Nothing was found. |
+
+### 400 Bad Request
+
+`SITE_URL_INVALID` when the address is not valid. `SITE_NOT_PUBLIC` when it does not lead to a public page. `LINK_NOT_FOR_SITE` when the link is not a `site_button` or a `widget`.
+
+### 401 Unauthorized
+
+The token is missing, invalid, revoked, or expired.
+
+### 403 Forbidden
+
+The token does not have the `ads:write` scope.
+
+### 404 Not Found
+
+`LINK_NOT_FOUND`: no tracked link with that id in your company.
+
+### 422 Unprocessable Entity
+
+`SITE_UNREACHABLE`: the page did not open.
+
+### 503 Service Unavailable
+
+`ADS_UNAVAILABLE`: ads are temporarily unavailable. Retry with backoff.
+
+## Operational notes
+
+- **It reads the HTML the page is served with.** A link that JavaScript adds later, for example through a tag manager, is not seen.
+- **The result is saved** in `site_url` and `verified_at`. If the link is no longer there, `verified_at` goes back to `null`.

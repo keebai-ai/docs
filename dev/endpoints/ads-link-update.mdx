@@ -1,0 +1,152 @@
+---
+title: "PATCH /v1/ads/links/{id}"
+sidebarTitle: "PATCH ads/links/{id}"
+description: "Change the name, channel, message, cost, or widget of a tracked link."
+openapi: "PATCH /v1/ads/links/{id}"
+---
+
+Changes a tracked link. Its address stays the same, so what is already printed or installed keeps working.
+
+## Endpoint
+
+```
+PATCH https://api.keebai.com/v1/ads/links/{id}
+```
+
+## Required scope
+
+`ads:write`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+| `Content-Type` | Yes | `application/json` |
+
+## Path parameters
+
+| Parameter | Type | Description |
+|---|---|---|
+| `id` | `string` | Tracked link UUID. |
+
+## Body
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `name` | `string` | No | 1–80 characters. |
+| `channel_id` | `string` | No | WhatsApp channel it opens. See [create](/dev/endpoints/ads-link-create). |
+| `message` | `string` | No | 1–500 characters. |
+| `cost` | `number` or `null` | No | What you paid for it. `null` clears it. |
+| `widget` | `object` | No | Replaces the whole widget. Only for `kind: widget`. See below. |
+
+### Widget
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `style` | `string` | Yes | `button` opens WhatsApp directly. `chat` opens a small chat window first. |
+| `position` | `string` | Yes | `left` or `right`. |
+| `label` | `string` | No | Text next to the button. Up to 60 characters. |
+| `greeting` | `string` | With `chat` | Up to 300 characters. |
+| `replies` | `string[]` | With `chat` | Quick replies: up to 5, of 1–60 characters. `chat` needs at least one. |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl -X PATCH https://api.keebai.com/v1/ads/links/0198c1d2-7a10-7000-8000-00000000c001 \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "message": "Hi! I am at the store.",
+    "cost": 35000
+  }'
+```
+
+```js JavaScript
+const response = await fetch(
+  "https://api.keebai.com/v1/ads/links/0198c1d2-7a10-7000-8000-00000000c001",
+  {
+    method: "PATCH",
+    headers: {
+      Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      message: "Hi! I am at the store.",
+      cost: 35000,
+    }),
+  },
+);
+const result = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.patch(
+    "https://api.keebai.com/v1/ads/links/0198c1d2-7a10-7000-8000-00000000c001",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    json={
+        "message": "Hi! I am at the store.",
+        "cost": 35000,
+    },
+    timeout=30,
+)
+resp.raise_for_status()
+result = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "id": "0198c1d2-7a10-7000-8000-00000000c001",
+  "kind": "place",
+  "code": "green-corner-front-desk-qr",
+  "url": "https://go.keebai.com/green-corner-front-desk-qr",
+  "script_url": null,
+  "name": "Front desk QR",
+  "channel_id": "6650aaaa1111bbbb2222cccc",
+  "phone": "56900000001",
+  "message": "Hi! I am at the store.",
+  "cost": 35000,
+  "site_url": null,
+  "verified_at": null,
+  "created_at": "2026-12-02T14:00:00.000Z",
+  "widget": null
+}
+```
+
+### 400 Bad Request
+
+`WIDGET_NOT_ALLOWED` when `widget` comes with a kind that is not `widget`. `WIDGET_CHAT_INCOMPLETE` when a `chat` has no greeting or no replies. `CHANNEL_NOT_CONNECTED` when the channel is not a connected WhatsApp. `Bad Request` for an invalid field.
+
+### 401 Unauthorized
+
+The token is missing, invalid, revoked, or expired.
+
+### 403 Forbidden
+
+The token does not have the `ads:write` scope.
+
+### 404 Not Found
+
+`LINK_NOT_FOUND`: no tracked link with that id in your company.
+
+### 422 Unprocessable Entity
+
+`CHANNELS_UNAVAILABLE`: the WhatsApp channels could not be read. Try again.
+
+### 503 Service Unavailable
+
+`ADS_UNAVAILABLE`: ads are temporarily unavailable. Retry with backoff.
+
+## Operational notes
+
+- **`kind` cannot change.** Create another link instead.

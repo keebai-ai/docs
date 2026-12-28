@@ -1,0 +1,125 @@
+---
+title: "GET /v1/ads/audiences"
+sidebarTitle: "GET ads/audiences"
+description: "List your audiences with how many people each has and whether Meta has it ready."
+openapi: "GET /v1/ads/audiences"
+---
+
+Lists the audiences built from your customers. It also returns the ones Keebai suggests and you have not created yet: those have `id: null`.
+
+## Endpoint
+
+```
+GET https://api.keebai.com/v1/ads/audiences
+```
+
+## Required scope
+
+`ads:read`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl https://api.keebai.com/v1/ads/audiences \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+```js JavaScript
+const response = await fetch(
+  "https://api.keebai.com/v1/ads/audiences",
+  {
+    headers: { Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}` },
+  },
+);
+const result = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.get(
+    "https://api.keebai.com/v1/ads/audiences",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    timeout=30,
+)
+resp.raise_for_status()
+result = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "audiences": [
+    {
+      "id": "0198c1d2-7a10-7000-8000-00000000b002",
+      "kind": "asked_not_bought",
+      "name": "Asked, last 60 days",
+      "days": 60,
+      "product_id": null,
+      "segment_id": null,
+      "source_audience_id": null,
+      "source_kind": null,
+      "ads": 0,
+      "size": { "people": 340, "reachable": 210, "without_consent": 120, "without_contact": 10 },
+      "reason": null,
+      "sync": { "status": "ready", "uploaded": 210, "synced_at": "2026-12-28T13:00:00.000Z", "error": null }
+    },
+    {
+      "id": null,
+      "kind": "bought",
+      "name": null,
+      "days": null,
+      "product_id": null,
+      "segment_id": null,
+      "source_audience_id": null,
+      "source_kind": null,
+      "ads": 0,
+      "size": { "people": 900, "reachable": 640, "without_consent": 230, "without_contact": 30 },
+      "reason": null,
+      "sync": null
+    }
+  ]
+}
+```
+
+| Field | Description |
+|---|---|
+| `id` | `null` on an audience Keebai suggests and you have not created. |
+| `ads` | How many ads use it. |
+| `size` | `people` in total, of whom `reachable` gave marketing consent and have a phone or email. `without_consent` and `without_contact` are the rest. For a lookalike, the size of its source. |
+| `reason` | Why it cannot be used, with `code` and `message`. Otherwise `null`. |
+| `sync` | State in Meta, or `null` if it was never sent: `status` (`pending`, `syncing`, `ready`, `too_small`, `failed`), `uploaded`, `synced_at`, and `error`. |
+
+### 401 Unauthorized
+
+The token is missing, invalid, revoked, or expired.
+
+### 403 Forbidden
+
+The token does not have the `ads:read` scope.
+
+### 424 Failed Dependency
+
+`AUDIENCE_SOURCES_UNAVAILABLE`: the people could not be counted. Try again.
+
+### 503 Service Unavailable
+
+`ADS_UNAVAILABLE`: ads are temporarily unavailable. Retry with backoff.
+
+## Operational notes
+
+- **Audiences keep themselves up to date** as customers write and buy.
+- **To use a suggestion, create it** with [the same kind](/dev/endpoints/ads-audience-create).

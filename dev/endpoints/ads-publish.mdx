@@ -1,0 +1,222 @@
+---
+title: "POST /v1/ads/{id}/publish"
+sidebarTitle: "POST ads/{id}/publish"
+description: "Publish a draft ad to Meta. It spends real money once Meta approves it."
+openapi: "POST /v1/ads/{id}/publish"
+---
+
+Sends a draft ad to Meta with a budget, a duration, and whom to show it to.
+
+<Warning>
+  **This spends real money.** Meta charges your ad account from the moment it approves the ad, up to `daily_budget` times `days`. Get a clear yes from the person who pays for the ads before you call it.
+</Warning>
+
+## Endpoint
+
+```
+POST https://api.keebai.com/v1/ads/{id}/publish
+```
+
+## Required scope
+
+`ads:publish`
+
+## Headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Authorization` | Yes | `Bearer kbai_pk_<token>` |
+| `Content-Type` | Yes | `application/json` |
+
+## Path parameters
+
+| Parameter | Type | Description |
+|---|---|---|
+| `id` | `string` | The draft ad. |
+
+## Body
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `daily_budget` | `number` | Yes | Amount per day, in the currency of the ad account. Up to 2 decimals. |
+| `days` | `integer` | Yes | Days the ad runs, 2–90. |
+| `channel_id` | `string` | Yes | WhatsApp channel the ad opens, from [the options](/dev/endpoints/ads-options). |
+| `exclude_buyers` | `boolean` | Yes | Leave out people who already bought. Needs a `bought` audience that is `ready`. |
+| `audience_id` | `string` | One of the two | A `ready` audience. |
+| `places` | `object[]` | One of the two | Up to 200 places. See below. |
+
+### Places
+
+Send either `audience_id` or `places`, never both.
+
+| Field | Type | Description |
+|---|---|---|
+| `type` | `string` | `point`, `city`, `subcity`, `region`, or `country`. |
+| `name` | `string` | Required. Up to 100 characters. |
+| `key` | `string` | Required except for `point`. From [the place search](/dev/endpoints/ads-places). |
+| `latitude`, `longitude` | `number` | Required for `point`, and only for it. |
+| `radius_km` | `integer` | Required for `point` (1–80). Optional for `city` and `subcity` (17–80). Not allowed for `region` and `country`. |
+
+## Example request
+
+<CodeGroup>
+
+```bash curl
+curl -X POST https://api.keebai.com/v1/ads/0198c1d2-7a10-7000-8000-00000000a001/publish \
+  -H "Authorization: Bearer kbai_pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "daily_budget": 5000,
+    "days": 30,
+    "channel_id": "6650aaaa1111bbbb2222cccc",
+    "exclude_buyers": false,
+    "places": [
+      { "type": "subcity", "key": "1000001", "name": "Providencia" },
+      { "type": "point", "name": "Main store", "latitude": -33.45, "longitude": -70.66, "radius_km": 5 }
+    ]
+  }'
+```
+
+```js JavaScript
+const response = await fetch(
+  "https://api.keebai.com/v1/ads/0198c1d2-7a10-7000-8000-00000000a001/publish",
+  {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.KEEBAI_API_TOKEN}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      daily_budget: 5000,
+      days: 30,
+      channel_id: "6650aaaa1111bbbb2222cccc",
+      exclude_buyers: false,
+      places: [
+        {
+          type: "subcity",
+          key: "1000001",
+          name: "Providencia",
+        },
+        {
+          type: "point",
+          name: "Main store",
+          latitude: -33.45,
+          longitude: -70.66,
+          radius_km: 5,
+        },
+      ],
+    }),
+  },
+);
+const result = await response.json();
+```
+
+```python Python
+import os, requests
+
+resp = requests.post(
+    "https://api.keebai.com/v1/ads/0198c1d2-7a10-7000-8000-00000000a001/publish",
+    headers={"Authorization": f"Bearer {os.environ['KEEBAI_API_TOKEN']}"},
+    json={
+        "daily_budget": 5000,
+        "days": 30,
+        "channel_id": "6650aaaa1111bbbb2222cccc",
+        "exclude_buyers": False,
+        "places": [
+            {
+                "type": "subcity",
+                "key": "1000001",
+                "name": "Providencia",
+            },
+            {
+                "type": "point",
+                "name": "Main store",
+                "latitude": -33.45,
+                "longitude": -70.66,
+                "radius_km": 5,
+            },
+        ],
+    },
+    timeout=30,
+)
+resp.raise_for_status()
+result = resp.json()
+```
+
+</CodeGroup>
+
+## Response
+
+### 200 OK
+
+```json
+{
+  "id": "0198c1d2-7a10-7000-8000-00000000a001",
+  "platform": "meta",
+  "format": null,
+  "final_url": null,
+  "headlines": [],
+  "external_id": null,
+  "name": "Summer sale",
+  "text": "Everything for summer, up to 30% off. Write to us on WhatsApp.",
+  "image_url": "https://yourstore.example/summer.jpg",
+  "video_url": null,
+  "post_id": null,
+  "destination": "whatsapp",
+  "channel_id": "6650aaaa1111bbbb2222cccc",
+  "status": "in_review",
+  "status_reason": null,
+  "is_publishing": true,
+  "publish_step": "preparing",
+  "daily_budget": 5000,
+  "currency": "CLP",
+  "audience_id": null,
+  "audience_name": null,
+  "starts_at": null,
+  "ends_at": null
+}
+```
+
+### 401 Unauthorized
+
+The token is missing, invalid, revoked, or expired.
+
+### 403 Forbidden
+
+The token does not have the `ads:publish` scope.
+
+### 404 Not Found
+
+`AD_NOT_FOUND`: no ad with that id in your company.
+
+### 503 Service Unavailable
+
+`ADS_UNAVAILABLE`: ads are temporarily unavailable. Retry with backoff.
+
+### Publishing errors
+
+| Status | `error.code` | When |
+|---|---|---|
+| `400` | `Bad Request` | A field is missing or out of range, or a place is invalid or repeated. |
+| `400` | `AD_AUDIENCE_REQUIRED` | You sent both `audience_id` and `places`, or neither. |
+| `400` | `AD_BUDGET_TOO_LOW` | Below the minimum of Meta. `error.details.params` has `minimum` and `currency`. |
+| `400` | `AD_AUDIENCE_ARE_BUYERS` | The audience is made of buyers, so `exclude_buyers` must be `false`. |
+| `409` | `AD_NOT_DRAFT` | The ad was already published, or is being published now. |
+| `409` | `AD_ACCOUNT_CHANGED` | The draft belongs to another Meta account. |
+| `409` | `PAGE_REQUIRED` | The Meta account has no Facebook page. |
+| `409` | `WHATSAPP_CHANNEL_REQUIRED` | The channel is not a connected WhatsApp. |
+| `409` | `PLACES_OVERLAP` | One place is inside another. Remove one. |
+| `409` | `AUDIENCE_NOT_READY` | The audience is not ready in Meta. |
+| `409` | `BUYERS_AUDIENCE_NOT_READY` | `exclude_buyers` needs a `bought` audience that is ready in Meta. |
+| `409` | `ACCOUNT_NOT_CONNECTED` | No Meta ad account is connected. |
+| `409` | `CONNECTION_EXPIRED` | The Meta permission expired. A person must reconnect it in the portal, under **Ads**. |
+| `409` | `PLATFORM_PERMISSION_MISSING` | Meta did not grant a permission this call needs. |
+| `400` | `PLATFORM_REJECTED` | Meta rejected the request. `error.message` carries the reason. |
+| `429` | `PLATFORM_RATE_LIMITED` | Meta is asking to slow down. Wait a few minutes. This is not your [API quota](/dev/rate-limits). |
+| `424` | `PLATFORM_UNAVAILABLE` | Meta did not respond. Retry with backoff. |
+
+## Operational notes
+
+- **A `200` means it started, not that it is live.** Follow it with [the status](/dev/endpoints/ads-status). A failure after this point shows up there, as a `draft` with a `status_reason`.
+- **Do not repeat the call while it is publishing.** If the ad goes back to `draft`, publish it again: what was already created in Meta is reused.
+- **The end date is counted from this call**, not from the approval.
