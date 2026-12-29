@@ -1,11 +1,11 @@
 ---
 title: "GET /v1/ads/options"
 sidebarTitle: "GET ads/options"
-description: "Read the currency, minimum budget, WhatsApp channels, and audiences you can publish an ad with."
+description: "Read what you can publish an ad with: budget, channels, audiences, lead forms, and apps."
 openapi: "GET /v1/ads/options"
 ---
 
-Returns what [publishing](/dev/endpoints/ads-publish) needs: the currency and minimum daily budget of the ad account, the WhatsApp channels an ad can open, and your audiences.
+Returns what [publishing](/dev/endpoints/ads-publish) needs: the currency and minimum daily budget of the ad account, the WhatsApp channels an ad can open, your audiences, and what each objective still needs.
 
 ## Endpoint
 
@@ -66,6 +66,7 @@ result = resp.json()
   "currency": "CLP",
   "min_daily_budget": 1000,
   "has_page": true,
+  "has_instagram": true,
   "syncs_audiences": true,
   "audiences": [
     {
@@ -78,18 +79,39 @@ result = resp.json()
   ],
   "channels": [
     { "id": "6650aaaa1111bbbb2222cccc", "name": "Main store", "phone": "56900000001" }
-  ]
+  ],
+  "leads": {
+    "forms": [{ "id": "9876543210123456", "name": "Request a quote" }],
+    "blocker": null
+  },
+  "purchases_blocker": "no_purchases",
+  "apps": [
+    {
+      "id": "700000000000001",
+      "name": "Your Store",
+      "stores": [
+        { "store": "google_play", "url": "https://play.google.com/store/apps/details?id=example.yourstore" }
+      ]
+    }
+  ],
+  "objective_costs": [{ "objective": "conversations", "cost": 2500, "count": 48 }]
 }
 ```
 
 | Field | Description |
 |---|---|
-| `is_connected` | `false` when no Meta ad account is connected. Then `currency` and `min_daily_budget` are `null`, `has_page` and `syncs_audiences` are `false`, and `audiences` is empty. `channels` still comes. |
+| `is_connected` | `false` when no Meta ad account is connected. Then `currency` and `min_daily_budget` are `null`, `has_page`, `has_instagram`, and `syncs_audiences` are `false`, and `audiences` and `apps` are empty. `channels` and `leads.forms` still come. |
 | `min_daily_budget` | Lowest daily budget Meta accepts, in `currency`. `null` if Meta does not state one. |
 | `has_page` | `false` means the Meta account has no Facebook page. You cannot publish until it does. |
+| `has_instagram` | `false` means no Instagram account is connected, so the ad cannot appear only on Instagram. |
 | `audiences[].status` | Only `ready` audiences can be used. `null` means it was never sent to Meta. |
 | `audiences[].people` | People sent to Meta. For a lookalike, the people it is based on. |
 | `channels[].id` | Pass it as `channel_id`. |
+| `leads.forms` | Meta lead forms connected to Keebai. Pass the `id` as `form_id`. |
+| `leads.blocker` | Why you cannot publish for `leads` yet: `no_form` (connect a form in the portal), `terms` (accept the [lead ad terms](https://www.facebook.com/ads/leadgen/tos) of Meta), or `unavailable` (Meta did not answer). `null` when you can. |
+| `purchases_blocker` | Why you cannot publish for `sales` yet: `no_pixel` (no Meta pixel receives visits), `no_purchases` (the pixel received no purchases in the last 7 days), or `unavailable`. `null` when you can. |
+| `apps` | Apps registered in Meta with a store. Empty means you cannot publish for `app_installs`. |
+| `objective_costs` | What each result cost in the last 30 days, in `currency`. For `awareness`, per 1,000 people reached. |
 
 ### 401 Unauthorized
 

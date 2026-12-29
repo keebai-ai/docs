@@ -293,11 +293,12 @@ Results of your advertising, Meta ads, audiences, tracked links, and conversions
 
 | Tool | Scope | What it does |
 |---|---|---|
-| `keebai_ads_publish_options` | `ads:read` | Currency, minimum daily budget, WhatsApp channels, and audiences you can publish with. Without Meta (`is_connected: false`) only the channels come. |
+| `keebai_ads_publish_options` | `ads:read` | Currency, minimum daily budget, WhatsApp channels, audiences, lead forms, and apps you can publish with, and what each objective still needs. Without Meta (`is_connected: false`) only the channels come. |
 | `keebai_ads_page_posts_list` | `ads:read` | Latest posts of the connected Facebook page, to promote one. |
 | `keebai_ads_places_search` | `ads:read` | Find cities, regions, and countries to show an ad in. Names repeat, so compare region and country. |
+| `keebai_ads_tags_search` | `ads:read` | Find interests, behaviors, and job titles to choose who sees an ad. |
 | `keebai_ads_create` | `ads:write` | Create a Meta ad as a draft. Costs nothing and nobody sees it until it is published. |
-| ⚠️ `keebai_ads_publish` | `ads:publish` | **Spends real money.** Send a draft to Meta with a daily budget, days, and either `audience_id` or `places`. Continues in the background. |
+| ⚠️ `keebai_ads_publish` | `ads:publish` | **Spends real money.** Send a draft to Meta with an objective, a daily budget, days or dates, and either `audience_id` or `places`. `tags`, age, gender, and placements are optional. Continues in the background. |
 | `keebai_ads_status` | `ads:read` | Whether an ad is still being published, in which step, or its final status and reason. |
 | ⚠️ `keebai_ads_pause` | `ads:write` | Stop showing a Meta ad, and its spend with it. It can be resumed. |
 | ⚠️ `keebai_ads_resume` | `ads:publish` | **Spends real money.** Show a paused Meta ad again until its end date. |

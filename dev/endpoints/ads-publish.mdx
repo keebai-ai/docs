@@ -5,7 +5,7 @@ description: "Publish a draft ad to Meta. It spends real money once Meta approve
 openapi: "POST /v1/ads/{id}/publish"
 ---
 
-Sends a draft ad to Meta with a budget, a duration, and whom to show it to.
+Sends a draft ad to Meta with what it is for, a budget, a duration, and whom to show it to.
 
 <Warning>
   **This spends real money.** Meta charges your ad account from the moment it approves the ad, up to `daily_budget` times `days`. Get a clear yes from the person who pays for the ads before you call it.
@@ -39,11 +39,53 @@ POST https://api.keebai.com/v1/ads/{id}/publish
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `daily_budget` | `number` | Yes | Amount per day, in the currency of the ad account. Up to 2 decimals. |
-| `days` | `integer` | Yes | Days the ad runs, 2–90. |
-| `channel_id` | `string` | Yes | WhatsApp channel the ad opens, from [the options](/dev/endpoints/ads-options). |
+| `days` | `integer` | One of the two | Days the ad runs from its start, 1–90. |
+| `ends_at` | `string` | One of the two | When the ad ends, in ISO 8601. From 1 to 90 days after the start. |
+| `starts_at` | `string` | No | When the ad starts, in ISO 8601. Default: now. |
+| `objective` | `string` | No | What the ad is for. Default: `conversations`. See below. |
 | `exclude_buyers` | `boolean` | Yes | Leave out people who already bought. Needs a `bought` audience that is `ready`. |
 | `audience_id` | `string` | One of the two | A `ready` audience. |
 | `places` | `object[]` | One of the two | Up to 200 places. See below. |
+
+| `tags` | `object[]` | No | Up to 50 interests, behaviors, or job titles, from [the tag search](/dev/endpoints/ads-tags). Each one has `id`, `name`, and `type`. |
+| `age_min`, `age_max` | `integer` | No | 18–65. `65` means 65 and over. |
+| `gender` | `string` | No | `women` or `men`. Default: everyone. |
+| `only_these_people` | `boolean` | No | `true` keeps age and gender strict. Default: `false`, a suggestion Meta can go beyond. |
+| `placements` | `string[]` | No | `facebook_feed`, `facebook_stories`, `facebook_reels`, `instagram_feed`, `instagram_stories`, `instagram_reels`. Default: Meta decides. |
+| `language` | `string` | No | Language of the people: `es`, `en`, or `pt`. Default: any. |
+| `special_category` | `string` | No | `credit`, `employment`, or `housing`. Meta requires it for ads about those. |
+
+### Objectives
+
+Each `objective` opens something different, and needs its own fields:
+
+| `objective` | What people do | Fields |
+|---|---|---|
+| `conversations` | Write to you on WhatsApp | `channel_id` (required), `greeting`, `questions` |
+| `leads` | Fill in a form without leaving Facebook or Instagram | `form_id` (required) |
+| `traffic` | Visit a page of your site | `site_url` (required) |
+| `sales` | Buy on your site | `site_url` (required) |
+| `awareness` | See your ad | None |
+| `app_installs` | Install your app | `app_id` and `app_store` (required) |
+
+| Field | Type | Description |
+|---|---|---|
+| `channel_id` | `string` | WhatsApp channel the ad opens. |
+| `greeting` | `string` | What people read when WhatsApp opens. Up to 300 characters. |
+| `questions` | `string[]` | Up to 3 questions people can tap to write to you, of up to 80 characters. They need a `greeting`. |
+| `form_id` | `string` | A form from `leads.forms`. |
+| `site_url` | `string` | Public `https` page. |
+| `app_id` | `string` | An app from `apps`. |
+| `app_store` | `string` | `app_store` or `google_play`. |
+
+[The options](/dev/endpoints/ads-options) return the channels, forms, and apps, and say what is missing for `leads` and `sales`.
+
+### Who sees it
+
+- **Tags are a starting point.** Meta looks for people with any of them, and can also show the ad to others.
+- **Age and gender are a suggestion** unless `only_these_people` is `true`. With an `audience_id` they are always strict.
+- **`facebook_stories` needs company**: add `facebook_feed` or `instagram_stories`.
+- **With `special_category`**, Meta does not allow age, gender, tags other than `interests`, `subcity` places, or lookalike audiences.
 
 ### Places
 
@@ -145,6 +187,25 @@ result = resp.json()
 
 </CodeGroup>
 
+### An ad that sends people to your site
+
+```json
+{
+  "objective": "traffic",
+  "site_url": "https://yourstore.example/summer",
+  "daily_budget": 5000,
+  "starts_at": "2027-01-04T12:00:00Z",
+  "ends_at": "2027-01-18T12:00:00Z",
+  "exclude_buyers": false,
+  "places": [{ "type": "country", "key": "CL", "name": "Chile" }],
+  "tags": [{ "id": "6003000000001", "name": "E-commerce (retail)", "type": "interests" }],
+  "age_min": 25,
+  "age_max": 54,
+  "only_these_people": true,
+  "placements": ["instagram_feed", "instagram_reels"]
+}
+```
+
 ## Response
 
 ### 200 OK
@@ -163,6 +224,7 @@ result = resp.json()
   "video_url": null,
   "post_id": null,
   "destination": "whatsapp",
+  "objective": "conversations",
   "channel_id": "6650aaaa1111bbbb2222cccc",
   "status": "in_review",
   "status_reason": null,
@@ -200,11 +262,22 @@ The token does not have the `ads:publish` scope.
 | `400` | `Bad Request` | A field is missing or out of range, or a place is invalid or repeated. |
 | `400` | `AD_AUDIENCE_REQUIRED` | You sent both `audience_id` and `places`, or neither. |
 | `400` | `AD_BUDGET_TOO_LOW` | Below the minimum of Meta. `error.details.params` has `minimum` and `currency`. |
+| `400` | `AD_DATES_INVALID` | You sent both `days` and `ends_at`, or neither, or the ad would not last from 1 to 90 days. |
+| `400` | `AD_FORM_REQUIRED`, `AD_SITE_REQUIRED`, `AD_APP_REQUIRED` | The `objective` needs `form_id`, `site_url`, or `app_id` and `app_store`. |
+| `400` | `AD_GREETING_REQUIRED` | You sent `questions` without a `greeting`. |
+| `400` | `AD_AGES_INVALID` | `age_min` is higher than `age_max`. |
+| `400` | `AD_STORIES_NEED_FEED` | `facebook_stories` needs `facebook_feed` or `instagram_stories`. |
+| `400` | `AD_CATEGORY_LIMITS` | You sent something Meta does not allow with `special_category`. |
 | `400` | `AD_AUDIENCE_ARE_BUYERS` | The audience is made of buyers, so `exclude_buyers` must be `false`. |
 | `409` | `AD_NOT_DRAFT` | The ad was already published, or is being published now. |
 | `409` | `AD_ACCOUNT_CHANGED` | The draft belongs to another Meta account. |
 | `409` | `PAGE_REQUIRED` | The Meta account has no Facebook page. |
-| `409` | `WHATSAPP_CHANNEL_REQUIRED` | The channel is not a connected WhatsApp. |
+| `409` | `WHATSAPP_CHANNEL_REQUIRED` | `conversations` needs a `channel_id` of a connected WhatsApp. |
+| `409` | `LEAD_TERMS_REQUIRED` | A person must accept the lead ad terms of Meta. |
+| `409` | `PURCHASES_NOT_MEASURED` | Meta does not receive purchases from your site yet. |
+| `409` | `APP_NOT_REGISTERED` | The app is not registered in Meta with that store. |
+| `409` | `INSTAGRAM_REQUIRED` | You chose only Instagram placements and no Instagram account is connected. |
+| `409` | `META_UNAVAILABLE` | Meta did not say whether your site is measured. Try again in a few minutes. |
 | `409` | `PLACES_OVERLAP` | One place is inside another. Remove one. |
 | `409` | `AUDIENCE_NOT_READY` | The audience is not ready in Meta. |
 | `409` | `BUYERS_AUDIENCE_NOT_READY` | `exclude_buyers` needs a `bought` audience that is ready in Meta. |
@@ -218,5 +291,5 @@ The token does not have the `ads:publish` scope.
 ## Operational notes
 
 - **A `200` means it started, not that it is live.** Follow it with [the status](/dev/endpoints/ads-status). A failure after this point shows up there, as a `draft` with a `status_reason`.
-- **Do not repeat the call while it is publishing.** If the ad goes back to `draft`, publish it again: what was already created in Meta is reused.
-- **The end date is counted from this call**, not from the approval.
+- **Do not repeat the call while it is publishing.** If the ad goes back to `draft`, publish it again. You can change your choices.
+- **`days` counts from `starts_at`, or from this call**, not from the approval.

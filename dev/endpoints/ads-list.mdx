@@ -107,6 +107,9 @@ result = resp.json()
       "currency": "CLP",
       "sales_currency": "CLP",
       "reason": null,
+      "objective": "conversations",
+      "results": 48,
+      "cost_per_result": 2500,
       "notice": null
     },
     {
@@ -133,6 +136,9 @@ result = resp.json()
       "currency": "CLP",
       "sales_currency": null,
       "reason": "not_measured",
+      "objective": null,
+      "results": null,
+      "cost_per_result": null,
       "notice": null
     }
   ]
@@ -148,6 +154,9 @@ result = resp.json()
 | `conversations`, `buyers`, `sales`, `amount` | Results recorded in Keebai. `amount` is what was sold, in `sales_currency`. |
 | `profit` | `amount` minus product cost and spend. `null` when a cost is unknown, the spend is unknown, or the currencies differ. |
 | `roas` | `amount` over `spend`. `null` when there was no spend, it is unknown, or the currencies differ. |
+| `objective` | What a Meta ad is for: `conversations`, `leads`, `traffic`, `sales`, `awareness`, or `app_installs`. `null` when it is another one, or on Google and TikTok ads. |
+| `results` | What the ad achieved for its `objective`: conversations in Keebai, or the leads, link clicks, purchases, people reached, or installs Meta counts. |
+| `cost_per_result` | `spend` over `results`. For `awareness`, the cost per 1,000 people reached. `null` when there are no results. |
 | `reason` | `not_measured` on Google and TikTok ads: their sales cannot be tied to one ad. Otherwise `null`. |
 | `notice` | `costs_more_than_sells` or `fewer_conversations`, on active Meta ads. Otherwise `null`. |
 
@@ -175,4 +184,5 @@ Customer or sales data could not be read. Retry with backoff.
 
 - **Ended ads appear only if they had activity or brought customers in the period.** Widen the period to find older ones.
 - **`null` is not zero.** On Google and TikTok ads, `sales: null` means it cannot be known. To measure them, put a [tracked link](/dev/endpoints/ads-link-create) on your site.
+- **`results` is not `sales`.** On a `sales` ad, `results` counts the purchases Meta sees on your site, and `sales` those recorded in Keebai from people who wrote to you.
 - **One sale counts for one ad.** See [how sales are attributed](/dev/ads/overview#how-sales-are-attributed).

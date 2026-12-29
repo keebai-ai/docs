@@ -905,6 +905,7 @@
               "dev/endpoints/ads-options",
               "dev/endpoints/ads-page-posts",
               "dev/endpoints/ads-places",
+              "dev/endpoints/ads-tags",
               "dev/endpoints/ads-estimate",
               "dev/endpoints/ads-create",
               "dev/endpoints/ads-publish",
